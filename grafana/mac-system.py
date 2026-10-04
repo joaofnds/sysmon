@@ -79,6 +79,7 @@ MEM_PCT = 'mactop_memory_gb{type="used"} / ignoring(type) mactop_memory_gb{type=
 POWER = '(mactop_power_watts{component="%s"} unless on() mactop_power_watts{component="system"} == 0)'
 TOTAL_W = POWER % "total"
 GPU_W = POWER % "gpu"
+FANS = "avg(mactop_fan_rpm)"
 NET = '(mactop_network_kbytes_per_sec{direction="%s"} < 1e7) * 1024'
 DISK = 'mactop_disk_kbytes_per_sec{operation="%s"} * 1024'
 GIB = 'mactop_memory_gb{type="%s"} * 1073741824'
@@ -180,16 +181,18 @@ def by_process(title, x, y, targets, unit, desc, mirrored=False, w=8, h=8):
 gauge("CPU", 0, "mactop_cpu_usage_percent", "Share of all cores busy, averaged over the scrape interval.")
 gauge("GPU", 3, "mactop_gpu_usage_percent", "GPU active residency.")
 gauge("Memory", 6, MEM_PCT, "Memory in use as a share of installed memory.")
-panel("stat", "Thermal state", 9, 0, 3, 6, [("mactop_thermal_state", "Thermal state")], None,
+spark("Fan 0", 9, 0, 3, 'mactop_fan_rpm{fan_id="0"}', "rotrpm", "text", "Current fan speed.", 0)
+spark("Fan 1", 9, 3, 3, 'mactop_fan_rpm{fan_id="1"}', "rotrpm", "text", "Current fan speed.", 0)
+spark("Power", 12, 0, 3, TOTAL_W, "watt", "orange",
+      "Whole-system power draw.", 1)
+spark("SoC temperature", 15, 0, 3, "mactop_soc_temp_celsius", "celsius", "red",
+      "Average SoC die temperature.", 0)
+panel("stat", "Thermal state", 18, 0, 3, 3, [("mactop_thermal_state", "Thermal state")], None,
       "macOS thermal pressure. Only Critical means heat is cutting the system's performance. Fair and Serious ask apps to cut back first.",
       defaults={"mappings": THERMAL_STATES, "color": {"mode": "thresholds"}, "thresholds": ALL_GREEN},
       options={"reduceOptions": LAST, "graphMode": "none", "colorMode": "background", "textMode": "value",
                "justifyMode": "center"})
-spark("Power", 12, 0, 4, TOTAL_W, "watt", "orange",
-      "Whole-system power draw.", 1)
-spark("SoC temperature", 16, 0, 4, "mactop_soc_temp_celsius", "celsius", "red",
-      "Average SoC die temperature.", 0)
-spark("Swap used", 20, 0, 4, GIB % "swap_used", "bytes", "purple",
+spark("Swap used", 21, 0, 3, GIB % "swap_used", "bytes", "purple",
       "Memory paged out to disk. Growth here means memory is the bottleneck.", 1)
 spark("Download", 12, 3, 3, NET % "download", "Bps", "blue", "All interfaces, received.", 1)
 spark("Upload", 15, 3, 3, NET % "upload", "Bps", "green", "All interfaces, sent.", 1)
@@ -214,7 +217,7 @@ panel("timeseries", "Load, power and heat together", 8, 7, 16, 8, [
     ("mactop_gpu_usage_percent", "GPU"),
     (TOTAL_W, "Power"),
     ("mactop_soc_temp_celsius", "SoC temperature"),
-    ('avg(mactop_fan_rpm)', "Fans"),
+    (FANS, "Fans"),
 ], "percent",
     "Hover to line the series up in time: a CPU or GPU burst should show as power first, then heat, then fan speed.",
     defaults={"custom": series(fill=10), "min": 0},
