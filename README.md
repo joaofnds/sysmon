@@ -180,6 +180,12 @@ When a sample of the processes fails, `sysmon-procs` answers 503 until the next 
 succeeds, so VictoriaMetrics marks it down, the charts leave a gap rather than repeat the
 sample before, and `logs/sysmon-procs.log` says why.
 
+nettop takes five seconds to answer when it resolves addresses to names, so
+`sysmon-procs` turns that off. A learning test checks that nettop still answers within a
+second:
+
+    cd procs && nix shell nixpkgs#go -c go test -tags learning -run TestNettopLearning .
+
 ## Claude plan limits
 
 `claude-limits` reads how much of the Claude plan's five-hour session limit, its weekly

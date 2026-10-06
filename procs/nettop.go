@@ -15,8 +15,9 @@ type netBytes struct {
 
 func networkByPID(ctx context.Context) (map[int]netBytes, error) {
 	// Only external interfaces, so traffic between local processes stays out of the totals,
-	// as it does in mactop's.
-	out, err := exec.CommandContext(ctx, "/usr/bin/nettop", "-P", "-L", "1", "-x", "-t", "external", "-J", "bytes_in,bytes_out").Output()
+	// as it does in mactop's. Without -n, nettop spends five seconds resolving addresses
+	// to names it never prints.
+	out, err := exec.CommandContext(ctx, "/usr/bin/nettop", "-n", "-P", "-L", "1", "-x", "-t", "external", "-J", "bytes_in,bytes_out").Output()
 	if err != nil {
 		return nil, fmt.Errorf("running nettop: %w", err)
 	}
