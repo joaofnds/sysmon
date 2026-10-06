@@ -51,9 +51,11 @@ func TestParsePS(t *testing.T) {
 
 		got, err := parsePS(out)
 		runtime.GC()
+		collected := output.Value() == nil
+		runtime.KeepAlive(got)
 
-		if err != nil || output.Value() != nil {
-			t.Fatalf("got %v, want the ps output collected while %+v is in use", err, got)
+		if err != nil || !collected {
+			t.Fatalf("got %v, want the ps output collected while the processes parsed from it are in use", err)
 		}
 	})
 
