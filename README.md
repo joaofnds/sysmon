@@ -180,6 +180,12 @@ When a sample of the processes fails, `sysmon-procs` answers 503 until the next 
 succeeds, so VictoriaMetrics marks it down, the charts leave a gap rather than repeat the
 sample before, and `logs/sysmon-procs.log` says why.
 
+`sysmon-procs` keeps counting what an app's processes used after they exit, so the app's
+rates stay right as they come and go. Each process drops off the page an hour after the
+last one of its name exits, even while the app runs on, and the app drops off with its last
+process. The hour counts only time the Mac is awake. A process that comes back after that
+starts its counters over, as a new one does.
+
 nettop takes five seconds to answer when it resolves addresses to names, so
 `sysmon-procs` turns that off. A learning test checks that nettop still answers within a
 second:

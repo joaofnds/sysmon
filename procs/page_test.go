@@ -21,7 +21,7 @@ func (c *fakeClock) Now() time.Time { return c.now }
 func (c *fakeClock) advance(d time.Duration) { c.now = c.now.Add(d) }
 
 func newTestPage() (*metricsPage, *fakeClock) {
-	clock := &fakeClock{now: time.Date(2026, 9, 27, 1, 0, 0, 0, time.UTC)}
+	clock := &fakeClock{now: sampledAt}
 	return newMetricsPage(clock.Now), clock
 }
 
@@ -76,6 +76,19 @@ func TestMetricsPage(t *testing.T) {
 		want := "sysmon_procs_sample_duration_seconds 2.5\n"
 		if body := scrape(page).Body.String(); !strings.Contains(body, want) {
 			t.Fatalf("missing %s in\n%s", want, body)
+		}
+	})
+
+	t.Run("stops serving an app an hour after its last process exited", func(t *testing.T) {
+		page, clock := newTestPage()
+		mustRefresh(t, page, sampling(holding(1, chrome, 4096, 12)))
+		clock.advance(time.Hour)
+
+		mustRefresh(t, page, sampling())
+
+		response := scrape(page)
+		if response.Code != http.StatusOK || strings.Contains(response.Body.String(), `app="Google Chrome"`) {
+			t.Fatalf("got status %d with\n%s\nwant %d without Google Chrome", response.Code, response.Body.String(), http.StatusOK)
 		}
 	})
 

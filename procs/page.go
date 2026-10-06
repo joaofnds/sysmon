@@ -29,7 +29,7 @@ func (p *metricsPage) refresh(ctx context.Context, sample sampler) error {
 		return err
 	}
 
-	p.ledger.Record(processes)
+	p.ledger.Record(processes, start)
 	var b bytes.Buffer
 	writeMetrics(&b, p.ledger.Totals(), p.ledger.Usage())
 	writeSampleDuration(&b, took)

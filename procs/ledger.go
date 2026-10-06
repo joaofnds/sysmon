@@ -3,6 +3,7 @@ package main
 import (
 	"maps"
 	"math"
+	"time"
 )
 
 type counter int
@@ -80,23 +81,31 @@ type usage struct {
 	Processes int
 }
 
+type groupTotals struct {
+	Counters counters
+	LastSeen time.Time
+}
+
+const forgetAfter = time.Hour
+
 // ledger turns the lifetime counters of individual processes into totals per group that
 // keep growing after a process exits, so the rate of a group stays right as its processes
-// come and go.
+// come and go. It forgets a group an hour after its last process exited, and a group that
+// comes back starts over.
 type ledger struct {
 	recorded bool
 	previous map[int]process
-	totals   map[group]counters
+	totals   map[group]groupTotals
 	usage    map[group]usage
 }
 
 func newLedger() *ledger {
-	return &ledger{previous: map[int]process{}, totals: map[group]counters{}}
+	return &ledger{previous: map[int]process{}, totals: map[group]groupTotals{}}
 }
 
 // Record adds what each process used since the previous record. The first record only
 // sets the baseline, since its counters hold everything used before the ledger started.
-func (l *ledger) Record(processes []process) {
+func (l *ledger) Record(processes []process, at time.Time) {
 	current := make(map[int]process, len(processes))
 	l.usage = map[group]usage{}
 	for _, p := range processes {
@@ -106,9 +115,10 @@ func (l *ledger) Record(processes []process) {
 
 		total, ok := l.totals[g]
 		if !ok {
-			total = unreadCounters()
+			total.Counters = unreadCounters()
 		}
-		addRead(total[:], used[:])
+		addRead(total.Counters[:], used[:])
+		total.LastSeen = at
 		l.totals[g] = total
 
 		u, ok := l.usage[g]
@@ -119,6 +129,11 @@ func (l *ledger) Record(processes []process) {
 		u.Processes++
 		l.usage[g] = u
 	}
+
+	maps.DeleteFunc(l.totals, func(_ group, total groupTotals) bool {
+		return at.Sub(total.LastSeen) >= forgetAfter
+	})
+
 	l.previous = current
 	l.recorded = true
 }
@@ -152,6 +167,12 @@ func (l *ledger) usedSince(p process) (used counters, baseline process) {
 	return used, baseline
 }
 
-func (l *ledger) Totals() map[group]counters { return maps.Clone(l.totals) }
+func (l *ledger) Totals() map[group]counters {
+	totals := make(map[group]counters, len(l.totals))
+	for g, total := range l.totals {
+		totals[g] = total.Counters
+	}
+	return totals
+}
 
 func (l *ledger) Usage() map[group]usage { return maps.Clone(l.usage) }
