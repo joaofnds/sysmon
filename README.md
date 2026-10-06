@@ -184,7 +184,7 @@ nettop takes five seconds to answer when it resolves addresses to names, so
 `sysmon-procs` turns that off. A learning test checks that nettop still answers within a
 second:
 
-    cd procs && nix shell nixpkgs#go -c go test -tags learning -run TestNettopLearning .
+    cd procs && nix shell nixpkgs#go -c env -u GOROOT go test -count=1 -tags learning -run TestNettopLearning .
 
 ## Claude plan limits
 
@@ -195,7 +195,7 @@ resets. It asks every five minutes, from the same endpoint Claude Code's `/usage
 it can change or go away without notice. A learning test checks how the collector reads it
 against the real endpoint, signed in with this Mac's login:
 
-    cd claude-limits && nix shell nixpkgs#go -c go test -tags learning -run TestUsageAPILearning .
+    cd claude-limits && nix shell nixpkgs#go -c env -u GOROOT go test -count=1 -tags learning -run TestUsageAPILearning .
 
 The Plan limits row of the Claude usage dashboard, http://localhost:3030/d/claude-usage,
 charts them. It reads VictoriaMetrics, so that row is blank while the metrics services are
