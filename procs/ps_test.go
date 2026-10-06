@@ -2,7 +2,11 @@ package main
 
 import (
 	"reflect"
+	"runtime"
+	"strings"
 	"testing"
+	"unsafe"
+	"weak"
 )
 
 func TestParsePS(t *testing.T) {
@@ -38,6 +42,18 @@ func TestParsePS(t *testing.T) {
 
 		if err != nil || got[0].CPUSeconds != 2848*60+4.27 {
 			t.Fatalf("got %+v, %v", got, err)
+		}
+	})
+
+	t.Run("keeps no hold on the ps output", func(t *testing.T) {
+		out := strings.Clone("  541  70:56.85  92608 /usr/libexec/logd\n")
+		output := weak.Make(unsafe.StringData(out))
+
+		got, err := parsePS(out)
+		runtime.GC()
+
+		if err != nil || output.Value() != nil {
+			t.Fatalf("got %v, want the ps output collected while %+v is in use", err, got)
 		}
 	})
 

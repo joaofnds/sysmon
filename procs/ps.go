@@ -30,7 +30,7 @@ func parsePS(out string) ([]psProcess, error) {
 		pidField, rest := cutField(line)
 		timeField, rest := cutField(rest)
 		rssField, path := cutField(rest)
-		path = strings.TrimSpace(path)
+		path = strings.Clone(strings.TrimSpace(path))
 		if path == "" {
 			return nil, fmt.Errorf("ps line %q: want pid, time, rss and command", line)
 		}
