@@ -2,6 +2,7 @@ package machine
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 )
 
@@ -88,11 +89,14 @@ func TestReadingWrite(t *testing.T) {
 	})
 
 	t.Run("when the SMC has no value for the system power", func(t *testing.T) {
-		t.Run("leaves it out", func(t *testing.T) {
-			got := exposed(reading{smc: &smcReading{}})
+		t.Run("leaves it out and writes the temperatures and fans", func(t *testing.T) {
+			got := exposed(reading{smc: &smcReading{
+				temperatures: []temperature{{sensor: sensor{key: keyOf("TB0T"), part: "board"}, celsius: 30.25}},
+				fans:         []fanSpeed{{fan: fan{key: keyOf("F1Ac"), number: 1}, rpm: 1200}},
+			}})
 
-			if bytes.Contains([]byte(got), []byte("sysmon_system_power_watts")) {
-				t.Fatalf("got\n%s\nwant no system power", got)
+			if want := smcWithoutPower; !strings.Contains(got, want) || strings.Contains(got, "sysmon_system_power_watts") {
+				t.Fatalf("got\n%s\nwant it to hold\n%s\nand no system power", got, want)
 			}
 		})
 	})
@@ -122,6 +126,14 @@ sysmon_machine_reading_ok{reading="memory"} 0
 # HELP sysmon_thermal_state macOS's thermal state: 0 nominal, 1 fair, 2 serious, 3 critical.
 # TYPE sysmon_thermal_state gauge
 sysmon_thermal_state 0
+`
+
+const smcWithoutPower = `# HELP sysmon_temperature_celsius Each temperature sensor of the SMC, with the part of the Mac it measures.
+# TYPE sysmon_temperature_celsius gauge
+sysmon_temperature_celsius{sensor="TB0T",part="board"} 30.25
+# HELP sysmon_fan_rpm Speed of each fan.
+# TYPE sysmon_fan_rpm gauge
+sysmon_fan_rpm{fan="1"} 1200
 `
 
 const unpluggedBattery = `sysmon_battery_charge_percent 50

@@ -18,13 +18,16 @@ func TestMachineLearning(t *testing.T) {
 	t.Cleanup(c.Close)
 	r := c.read()
 
-	t.Run("reads every part of the machine", func(t *testing.T) {
+	// The subtests below read the parts of the reading, which are nil when it failed.
+	if !t.Run("reads every part of the machine", func(t *testing.T) {
 		for _, o := range r.outcomes {
 			if !o.ok {
 				t.Errorf("reading %s failed", o.reading)
 			}
 		}
-	})
+	}) {
+		return
+	}
 
 	t.Run("reads every logical CPU from the ticks and from IOReport", func(t *testing.T) {
 		cpus, err := syscall.SysctlUint32("hw.logicalcpu")
@@ -76,8 +79,7 @@ func TestMachineLearning(t *testing.T) {
 	})
 
 	t.Run("answers a key the SMC lacks with no value rather than a failed call", func(t *testing.T) {
-		var sensors *smcSensors
-		_ = c.smc.use(func(s *smcSensors) error { sensors = s; return nil })
+		sensors := openSensors(t, c)
 
 		_, ok, err := sensors.smc.float(keyOf("ZZZZ"))
 
@@ -87,8 +89,7 @@ func TestMachineLearning(t *testing.T) {
 	})
 
 	t.Run("fails a read the SMC answers with an error", func(t *testing.T) {
-		var sensors *smcSensors
-		_ = c.smc.use(func(s *smcSensors) error { sensors = s; return nil })
+		sensors := openSensors(t, c)
 
 		_, _, err := sensors.smc.float(keyOf("AOPb"))
 
@@ -98,11 +99,18 @@ func TestMachineLearning(t *testing.T) {
 	})
 
 	t.Run("finds temperature sensors and fans", func(t *testing.T) {
-		var sensors *smcSensors
-		_ = c.smc.use(func(s *smcSensors) error { sensors = s; return nil })
+		sensors := openSensors(t, c)
 
 		if len(sensors.temperatures) == 0 || len(sensors.fans) == 0 {
 			t.Fatalf("got %d temperature sensors and %d fans, want some of each", len(sensors.temperatures), len(sensors.fans))
+		}
+	})
+
+	t.Run("reads the speed of every fan it found", func(t *testing.T) {
+		sensors := openSensors(t, c)
+
+		if len(r.smc.fans) != len(sensors.fans) {
+			t.Fatalf("got the speed of %d fans, want all %d", len(r.smc.fans), len(sensors.fans))
 		}
 	})
 
@@ -141,4 +149,14 @@ func TestMachineLearning(t *testing.T) {
 			t.Fatalf("got %v with\n%s", err, b.String())
 		}
 	})
+}
+
+// openSensors returns the SMC c has open, with the sensors and fans it found.
+func openSensors(t *testing.T, c *Collector) *smcSensors {
+	t.Helper()
+	var sensors *smcSensors
+	if err := c.smc.use(func(s *smcSensors) error { sensors = s; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	return sensors
 }

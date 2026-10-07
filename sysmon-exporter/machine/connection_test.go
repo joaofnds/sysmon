@@ -41,9 +41,13 @@ func (f *fakeResource) useTimes(c *connection[int], n int, read func(int) error)
 func succeed(int) error { return nil }
 func fail(int) error    { return errBroken }
 
-// answering returns a read that answers each time with the next of results.
-func answering(results ...error) func(int) error {
+// answering returns a read that answers each time with the next of results, and fails
+// t when read more times than that.
+func answering(t *testing.T, results ...error) func(int) error {
 	return func(int) error {
+		if len(results) == 0 {
+			t.Fatal("read more times than there are answers")
+		}
 		err := results[0]
 		results = results[1:]
 		return err
@@ -116,7 +120,7 @@ func TestConnection(t *testing.T) {
 			var f fakeResource
 			c := f.connection()
 
-			f.useTimes(c, 6, answering(errBroken, errBroken, nil, errBroken, nil))
+			f.useTimes(c, 6, answering(t, errBroken, errBroken, nil, errBroken, nil))
 
 			if want := []int{1, 2, 4, 6}; !slices.Equal(f.triedOn, want) {
 				t.Fatalf("opened on uses %v, want %v", f.triedOn, want)

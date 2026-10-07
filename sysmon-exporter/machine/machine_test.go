@@ -57,6 +57,19 @@ func TestReadSMC(t *testing.T) {
 		})
 	})
 
+	t.Run("when a sensor reads zero", func(t *testing.T) {
+		t.Run("leaves it out", func(t *testing.T) {
+			smc := fakeSMC{values: map[smcKey]float64{systemPowerKey: 36.5, board.key: 0}}
+
+			got, err := readSMC(smc, []sensor{board}, nil)
+
+			want := &smcReading{systemWatts: 36.5, hasSystemPower: true}
+			if err != nil || !reflect.DeepEqual(got, want) {
+				t.Fatalf("got %+v and %v, want %+v", got, err, want)
+			}
+		})
+	})
+
 	t.Run("when a call to the SMC fails", func(t *testing.T) {
 		for _, key := range []smcKey{systemPowerKey, board.key, fan1.key} {
 			t.Run("fails when it reads "+key.String(), func(t *testing.T) {
