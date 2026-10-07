@@ -5,6 +5,7 @@ package claude
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -27,7 +28,7 @@ func New() *Collector {
 func (c *Collector) Write(ctx context.Context, w io.Writer) error {
 	start := c.now()
 	limits, err := readLimits(ctx, c.credentials, c.api)
-	if ctx.Err() != nil {
+	if errors.Is(ctx.Err(), context.Canceled) {
 		return ctx.Err()
 	}
 

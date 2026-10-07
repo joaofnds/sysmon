@@ -89,4 +89,19 @@ func TestCollector(t *testing.T) {
 			}
 		})
 	})
+
+	t.Run("when the read runs out of time", func(t *testing.T) {
+		t.Run("counts the read as failed", func(t *testing.T) {
+			ctx, cancel := context.WithDeadline(t.Context(), readAt)
+			defer cancel()
+			c := newTestCollector(keychainHolding("access"), stubUsageAPI(t, http.StatusOK, oneSessionLimit))
+
+			err := c.Write(ctx, &bytes.Buffer{})
+
+			if !errors.Is(err, context.DeadlineExceeded) {
+				t.Fatalf("got %v, want %v", err, context.DeadlineExceeded)
+			}
+			assertServes(t, c.Reads(), `claude_limits_reads_total{outcome="failed"} 1`+"\n")
+		})
+	})
 }
