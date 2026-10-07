@@ -32,7 +32,8 @@ func (c *Collector) Write(ctx context.Context, w io.Writer) error {
 		return ctx.Err()
 	}
 
-	c.reads.record(err, c.now().Sub(start), c.now())
+	end := c.now()
+	c.reads.record(err, end.Sub(start), end)
 	if err != nil {
 		return err
 	}

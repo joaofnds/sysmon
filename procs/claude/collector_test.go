@@ -76,6 +76,21 @@ func TestCollector(t *testing.T) {
 		assertServes(t, c.Reads(), `claude_limits_reads_total{outcome="no_login"} 1`+"\n")
 	})
 
+	t.Run("records how long the read took and when it succeeded", func(t *testing.T) {
+		c := newTestCollector(keychainHolding("access"), stubUsageAPI(t, http.StatusOK, oneSessionLimit))
+		now := readAt
+		c.now = func() time.Time { now = now.Add(time.Second); return now }
+
+		_ = c.Write(t.Context(), &bytes.Buffer{})
+
+		body := scrape(c.Reads()).Body.String()
+		for _, line := range []string{"claude_limits_last_read_duration_seconds 1\n", "claude_limits_last_success_timestamp_seconds 1790470802\n"} {
+			if !strings.Contains(body, line) {
+				t.Errorf("missing %q in\n%s", line, body)
+			}
+		}
+	})
+
 	t.Run("when it stops before the read ends", func(t *testing.T) {
 		t.Run("leaves the read uncounted", func(t *testing.T) {
 			ctx, cancel := context.WithCancel(t.Context())
