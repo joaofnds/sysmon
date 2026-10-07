@@ -42,16 +42,9 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	mux := http.NewServeMux()
-	var wg sync.WaitGroup
-	run := func(collector string, every, timeout time.Duration, write writer) {
-		page := newMetricsPage(collector, time.Now)
-		mux.Handle("GET /metrics/"+collector, page)
-		wg.Go(func() { sampleEvery(ctx, every, timeout, page, write) })
-	}
-
+	c := newCollectors(ctx)
 	if slices.Contains(enabled, "apps") {
-		run("apps", *interval, *interval, newApps(time.Now).sampledBy(sample))
+		c.run("apps", *interval, *interval, newApps(time.Now).sampledBy(sample))
 	}
 	if slices.Contains(enabled, "machine") {
 		m, err := machine.New()
@@ -59,21 +52,21 @@ func main() {
 			log.Fatalf("machine: %v; leave it out of -collectors on this Mac", err)
 		}
 		defer m.Close()
-		run("machine", *interval, *interval, func(_ context.Context, w io.Writer) error { return m.Write(w) })
+		c.run("machine", *interval, *interval, func(_ context.Context, w io.Writer) error { return m.Write(w) })
 	}
 	if slices.Contains(enabled, "claude") {
-		c := claude.New()
-		mux.Handle("GET /metrics/claude/reads", c.Reads())
-		run("claude", *claudeInterval, 30*time.Second, c.Write)
+		limits := claude.New()
+		c.mux.Handle("GET /metrics/claude/reads", limits.Reads())
+		c.run("claude", *claudeInterval, 30*time.Second, limits.Write)
 	}
 
-	server := &http.Server{Addr: *listen, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+	server := &http.Server{Addr: *listen, Handler: c.mux, ReadHeaderTimeout: 5 * time.Second}
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- server.ListenAndServe() }()
 	select {
 	case err := <-serveErr:
 		stop()
-		wg.Wait()
+		c.wait()
 		log.Fatal(err)
 	case <-ctx.Done():
 	}
@@ -82,7 +75,32 @@ func main() {
 	if err := server.Shutdown(shutdownCtx); err != nil {
 		log.Print(err)
 	}
-	wg.Wait()
+	c.wait()
+}
+
+// collectors serves the last sample of each collector at /metrics/<collector>, and
+// samples each on its own schedule until ctx ends.
+type collectors struct {
+	ctx context.Context
+	mux *http.ServeMux
+	wg  sync.WaitGroup
+}
+
+func newCollectors(ctx context.Context) *collectors {
+	return &collectors{ctx: ctx, mux: http.NewServeMux()}
+}
+
+func (c *collectors) run(collector string, every, timeout time.Duration, write writer) {
+	// A sample is due every interval and may take up to its timeout, so one older than
+	// two intervals and a timeout means sampling has stalled.
+	page := newMetricsPage(collector, 2*every+timeout, time.Now)
+	c.mux.Handle("GET /metrics/"+collector, page)
+	c.wg.Go(func() { sampleEvery(c.ctx, every, timeout, page, write) })
+}
+
+// wait returns once every collector has stopped sampling.
+func (c *collectors) wait() {
+	c.wg.Wait()
 }
 
 func parseCollectors(list string) ([]string, error) {

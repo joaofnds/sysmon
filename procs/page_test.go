@@ -10,6 +10,8 @@ import (
 	"time"
 )
 
+const maxSampleAge = 30 * time.Second
+
 const chromeCountLine = `sysmon_process_count{app="Google Chrome",process="Google Chrome"} 1`
 
 var errNettopTimedOut = errors.New("nettop timed out")
@@ -32,7 +34,7 @@ func (p appsPage) refreshWith(ctx context.Context, sample sampler) error {
 
 func newTestPage() (appsPage, *fakeClock) {
 	clock := &fakeClock{now: sampledAt}
-	return appsPage{newMetricsPage("apps", clock.Now), newApps(clock.Now)}, clock
+	return appsPage{newMetricsPage("apps", maxSampleAge, clock.Now), newApps(clock.Now)}, clock
 }
 
 func sampling(processes ...process) sampler {
@@ -126,6 +128,30 @@ func TestMetricsPage(t *testing.T) {
 			}
 			if response := scrape(page); response.Code != http.StatusServiceUnavailable {
 				t.Fatalf("got status %d, want %d", response.Code, http.StatusServiceUnavailable)
+			}
+		})
+	})
+
+	t.Run("when the last sample is older than the page allows", func(t *testing.T) {
+		t.Run("answers 503", func(t *testing.T) {
+			page, clock := newTestPage()
+			mustRefresh(t, page, sampling(holding(1, chrome, 4096, 12)))
+			clock.advance(maxSampleAge + time.Second)
+
+			response := scrape(page)
+
+			if response.Code != http.StatusServiceUnavailable || !strings.Contains(response.Body.String(), "31s old") {
+				t.Fatalf("got status %d with %q, want %d saying the sample is 31s old", response.Code, response.Body.String(), http.StatusServiceUnavailable)
+			}
+		})
+
+		t.Run("serves it up to that age", func(t *testing.T) {
+			page, clock := newTestPage()
+			mustRefresh(t, page, sampling(holding(1, chrome, 4096, 12)))
+			clock.advance(maxSampleAge)
+
+			if response := scrape(page); response.Code != http.StatusOK {
+				t.Fatalf("got status %d, want %d", response.Code, http.StatusOK)
 			}
 		})
 	})
