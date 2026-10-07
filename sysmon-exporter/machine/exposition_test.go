@@ -2,6 +2,7 @@ package machine
 
 import (
 	"bytes"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -109,11 +110,16 @@ func bareReading() reading {
 
 func TestPressureOf(t *testing.T) {
 	for _, row := range []struct {
+		name        string
 		level, want int
-	}{{1, 0}, {2, 1}, {4, 2}} {
-		if got := pressureOf(row.level); got != row.want {
-			t.Errorf("got %d for level %d, want %d", got, row.level, row.want)
-		}
+	}{{"normal", 1, 0}, {"warning", 2, 1}, {"critical", 4, 2}} {
+		t.Run("turns level "+strconv.Itoa(row.level)+" into "+row.name, func(t *testing.T) {
+			got := pressureOf(row.level)
+
+			if got != row.want {
+				t.Fatalf("got %d, want %d", got, row.want)
+			}
+		})
 	}
 }
 
