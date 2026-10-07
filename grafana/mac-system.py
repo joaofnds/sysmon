@@ -429,22 +429,21 @@ panel("state-timeline", "Memory pressure", 0, 137, 6, 8, [("sysmon_memory_pressu
       options={"showValue": "never", "rowHeight": 0.8, "mergeValues": True,
                "legend": {"showLegend": False}, "tooltip": {"mode": "single"}})
 panel("timeseries", "Paging", 6, 137, 9, 8, [
-    ("rate(sysmon_memory_paged_in_bytes_total[%s])" % OVER, "Paged in"),
     ("rate(sysmon_swap_in_bytes_total[%s])" % OVER, "Read from swap"),
     ("rate(sysmon_memory_paged_out_bytes_total[%s])" % OVER, "Paged out"),
     ("rate(sysmon_swap_out_bytes_total[%s])" % OVER, "Write to swap"),
-], "Bps", "Memory moved between RAM and disk: reads above the line, writes below. macOS counts swap on its own. Steady swap traffic means the Mac is short of memory.",
+], "Bps", "Memory moved between RAM and disk: reads above the line, writes below. Steady swap traffic means the Mac is short of memory. Page-ins are on the next chart, since macOS counts them as requests of no fixed size.",
     defaults={"custom": series(fill=20)},
-    overrides=[color_of("Paged in", "blue"), color_of("Read from swap", "purple"),
-               color_of("Paged out", "green"), color_of("Write to swap", "red"),
+    overrides=[color_of("Read from swap", "purple"), color_of("Paged out", "green"), color_of("Write to swap", "red"),
                {"matcher": {"id": "byRegexp", "options": "Paged out|Write to swap"},
                 "properties": [{"id": "custom.transform", "value": "negative-Y"}]}], options=TS_OPTS)
-panel("timeseries", "Compression", 15, 137, 9, 8, [
+panel("timeseries", "Page-ins and compression", 15, 137, 9, 8, [
+    ("rate(sysmon_memory_pageins_total[%s])" % OVER, "Page-ins"),
     ("rate(sysmon_memory_compressions_total[%s])" % OVER, "Compressed"),
     ("rate(sysmon_memory_decompressions_total[%s])" % OVER, "Decompressed"),
-], "suffix:pages/s", "Pages macOS compresses to make room, and decompresses when they are touched again. Both climbing together means memory is churning.",
+], "suffix:/s", "Page-ins are requests to read memory in from disk, such as an app's code. Compressed and decompressed count pages macOS compresses to make room and decompresses when they are touched again. Both climbing together means memory is churning.",
     defaults={"custom": series(fill=15), "min": 0},
-    overrides=[color_of("Compressed", "orange"), color_of("Decompressed", "blue")], options=TS_OPTS)
+    overrides=[color_of("Page-ins", "blue"), color_of("Compressed", "orange"), color_of("Decompressed", "purple")], options=TS_OPTS)
 
 row("Network and disk", 145)
 panel("timeseries", "Network", 0, 146, 12, 8, [

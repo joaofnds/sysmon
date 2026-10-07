@@ -11,7 +11,8 @@ int read_cpu_ticks(cpu_ticks *ticks, int max);
 typedef struct {
 	uint64_t total, app, wired, compressed, cached, free;
 	uint64_t swap_total, swap_used, swapped_in, swapped_out;
-	uint64_t paged_in, paged_out, compressions, decompressions;
+	// page_ins counts requests to a pager, each for one page or more, so it has no size.
+	uint64_t page_ins, paged_out, compressions, decompressions;
 	// kern.memorystatus_vm_pressure_level: 1 normal, 2 warning, 4 critical.
 	int pressure_level;
 } memory_bytes;

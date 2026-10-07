@@ -52,7 +52,7 @@ int read_memory(memory_bytes *m) {
 	m->free = minus(vm.free_count, vm.speculative_count) * page;
 	m->swapped_in = vm.swapins * page;
 	m->swapped_out = vm.swapouts * page;
-	m->paged_in = vm.pageins * page;
+	m->page_ins = vm.pageins;
 	m->paged_out = vm.pageouts * page;
 	m->compressions = vm.compressions;
 	m->decompressions = vm.decompressions;

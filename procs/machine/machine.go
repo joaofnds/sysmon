@@ -208,7 +208,7 @@ func readMemory(r *reading) error {
 		compressed: float64(m.compressed), cached: float64(m.cached), free: float64(m.free),
 		swapTotal: float64(m.swap_total), swapUsed: float64(m.swap_used),
 		swappedIn: float64(m.swapped_in), swappedOut: float64(m.swapped_out),
-		pagedIn: float64(m.paged_in), pagedOut: float64(m.paged_out),
+		pageIns: float64(m.page_ins), pagedOut: float64(m.paged_out),
 		compressions: float64(m.compressions), decompressions: float64(m.decompressions),
 		pressure: pressureOf(int(m.pressure_level)),
 	}

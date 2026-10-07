@@ -56,7 +56,7 @@ type core struct {
 type memory struct {
 	total, app, wired, compressed, cached, free float64
 	swapTotal, swapUsed, swappedIn, swappedOut  float64
-	pagedIn, pagedOut                           float64
+	pageIns, pagedOut                           float64
 	compressions, decompressions                float64
 	pressure                                    int
 }
@@ -243,7 +243,7 @@ func writeMemory(w io.Writer, m *memory) {
 	prom.Single(w, "sysmon_swap_used_bytes", prom.Gauge, "Swap space in use.", m.swapUsed)
 	prom.Single(w, "sysmon_swap_in_bytes_total", prom.Counter, "Memory read back from swap since boot.", m.swappedIn)
 	prom.Single(w, "sysmon_swap_out_bytes_total", prom.Counter, "Memory written out to swap since boot.", m.swappedOut)
-	prom.Single(w, "sysmon_memory_paged_in_bytes_total", prom.Counter, "Memory read in from disk since boot.", m.pagedIn)
+	prom.Single(w, "sysmon_memory_pageins_total", prom.Counter, "Requests to read memory in from disk since boot, each for one page or more.", m.pageIns)
 	prom.Single(w, "sysmon_memory_paged_out_bytes_total", prom.Counter, "Memory written out to disk since boot.", m.pagedOut)
 	prom.Single(w, "sysmon_memory_compressions_total", prom.Counter, "Pages compressed since boot.", m.compressions)
 	prom.Single(w, "sysmon_memory_decompressions_total", prom.Counter, "Pages decompressed since boot.", m.decompressions)

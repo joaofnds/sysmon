@@ -28,7 +28,7 @@ func TestReadingWrite(t *testing.T) {
 			memory: &memory{
 				total: 48e9, app: 20e9, wired: 4e9, compressed: 1e9, cached: 10e9, free: 13e9,
 				swapTotal: 1e9, swapUsed: 2e8, swappedIn: 4096, swappedOut: 8192,
-				pagedIn: 16384, pagedOut: 32768, compressions: 7, decompressions: 3, pressure: 1,
+				pageIns: 4, pagedOut: 32768, compressions: 7, decompressions: 3, pressure: 1,
 			},
 			interfaces: []interfaceCounters{{name: "en0", received: 1000, sent: 500, packetsReceived: 10, packetsSent: 5, receiveErrors: 1, sendErrors: 2}},
 			disk:       &disk{readBytes: 10, writtenBytes: 20, reads: 1, writes: 2, readSeconds: 0.5, writeSeconds: 0.25, readErrors: 3, writeErrors: 4},
@@ -172,9 +172,9 @@ sysmon_swap_in_bytes_total 4096
 # HELP sysmon_swap_out_bytes_total Memory written out to swap since boot.
 # TYPE sysmon_swap_out_bytes_total counter
 sysmon_swap_out_bytes_total 8192
-# HELP sysmon_memory_paged_in_bytes_total Memory read in from disk since boot.
-# TYPE sysmon_memory_paged_in_bytes_total counter
-sysmon_memory_paged_in_bytes_total 16384
+# HELP sysmon_memory_pageins_total Requests to read memory in from disk since boot, each for one page or more.
+# TYPE sysmon_memory_pageins_total counter
+sysmon_memory_pageins_total 4
 # HELP sysmon_memory_paged_out_bytes_total Memory written out to disk since boot.
 # TYPE sysmon_memory_paged_out_bytes_total counter
 sysmon_memory_paged_out_bytes_total 32768

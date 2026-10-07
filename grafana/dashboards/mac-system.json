@@ -4876,20 +4876,11 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "rate(sysmon_memory_paged_in_bytes_total[$__rate_interval])",
-          "legendFormat": "Paged in"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
           "expr": "rate(sysmon_swap_in_bytes_total[$__rate_interval])",
           "legendFormat": "Read from swap"
         },
         {
-          "refId": "C",
+          "refId": "B",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -4898,7 +4889,7 @@
           "legendFormat": "Paged out"
         },
         {
-          "refId": "D",
+          "refId": "C",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -4922,21 +4913,6 @@
           "unit": "Bps"
         },
         "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Paged in"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "blue"
-                }
-              }
-            ]
-          },
           {
             "matcher": {
               "id": "byName",
@@ -5008,12 +4984,12 @@
           "sort": "desc"
         }
       },
-      "description": "Memory moved between RAM and disk: reads above the line, writes below. macOS counts swap on its own. Steady swap traffic means the Mac is short of memory."
+      "description": "Memory moved between RAM and disk: reads above the line, writes below. Steady swap traffic means the Mac is short of memory. Page-ins are on the next chart, since macOS counts them as requests of no fixed size."
     },
     {
       "id": 61,
       "type": "timeseries",
-      "title": "Compression",
+      "title": "Page-ins and compression",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -5031,11 +5007,20 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
+          "expr": "rate(sysmon_memory_pageins_total[$__rate_interval])",
+          "legendFormat": "Page-ins"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
           "expr": "rate(sysmon_memory_compressions_total[$__rate_interval])",
           "legendFormat": "Compressed"
         },
         {
-          "refId": "B",
+          "refId": "C",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -5057,9 +5042,24 @@
             "lineInterpolation": "smooth"
           },
           "min": 0,
-          "unit": "suffix:pages/s"
+          "unit": "suffix:/s"
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Page-ins"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -5085,7 +5085,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "blue"
+                  "fixedColor": "purple"
                 }
               }
             ]
@@ -5104,7 +5104,7 @@
           "sort": "desc"
         }
       },
-      "description": "Pages macOS compresses to make room, and decompresses when they are touched again. Both climbing together means memory is churning."
+      "description": "Page-ins are requests to read memory in from disk, such as an app's code. Compressed and decompressed count pages macOS compresses to make room and decompresses when they are touched again. Both climbing together means memory is churning."
     },
     {
       "id": 62,
