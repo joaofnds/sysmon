@@ -6,9 +6,10 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"strconv"
 	"sync/atomic"
 	"time"
+
+	"sysmon-procs/prom"
 )
 
 // writer samples what a collector reads and writes it in the Prometheus text format.
@@ -61,7 +62,6 @@ func (p *metricsPage) ServeHTTP(w http.ResponseWriter, _ *http.Request) {
 }
 
 func writeSampleDuration(w io.Writer, collector string, took time.Duration) {
-	fmt.Fprintf(w, "# HELP sysmon_sample_duration_seconds How long the collector's last sample took.\n"+
-		"# TYPE sysmon_sample_duration_seconds gauge\n"+
-		"sysmon_sample_duration_seconds{collector=%q} %s\n", collector, strconv.FormatFloat(took.Seconds(), 'g', -1, 64))
+	prom.Family(w, "sysmon_sample_duration_seconds", prom.Gauge, "How long the collector's last sample took.")
+	prom.Sample(w, "sysmon_sample_duration_seconds", prom.Labels{{"collector", collector}}, took.Seconds())
 }

@@ -1,10 +1,11 @@
 package machine
 
 import (
-	"fmt"
 	"io"
 	"strconv"
 	"strings"
+
+	"sysmon-procs/prom"
 )
 
 type reading struct {
@@ -63,18 +64,18 @@ func clusterLabel(perflevelName string) string {
 }
 
 func (r reading) write(w io.Writer) {
-	family(w, "sysmon_cpu_seconds_total", "counter", "CPU time of each core since boot, by what it ran.")
+	prom.Family(w, "sysmon_cpu_seconds_total", prom.Counter, "CPU time of each core since boot, by what it ran.")
 	for i, c := range r.cpus {
 		for _, m := range []struct {
 			mode    string
 			seconds float64
 		}{{"user", c.user}, {"system", c.system}, {"idle", c.idle}, {"nice", c.nice}} {
-			fmt.Fprintf(w, "sysmon_cpu_seconds_total{cpu=\"%d\",cluster=%q,mode=%q} %s\n", i, c.cluster, m.mode, number(m.seconds))
+			prom.Sample(w, "sysmon_cpu_seconds_total", prom.Labels{{"cpu", strconv.Itoa(i)}, {"cluster", c.cluster}, {"mode", m.mode}}, m.seconds)
 		}
 	}
 
-	gauge(w, "sysmon_memory_total_bytes", "Memory this Mac has.", r.memory.total)
-	family(w, "sysmon_memory_bytes", "gauge", "Memory by what holds it, as Activity Monitor splits it.")
+	prom.Single(w, "sysmon_memory_total_bytes", prom.Gauge, "Memory this Mac has.", r.memory.total)
+	prom.Family(w, "sysmon_memory_bytes", prom.Gauge, "Memory by what holds it, as Activity Monitor splits it.")
 	for _, k := range []struct {
 		kind  string
 		bytes float64
@@ -82,64 +83,46 @@ func (r reading) write(w io.Writer) {
 		{"app", r.memory.app}, {"wired", r.memory.wired}, {"compressed", r.memory.compressed},
 		{"cached", r.memory.cached}, {"free", r.memory.free},
 	} {
-		fmt.Fprintf(w, "sysmon_memory_bytes{kind=%q} %s\n", k.kind, number(k.bytes))
+		prom.Sample(w, "sysmon_memory_bytes", prom.Labels{{"kind", k.kind}}, k.bytes)
 	}
-	gauge(w, "sysmon_swap_total_bytes", "Swap space macOS has set aside on disk.", r.memory.swapTotal)
-	gauge(w, "sysmon_swap_used_bytes", "Swap space in use.", r.memory.swapUsed)
-	counter(w, "sysmon_swap_in_bytes_total", "Memory read back from swap since boot.", r.memory.swappedIn)
-	counter(w, "sysmon_swap_out_bytes_total", "Memory written out to swap since boot.", r.memory.swappedOut)
+	prom.Single(w, "sysmon_swap_total_bytes", prom.Gauge, "Swap space macOS has set aside on disk.", r.memory.swapTotal)
+	prom.Single(w, "sysmon_swap_used_bytes", prom.Gauge, "Swap space in use.", r.memory.swapUsed)
+	prom.Single(w, "sysmon_swap_in_bytes_total", prom.Counter, "Memory read back from swap since boot.", r.memory.swappedIn)
+	prom.Single(w, "sysmon_swap_out_bytes_total", prom.Counter, "Memory written out to swap since boot.", r.memory.swappedOut)
 
-	family(w, "sysmon_network_received_bytes_total", "counter", "Bytes received on each interface other than loopback.")
+	prom.Family(w, "sysmon_network_received_bytes_total", prom.Counter, "Bytes received on each interface other than loopback.")
 	for _, i := range r.interfaces {
-		fmt.Fprintf(w, "sysmon_network_received_bytes_total{interface=%q} %s\n", i.name, number(i.received))
+		prom.Sample(w, "sysmon_network_received_bytes_total", prom.Labels{{"interface", i.name}}, i.received)
 	}
-	family(w, "sysmon_network_sent_bytes_total", "counter", "Bytes sent on each interface other than loopback.")
+	prom.Family(w, "sysmon_network_sent_bytes_total", prom.Counter, "Bytes sent on each interface other than loopback.")
 	for _, i := range r.interfaces {
-		fmt.Fprintf(w, "sysmon_network_sent_bytes_total{interface=%q} %s\n", i.name, number(i.sent))
+		prom.Sample(w, "sysmon_network_sent_bytes_total", prom.Labels{{"interface", i.name}}, i.sent)
 	}
 
-	counter(w, "sysmon_disk_read_bytes_total", "Bytes read from every disk since boot.", r.disk.readBytes)
-	counter(w, "sysmon_disk_written_bytes_total", "Bytes written to every disk since boot.", r.disk.writtenBytes)
-	counter(w, "sysmon_disk_reads_total", "Read operations on every disk since boot.", r.disk.reads)
-	counter(w, "sysmon_disk_writes_total", "Write operations on every disk since boot.", r.disk.writes)
+	prom.Single(w, "sysmon_disk_read_bytes_total", prom.Counter, "Bytes read from every disk since boot.", r.disk.readBytes)
+	prom.Single(w, "sysmon_disk_written_bytes_total", prom.Counter, "Bytes written to every disk since boot.", r.disk.writtenBytes)
+	prom.Single(w, "sysmon_disk_reads_total", prom.Counter, "Read operations on every disk since boot.", r.disk.reads)
+	prom.Single(w, "sysmon_disk_writes_total", prom.Counter, "Write operations on every disk since boot.", r.disk.writes)
 
-	gauge(w, "sysmon_system_power_watts", "Power the whole Mac draws, as the SMC measures it.", r.systemWatts)
-	counter(w, "sysmon_gpu_energy_joules_total", "Energy the GPU used since boot.", r.gpu.energyJoules)
-	counter(w, "sysmon_gpu_active_seconds_total", "Time the GPU spent running since boot.", r.gpu.activeSeconds)
-	counter(w, "sysmon_gpu_cycles_total", "GPU clock cycles since boot. Over the active seconds they give the mean frequency while running.", r.gpu.cycles)
+	prom.Single(w, "sysmon_system_power_watts", prom.Gauge, "Power the whole Mac draws, as the SMC measures it.", r.systemWatts)
+	prom.Single(w, "sysmon_gpu_energy_joules_total", prom.Counter, "Energy the GPU used since boot.", r.gpu.energyJoules)
+	prom.Single(w, "sysmon_gpu_active_seconds_total", prom.Counter, "Time the GPU spent running since boot.", r.gpu.activeSeconds)
+	prom.Single(w, "sysmon_gpu_cycles_total", prom.Counter, "GPU clock cycles since boot. Over the active seconds they give the mean frequency while running.", r.gpu.cycles)
 
-	family(w, "sysmon_temperature_celsius", "gauge", "Each temperature sensor of the SMC, with the part of the Mac it measures.")
+	prom.Family(w, "sysmon_temperature_celsius", prom.Gauge, "Each temperature sensor of the SMC, with the part of the Mac it measures.")
 	for _, t := range r.temperatures {
-		fmt.Fprintf(w, "sysmon_temperature_celsius{sensor=%q,part=%q} %s\n", t.key, t.part, number(t.celsius))
+		prom.Sample(w, "sysmon_temperature_celsius", prom.Labels{{"sensor", t.key.String()}, {"part", t.part}}, t.celsius)
 	}
-	family(w, "sysmon_fan_rpm", "gauge", "Speed of each fan.")
+	prom.Family(w, "sysmon_fan_rpm", prom.Gauge, "Speed of each fan.")
 	for _, f := range r.fans {
-		fmt.Fprintf(w, "sysmon_fan_rpm{fan=\"%d\"} %s\n", f.number, number(f.rpm))
+		prom.Sample(w, "sysmon_fan_rpm", prom.Labels{{"fan", strconv.Itoa(f.number)}}, f.rpm)
 	}
 
 	if r.battery.present {
-		gauge(w, "sysmon_battery_charge_percent", "Charge of the battery.", r.battery.percent)
-		gauge(w, "sysmon_battery_charging", "1 while the battery charges, else 0.", boolNumber(r.battery.charging))
+		prom.Single(w, "sysmon_battery_charge_percent", prom.Gauge, "Charge of the battery.", r.battery.percent)
+		prom.Single(w, "sysmon_battery_charging", prom.Gauge, "1 while the battery charges, else 0.", boolNumber(r.battery.charging))
 	}
-	gauge(w, "sysmon_thermal_state", "macOS's thermal state: 0 nominal, 1 fair, 2 serious, 3 critical.", float64(r.thermalState))
-}
-
-func family(w io.Writer, name, kind, help string) {
-	fmt.Fprintf(w, "# HELP %s %s\n# TYPE %s %s\n", name, help, name, kind)
-}
-
-func gauge(w io.Writer, name, help string, v float64) {
-	family(w, name, "gauge", help)
-	fmt.Fprintf(w, "%s %s\n", name, number(v))
-}
-
-func counter(w io.Writer, name, help string, v float64) {
-	family(w, name, "counter", help)
-	fmt.Fprintf(w, "%s %s\n", name, number(v))
-}
-
-func number(v float64) string {
-	return strconv.FormatFloat(v, 'g', -1, 64)
+	prom.Single(w, "sysmon_thermal_state", prom.Gauge, "macOS's thermal state: 0 nominal, 1 fair, 2 serious, 3 critical.", float64(r.thermalState))
 }
 
 func boolNumber(b bool) float64 {

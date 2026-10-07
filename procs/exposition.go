@@ -2,13 +2,12 @@ package main
 
 import (
 	"cmp"
-	"fmt"
 	"io"
 	"maps"
 	"math"
 	"slices"
-	"strconv"
-	"strings"
+
+	"sysmon-procs/prom"
 )
 
 var counterMetrics = [counterKinds]struct{ name, help string }{
@@ -35,27 +34,26 @@ var gaugeMetrics = [gaugeKinds]struct{ name, help string }{
 func writeMetrics(w io.Writer, totals map[group]counters, current map[group]usage) {
 	groups := sortedGroups(totals)
 	for kind, m := range counterMetrics {
-		fmt.Fprintf(w, "# HELP %s %s\n# TYPE %s counter\n", m.name, m.help, m.name)
+		prom.Family(w, m.name, prom.Counter, m.help)
 		for _, g := range groups {
 			if v := totals[g][kind]; !math.IsNaN(v) {
-				fmt.Fprintf(w, "%s%s %s\n", m.name, labels(g), strconv.FormatFloat(v, 'g', -1, 64))
+				prom.Sample(w, m.name, labels(g), v)
 			}
 		}
 	}
 
 	groups = sortedGroups(current)
 	for kind, m := range gaugeMetrics {
-		fmt.Fprintf(w, "# HELP %s %s\n# TYPE %s gauge\n", m.name, m.help, m.name)
+		prom.Family(w, m.name, prom.Gauge, m.help)
 		for _, g := range groups {
 			if v := current[g].Gauges[kind]; !math.IsNaN(v) {
-				fmt.Fprintf(w, "%s%s %s\n", m.name, labels(g), strconv.FormatFloat(v, 'g', -1, 64))
+				prom.Sample(w, m.name, labels(g), v)
 			}
 		}
 	}
-	fmt.Fprint(w, "# HELP sysmon_process_count Running processes.\n"+
-		"# TYPE sysmon_process_count gauge\n")
+	prom.Family(w, "sysmon_process_count", prom.Gauge, "Running processes.")
 	for _, g := range groups {
-		fmt.Fprintf(w, "sysmon_process_count%s %d\n", labels(g), current[g].Processes)
+		prom.Sample(w, "sysmon_process_count", labels(g), float64(current[g].Processes))
 	}
 }
 
@@ -65,8 +63,6 @@ func sortedGroups[V any](m map[group]V) []group {
 	})
 }
 
-var labelEscaper = strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`)
-
-func labels(g group) string {
-	return fmt.Sprintf(`{app="%s",process="%s"}`, labelEscaper.Replace(g.App), labelEscaper.Replace(g.Process))
+func labels(g group) prom.Labels {
+	return prom.Labels{{"app", g.App}, {"process", g.Process}}
 }
