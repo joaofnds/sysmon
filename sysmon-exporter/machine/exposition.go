@@ -88,9 +88,10 @@ type disk struct {
 }
 
 type smcReading struct {
-	systemWatts  float64
-	temperatures []temperature
-	fans         []fanSpeed
+	systemWatts    float64
+	hasSystemPower bool
+	temperatures   []temperature
+	fans           []fanSpeed
 }
 
 type gpu struct {
@@ -281,7 +282,9 @@ func writeDisk(w io.Writer, d *disk) {
 }
 
 func writeSMC(w io.Writer, s *smcReading) {
-	prom.Single(w, "sysmon_system_power_watts", prom.Gauge, "Power the whole Mac draws, as the SMC measures it.", s.systemWatts)
+	if s.hasSystemPower {
+		prom.Single(w, "sysmon_system_power_watts", prom.Gauge, "Power the whole Mac draws, as the SMC measures it.", s.systemWatts)
+	}
 	prom.Family(w, "sysmon_temperature_celsius", prom.Gauge, "Each temperature sensor of the SMC, with the part of the Mac it measures.")
 	for _, t := range s.temperatures {
 		prom.Sample(w, "sysmon_temperature_celsius", prom.Labels{{"sensor", t.key.String()}, {"part", t.part}}, t.celsius)

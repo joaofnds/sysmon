@@ -69,6 +69,23 @@ func TestMachineLearning(t *testing.T) {
 		}
 	})
 
+	t.Run("reads the system power", func(t *testing.T) {
+		if !r.smc.hasSystemPower {
+			t.Fatal("got no system power")
+		}
+	})
+
+	t.Run("answers a key the SMC lacks with no value rather than a failed call", func(t *testing.T) {
+		var sensors *smcSensors
+		_ = c.smc.use(func(s *smcSensors) error { sensors = s; return nil })
+
+		_, ok, err := sensors.float(keyOf("ZZZZ"))
+
+		if ok || err != nil {
+			t.Fatalf("got ok %v and error %v, want no value and no error", ok, err)
+		}
+	})
+
 	t.Run("finds temperature sensors and fans", func(t *testing.T) {
 		var sensors *smcSensors
 		_ = c.smc.use(func(s *smcSensors) error { sensors = s; return nil })

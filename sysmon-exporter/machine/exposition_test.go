@@ -33,9 +33,10 @@ func TestReadingWrite(t *testing.T) {
 			interfaces: []interfaceCounters{{name: "en0", received: 1000, sent: 500, packetsReceived: 10, packetsSent: 5, receiveErrors: 1, sendErrors: 2}},
 			disk:       &disk{readBytes: 10, writtenBytes: 20, reads: 1, writes: 2, readSeconds: 0.5, writeSeconds: 0.25, readErrors: 3, writeErrors: 4},
 			smc: &smcReading{
-				systemWatts:  36.5,
-				temperatures: []temperature{{sensor: sensor{key: keyOf("TB0T"), part: "board"}, celsius: 30.25}},
-				fans:         []fanSpeed{{fan: fan{key: keyOf("F1Ac"), number: 1}, rpm: 1200}},
+				systemWatts:    36.5,
+				hasSystemPower: true,
+				temperatures:   []temperature{{sensor: sensor{key: keyOf("TB0T"), part: "board"}, celsius: 30.25}},
+				fans:           []fanSpeed{{fan: fan{key: keyOf("F1Ac"), number: 1}, rpm: 1200}},
 			},
 			gpu:       &gpu{energyJoules: 120.25, busyTime: busyTime{seconds: 7, cycles: 7e9}, hasFrequencies: true},
 			gpuMemory: &gpuMemory{inUse: 8e8, allocated: 6e9, cores: 20},
@@ -82,6 +83,16 @@ func TestReadingWrite(t *testing.T) {
 
 			if want := unpluggedBattery; !bytes.Contains([]byte(got), []byte(want)) || bytes.Contains([]byte(got), []byte("sysmon_power_adapter_watts")) {
 				t.Fatalf("got\n%s\nwant it to hold\n%s\nand no adapter rating", got, want)
+			}
+		})
+	})
+
+	t.Run("when the SMC has no value for the system power", func(t *testing.T) {
+		t.Run("leaves it out", func(t *testing.T) {
+			got := exposed(reading{smc: &smcReading{}})
+
+			if bytes.Contains([]byte(got), []byte("sysmon_system_power_watts")) {
+				t.Fatalf("got\n%s\nwant no system power", got)
 			}
 		})
 	})

@@ -68,11 +68,13 @@ void smc_close(smc *s) {
 	free(s);
 }
 
+// call returns -1 when the call to the SMC fails, and otherwise the SMC's result, which
+// is 0 when it answered with a value.
 static int call(smc *s, smc_message *in, smc_message *out) {
 	size_t size = sizeof *out;
 	memset(out, 0, sizeof *out);
 	if (IOConnectCallStructMethod(s->connection, smc_call_struct, in, sizeof *in, out, &size) != KERN_SUCCESS) return -1;
-	return out->result == 0 ? 0 : -1;
+	return out->result;
 }
 
 static int key_info(smc *s, uint32_t key, smc_key_info *info) {
@@ -84,9 +86,11 @@ static int key_info(smc *s, uint32_t key, smc_key_info *info) {
 
 int smc_read_float(smc *s, uint32_t key, float *value) {
 	smc_message in = {.key = key, .command = smc_read_bytes, .info = {.size = sizeof *value, .type = type_float}}, out;
-	if (call(s, &in, &out) != 0) return -1;
+	int result = call(s, &in, &out);
+	if (result < 0) return smc_call_failed;
+	if (result != 0) return smc_no_value;
 	memcpy(value, out.bytes, sizeof *value);
-	return 0;
+	return smc_value;
 }
 
 int smc_float_keys(smc *s, char first, uint32_t *keys, int max) {

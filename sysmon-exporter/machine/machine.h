@@ -60,7 +60,10 @@ typedef struct smc smc;
 
 smc *smc_open(void);
 void smc_close(smc *s);
-// Reads a key of type flt, returning 0 on success.
+// The outcomes of a read of an SMC key: the SMC answered with a value, it answered
+// without one, as it does for a key it does not have, or the call to it failed.
+enum { smc_value, smc_no_value, smc_call_failed };
+// Reads a key of type flt, returning its outcome.
 int smc_read_float(smc *s, uint32_t key, float *value);
 // Fills keys with every key of type flt whose name starts with first, and returns how
 // many it wrote, or -1.

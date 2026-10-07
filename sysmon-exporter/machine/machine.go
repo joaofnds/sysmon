@@ -19,7 +19,7 @@ import (
 	"syscall"
 )
 
-var systemPowerKey = C.uint32_t(keyOf("PSTR"))
+var systemPowerKey = keyOf("PSTR")
 
 const (
 	maxCPUs       = 256
@@ -171,7 +171,11 @@ func (c *Collector) read() reading {
 	note("memory", readMemory(&r))
 	note("network", readInterfaces(&r))
 	note("disk", readDisks(&r))
-	note("smc", c.smc.use(func(s *smcSensors) error { return readSMC(s, &r) }))
+	note("smc", c.smc.use(func(s *smcSensors) error {
+		smc, err := readSMC(s, s.temperatures, s.fans)
+		r.smc = smc
+		return err
+	}))
 	note("ioreport", c.ioreport.use(func(i *ioreportChannels) error { return c.readIOReport(i, &r) }))
 	note("gpu", readGPU(&r))
 	note("battery", readBattery(&r))
@@ -250,33 +254,55 @@ func readDisks(r *reading) error {
 	return nil
 }
 
-// readSMC fails when the system power, a key every Apple chip's SMC has, does not read,
-// since that means the connection broke. A temperature sensor that does not read is
-// left out, as some list a key with no value behind it.
-func readSMC(s *smcSensors, r *reading) error {
-	var power C.float
-	if C.smc_read_float(s.smc, systemPowerKey, &power) != 0 {
-		return errors.New("reading the system power from the SMC")
-	}
-	smc := smcReading{systemWatts: float64(power)}
+// keyReader reads a key of type flt from the SMC. ok is false when the SMC has no value
+// for the key, and err is set when the call to the SMC failed.
+type keyReader interface {
+	float(key smcKey) (value float64, ok bool, err error)
+}
 
-	for _, t := range s.temperatures {
-		var v C.float
-		if C.smc_read_float(s.smc, C.uint32_t(t.key), &v) != 0 || v <= 0 {
-			continue
+func (s *smcSensors) float(key smcKey) (float64, bool, error) {
+	var v C.float
+	switch C.smc_read_float(s.smc, C.uint32_t(key), &v) {
+	case C.smc_value:
+		return float64(v), true, nil
+	case C.smc_no_value:
+		return 0, false, nil
+	default:
+		return 0, false, fmt.Errorf("reading %s from the SMC", key)
+	}
+}
+
+// readSMC fails when a call to the SMC fails, since that means the connection broke. A
+// key the SMC has no value for is left out, as some sensors and fans are listed with no
+// value behind them and a chip's SMC may lack the system power.
+func readSMC(smc keyReader, temperatures []sensor, fans []fan) (*smcReading, error) {
+	var r smcReading
+	power, ok, err := smc.float(systemPowerKey)
+	if err != nil {
+		return nil, err
+	}
+	r.systemWatts, r.hasSystemPower = power, ok
+
+	for _, t := range temperatures {
+		v, ok, err := smc.float(t.key)
+		if err != nil {
+			return nil, err
 		}
-		smc.temperatures = append(smc.temperatures, temperature{sensor: t, celsius: float64(v)})
+		if ok && v > 0 {
+			r.temperatures = append(r.temperatures, temperature{sensor: t, celsius: v})
+		}
 	}
 
-	for _, f := range s.fans {
-		var v C.float
-		if C.smc_read_float(s.smc, C.uint32_t(f.key), &v) != 0 {
-			return fmt.Errorf("reading the speed of fan %d", f.number)
+	for _, f := range fans {
+		v, ok, err := smc.float(f.key)
+		if err != nil {
+			return nil, err
 		}
-		smc.fans = append(smc.fans, fanSpeed{fan: f, rpm: float64(v)})
+		if ok {
+			r.fans = append(r.fans, fanSpeed{fan: f, rpm: v})
+		}
 	}
-	r.smc = &smc
-	return nil
+	return &r, nil
 }
 
 func (c *Collector) readIOReport(i *ioreportChannels, r *reading) error {
