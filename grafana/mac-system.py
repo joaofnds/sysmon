@@ -75,6 +75,8 @@ DASHED = [{"id": "custom.stacking", "value": {"mode": "none"}}, {"id": "custom.f
 MIRROR = [{"matcher": {"id": "byRegexp", "options": "Upload|Write"},
            "properties": [{"id": "custom.transform", "value": "negative-Y"}]}]
 
+# The mode!="" matcher selects every mode, and gives a cluster filter, spliced in at %s,
+# a matcher to follow.
 CPU_BUSY = 'sum(rate(sysmon_cpu_seconds_total{mode!="idle"%s}[%s])) / sum(rate(sysmon_cpu_seconds_total{mode!=""%s}[%s])) * 100'
 PERFORMANCE = ',cluster="performance"'
 SUPER = ',cluster="super"'
@@ -94,7 +96,14 @@ DISK = "rate(sysmon_disk_%s_bytes_total[%s])"
 IOPS = "rate(sysmon_disk_%s_total[%s])"
 TEMPS = [('max(sysmon_temperature_celsius{part="%s"})' % part, name) for part, name in (
     ("cpu", "CPU"), ("gpu", "GPU"), ("soc", "SoC package"), ("memory", "Memory"), ("storage", "Storage"),
+    ("vrm", "Voltage regulators"), ("display", "Display"), ("board", "Board"), ("wireless", "Wireless"),
     ("ambient", "Ambient"))]
+CPU_MHZ = ("sum by (cluster) (rate(sysmon_cpu_cycles_total[%s])) / "
+           "sum by (cluster) (rate(sysmon_cpu_active_seconds_total[%s])) / 1e6")
+PRESSURE_STATES = [{"type": "value", "options": {
+    "0": {"text": "Normal", "color": "green", "index": 0},
+    "1": {"text": "Warning", "color": "yellow", "index": 1},
+    "2": {"text": "Critical", "color": "red", "index": 2}}}]
 
 APP_CPU = "sum by (app) (rate(sysmon_process_cpu_seconds_total[%s])) * 100"
 APP_MEM = "sum by (app) (sysmon_process_resident_bytes)"
@@ -210,6 +219,7 @@ instant(panel("bargauge", "Utilization by resource", 0, 7, 8, 8, [
     (GPU_BUSY % NOW, "GPU"),
     (MEM_PCT, "Memory"),
     (SWAP_PCT, "Swap"),
+    ("sysmon_memory_pressure / 2 * 100", "Memory pressure"),
     ("sysmon_thermal_state / 3 * 100", "Thermal headroom used"),
 ], "percent",
     "The longest bar is the resource closest to its limit. Swap is its share of the swap currently allocated, which macOS grows on demand.",
@@ -340,9 +350,28 @@ panel("state-timeline", "Cores over time", 14, 103, 10, 8, [
     defaults={**PCT, "color": {"mode": "continuous-GrYlRd"}, "custom": {"fillOpacity": 90, "lineWidth": 0}},
     options={"showValue": "never", "rowHeight": 0.9, "mergeValues": False, "alignValue": "left",
              "legend": {"showLegend": False}, "tooltip": {"mode": "multi", "sort": "desc"}})
+panel("timeseries", "CPU frequency", 0, 111, 10, 8, [
+    (CPU_MHZ % (OVER, OVER), "{{cluster}} cores")], "rotmhz",
+    "Mean clock of each cluster while its cores ran, so it leaves out idle time. A cluster held below its top clock under load is being throttled.",
+    defaults={"custom": series(fill=10), "min": 0},
+    overrides=[color_of("performance cores", "green"), color_of("super cores", "purple")], options=TS_OPTS)
+panel("timeseries", "Load average", 10, 111, 10, 8, [
+    ('sysmon_load_average{period="1m"}', "1 minute"), ('sysmon_load_average{period="5m"}', "5 minutes"),
+    ('sysmon_load_average{period="15m"}', "15 minutes"), ("sum(sysmon_cpu_cores)", "Cores")], "none",
+    "Threads running or waiting to run. Above the dashed core count, threads queue for a core.",
+    defaults={"custom": series(fill=0), "min": 0, "decimals": 1},
+    overrides=[color_of("1 minute", "blue"), color_of("5 minutes", "green"), color_of("15 minutes", "purple"),
+               {"matcher": {"id": "byName", "options": "Cores"}, "properties": DASHED}], options=TS_OPTS)
+panel("stat", "$chip, $model", 20, 111, 4, 8, [
+    ("sysmon_cpu_cores", "{{cluster}} cores"), ("sysmon_gpu_cores", "GPU cores"),
+    ("(time() - sysmon_boot_time_seconds) / 86400", "Days up")], "none",
+    "The chip's cores and how long macOS has run since it booted.",
+    defaults={"decimals": 0, "color": fixed("text")},
+    options={"reduceOptions": LAST, "graphMode": "none", "colorMode": "value", "textMode": "value_and_name",
+             "justifyMode": "center", "orientation": "horizontal"})
 
-row("GPU and power", 111)
-panel("timeseries", "GPU", 0, 112, 12, 8, [
+row("GPU and power", 119)
+panel("timeseries", "GPU", 0, 120, 8, 8, [
     (GPU_BUSY % OVER, "Usage"),
     (GPU_MHZ % (OVER, OVER), "Frequency"),
 ], "percent", "Frequency is the mean clock while the GPU ran, so it stays blank while the GPU is off.",
@@ -354,7 +383,16 @@ panel("timeseries", "GPU", 0, 112, 12, 8, [
                                {"id": "custom.fillOpacity", "value": 0},
                                {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [6, 4]}}]}],
     options=TS_OPTS)
-panel("timeseries", "Power", 12, 112, 12, 8, [
+panel("timeseries", "GPU memory", 8, 120, 8, 8, [
+    ('sysmon_gpu_memory_bytes{kind="in_use"}', "In use"), ('sysmon_gpu_memory_bytes{kind="allocated"}', "Allocated")],
+    "bytes", "Memory the GPU set aside and the part of it in use. It comes out of the same memory the CPU uses.",
+    defaults={"custom": series(fill=25), "min": 0},
+    overrides=[color_of("In use", "purple"),
+               {"matcher": {"id": "byName", "options": "Allocated"},
+                "properties": [{"id": "color", "value": fixed("text")}, {"id": "custom.fillOpacity", "value": 0},
+                               {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [6, 4]}}]}],
+    options=TS_OPTS)
+panel("timeseries", "Power", 16, 120, 8, 8, [
     ("sum(%s) - sum(%s)" % (TOTAL_W, GPU_W % OVER), "SoC and rest of system"),
     (GPU_W % OVER, "GPU"),
 ], "watt",
@@ -363,8 +401,8 @@ panel("timeseries", "Power", 12, 112, 12, 8, [
     overrides=[color_of("SoC and rest of system", "orange"), color_of("GPU", "purple")],
     options=TS_OPTS)
 
-row("Memory", 120)
-panel("timeseries", "Memory", 0, 121, 12, 8, [
+row("Memory", 128)
+panel("timeseries", "Memory", 0, 129, 12, 8, [
     (USED, "Used"),
     ("sysmon_memory_total_bytes", "Installed"),
 ], "bytes", "Used is app memory, wired memory and compressed memory, as Activity Monitor adds it up.",
@@ -374,7 +412,7 @@ panel("timeseries", "Memory", 0, 121, 12, 8, [
                 "properties": [{"id": "color", "value": fixed("text")}, {"id": "custom.fillOpacity", "value": 0},
                                {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [6, 4]}}]}],
     options=TS_OPTS)
-panel("timeseries", "Swap", 12, 121, 12, 8, [
+panel("timeseries", "Swap", 12, 129, 12, 8, [
     ("sysmon_swap_used_bytes", "Used"),
     ("sysmon_swap_total_bytes", "Allocated"),
 ], "bytes", "macOS allocates swap files as it needs them, so Allocated rising means memory ran short at that moment.",
@@ -384,38 +422,96 @@ panel("timeseries", "Swap", 12, 121, 12, 8, [
                 "properties": [{"id": "color", "value": fixed("text")}, {"id": "custom.fillOpacity", "value": 0},
                                {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [6, 4]}}]}],
     options=TS_OPTS)
+panel("state-timeline", "Memory pressure", 0, 137, 6, 8, [("sysmon_memory_pressure", "Memory pressure")], None,
+      "macOS's own verdict on memory. Warning means it is compressing and swapping to keep up. Critical means apps are being asked to free memory.",
+      defaults={"mappings": PRESSURE_STATES, "color": {"mode": "thresholds"}, "thresholds": ALL_GREEN,
+                "custom": {"fillOpacity": 85, "lineWidth": 0}},
+      options={"showValue": "never", "rowHeight": 0.8, "mergeValues": True,
+               "legend": {"showLegend": False}, "tooltip": {"mode": "single"}})
+panel("timeseries", "Paging", 6, 137, 9, 8, [
+    ("rate(sysmon_memory_paged_in_bytes_total[%s])" % OVER, "Read from files"),
+    ("rate(sysmon_swap_in_bytes_total[%s])" % OVER, "Read from swap"),
+    ("rate(sysmon_memory_paged_out_bytes_total[%s])" % OVER, "Write to files"),
+    ("rate(sysmon_swap_out_bytes_total[%s])" % OVER, "Write to swap"),
+], "Bps", "Memory moved between RAM and disk: reads above the line, writes below. Steady swap traffic means the Mac is short of memory.",
+    defaults={"custom": series(fill=20)},
+    overrides=[color_of("Read from files", "blue"), color_of("Read from swap", "purple"),
+               color_of("Write to files", "green"), color_of("Write to swap", "red"),
+               {"matcher": {"id": "byRegexp", "options": "Write.*"},
+                "properties": [{"id": "custom.transform", "value": "negative-Y"}]}], options=TS_OPTS)
+panel("timeseries", "Compression", 15, 137, 9, 8, [
+    ("rate(sysmon_memory_compressions_total[%s])" % OVER, "Compressed"),
+    ("rate(sysmon_memory_decompressions_total[%s])" % OVER, "Decompressed"),
+], "suffix:pages/s", "Pages macOS compresses to make room, and decompresses when they are touched again. Both climbing together means memory is churning.",
+    defaults={"custom": series(fill=15), "min": 0},
+    overrides=[color_of("Compressed", "orange"), color_of("Decompressed", "blue")], options=TS_OPTS)
 
-row("Network and disk", 129)
-panel("timeseries", "Network", 0, 130, 12, 8, [
+row("Network and disk", 145)
+panel("timeseries", "Network", 0, 146, 12, 8, [
     (NET % ("received", OVER), "Download"), (NET % ("sent", OVER), "Upload")], "Bps",
     "Download above the line, upload below, on every interface but loopback.",
     defaults={"custom": series(fill=30)},
     overrides=[color_of("Download", "blue"), color_of("Upload", "green")] + MIRROR, options=TS_OPTS)
-panel("timeseries", "Disk throughput", 12, 130, 6, 8, [
+panel("timeseries", "Disk throughput", 12, 146, 6, 8, [
     (DISK % ("read", OVER), "Read"), (DISK % ("written", OVER), "Write")], "Bps", "Read above the line, write below.",
     defaults={"custom": series(fill=30)},
     overrides=[color_of("Read", "yellow"), color_of("Write", "orange")] + MIRROR, options=TS_OPTS)
-panel("timeseries", "Disk operations", 18, 130, 6, 8, [
+panel("timeseries", "Disk operations", 18, 146, 6, 8, [
     (IOPS % ("reads", OVER), "Read"), (IOPS % ("writes", OVER), "Write")], "iops",
     "Many operations with little throughput means small random I/O.",
     defaults={"custom": series(fill=30)},
     overrides=[color_of("Read", "yellow"), color_of("Write", "orange")] + MIRROR, options=TS_OPTS)
+panel("timeseries", "Packets", 0, 154, 6, 8, [
+    ("sum(rate(sysmon_network_received_packets_total[%s]))" % OVER, "Download"),
+    ("sum(rate(sysmon_network_sent_packets_total[%s]))" % OVER, "Upload")], "pps",
+    "Packets in above the line, out below. Many packets with little traffic means small messages, such as a chatty connection.",
+    defaults={"custom": series(fill=30)},
+    overrides=[color_of("Download", "blue"), color_of("Upload", "green")] + MIRROR, options=TS_OPTS)
+panel("timeseries", "Errors", 6, 154, 6, 8, [
+    ("sum(rate(sysmon_network_receive_errors_total[%s]))" % OVER, "Network receive"),
+    ("sum(rate(sysmon_network_send_errors_total[%s]))" % OVER, "Network send"),
+    ("rate(sysmon_disk_read_errors_total[%s])" % OVER, "Disk read"),
+    ("rate(sysmon_disk_write_errors_total[%s])" % OVER, "Disk write")], "suffix:/s",
+    "Should stay at zero. Network errors point at a bad link or driver, disk errors at a failing drive.",
+    defaults={"custom": series(fill=0), "min": 0}, options=TS_OPTS)
+panel("timeseries", "Disk latency", 12, 154, 6, 8, [
+    ("rate(sysmon_disk_read_seconds_total[%s]) / rate(sysmon_disk_reads_total[%s])" % (OVER, OVER), "Read"),
+    ("rate(sysmon_disk_write_seconds_total[%s]) / rate(sysmon_disk_writes_total[%s])" % (OVER, OVER), "Write")], "s",
+    "Mean time one disk operation took. A rise with no rise in operations means the disk itself slowed.",
+    defaults={"custom": series(fill=10), "min": 0},
+    overrides=[color_of("Read", "yellow"), color_of("Write", "orange")], options=TS_OPTS)
+panel("timeseries", "Open files", 18, 154, 6, 8, [
+    ("sysmon_open_files", "Open"), ("sysmon_open_files / sysmon_open_files_limit * 100", "Share of limit")], "none",
+    "Files open across every process. A count that only climbs points at a leak somewhere.",
+    defaults={"custom": series(fill=15), "min": 0, "decimals": 0},
+    overrides=[color_of("Open", "cyan"),
+               {"matcher": {"id": "byName", "options": "Share of limit"},
+                "properties": [{"id": "unit", "value": "percent"}, {"id": "decimals", "value": 1},
+                               {"id": "color", "value": fixed("text")}, {"id": "custom.axisPlacement", "value": "right"},
+                               {"id": "custom.fillOpacity", "value": 0},
+                               {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [6, 4]}}]}],
+    options=TS_OPTS)
 
-row("Thermals", 138)
-panel("timeseries", "Hottest sensor by area", 0, 139, 12, 8, TEMPS, "celsius",
+row("Thermals", 162)
+panel("timeseries", "Hottest sensor by area", 0, 163, 12, 8, TEMPS, "celsius",
       "The hottest of each area's sensors.",
-      defaults={"custom": series(fill=0)}, options=TS_OPTS)
-panel("timeseries", "Fans", 12, 139, 6, 8, [("sysmon_fan_rpm", "Fan {{fan}}")], "rotrpm", None,
+      defaults={"custom": series(fill=0)},
+      overrides=[color_of(name, color) for name, color in (
+          ("CPU", "blue"), ("GPU", "purple"), ("SoC package", "red"), ("Memory", "green"), ("Storage", "yellow"),
+          ("Voltage regulators", "orange"), ("Display", "light-blue"), ("Board", "dark-green"),
+          ("Wireless", "light-purple"), ("Ambient", "text"))],
+      options=TS_OPTS)
+panel("timeseries", "Fans", 12, 163, 6, 8, [("sysmon_fan_rpm", "Fan {{fan}}")], "rotrpm", None,
       defaults={"custom": series(fill=15), "min": 0}, options=TS_OPTS)
-panel("state-timeline", "Thermal state", 18, 139, 6, 8, [("sysmon_thermal_state", "Thermal state")], None,
+panel("state-timeline", "Thermal state", 18, 163, 6, 8, [("sysmon_thermal_state", "Thermal state")], None,
       "Any band other than green is time the Mac spent throttled.",
       defaults={"mappings": THERMAL_STATES, "color": {"mode": "thresholds"}, "thresholds": ALL_GREEN,
                 "custom": {"fillOpacity": 85, "lineWidth": 0}},
       options={"showValue": "never", "rowHeight": 0.8, "mergeValues": True,
                "legend": {"showLegend": False}, "tooltip": {"mode": "single"}})
 
-row("Battery", 147)
-panel("timeseries", "Battery", 0, 148, 24, 6, [
+row("Battery", 171)
+panel("timeseries", "Battery", 0, 172, 10, 7, [
     ("sysmon_battery_charge_percent", "Charge"), ("sysmon_battery_charging * 100", "Charging")], "percent", None,
     defaults={"custom": series(fill=20), **PCT},
     overrides=[color_of("Charge", "green"),
@@ -424,6 +520,22 @@ panel("timeseries", "Battery", 0, 148, 24, 6, [
                                {"id": "custom.drawStyle", "value": "bars"},
                                {"id": "custom.fillOpacity", "value": 15}, {"id": "custom.lineWidth", "value": 0}]}],
     options=TS_OPTS)
+panel("timeseries", "Battery power", 10, 172, 9, 7, [
+    ("sysmon_battery_volts * sysmon_battery_amps", "Into the battery"),
+    ("sysmon_power_adapter_watts", "Adapter rating")], "watt",
+    "Power flowing into the battery, negative while it drains, and the rating of the adapter plugged in. Draining with the adapter in means the Mac draws more than the adapter gives, or macOS is holding the charge.",
+    defaults={"custom": series(fill=20)},
+    overrides=[color_of("Into the battery", "green"),
+               {"matcher": {"id": "byName", "options": "Adapter rating"}, "properties": DASHED}], options=TS_OPTS)
+panel("stat", "Battery health", 19, 172, 5, 7, [
+    ('sysmon_battery_capacity_mah{kind="full"} / ignoring(kind) sysmon_battery_capacity_mah{kind="design"} * 100', "Capacity"),
+    ("sysmon_battery_cycles", "Cycles")], "percent",
+    "What the battery holds when full as a share of what it held new, and the charge cycles it has been through.",
+    defaults={"decimals": 0, "color": fixed("green")},
+    overrides=[{"matcher": {"id": "byName", "options": "Cycles"},
+                "properties": [{"id": "unit", "value": "none"}, {"id": "color", "value": fixed("text")}]}],
+    options={"reduceOptions": LAST, "graphMode": "none", "colorMode": "value", "textMode": "value_and_name",
+             "justifyMode": "center", "orientation": "horizontal"})
 
 dashboard = {
     "uid": "mac-system",
@@ -434,7 +546,11 @@ dashboard = {
         "query": "query_result(sort_desc(sum by (app) (sysmon_process_resident_bytes)))",
         "definition": "query_result(sort_desc(sum by (app) (sysmon_process_resident_bytes)))",
         "regex": "/app=\"([^\"]+)\"/", "refresh": 2, "sort": 0, "includeAll": False, "multi": False,
-    }]},
+    }] + [{
+        "name": label, "type": "query", "datasource": DS, "hide": 2, "refresh": 1,
+        "query": "label_values(sysmon_machine_info, %s)" % label,
+        "definition": "label_values(sysmon_machine_info, %s)" % label,
+    } for label in ("chip", "model")]},
     "graphTooltip": 1,
     "time": {"from": "now-1h", "to": "now"},
     "refresh": "10s",
