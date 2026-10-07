@@ -9,7 +9,8 @@ It exposes them as Prometheus metrics. Single-node
 them.
 
 Nix provides both programs, pinned by `flake.lock`. None is installed system-wide, and
-they run only between `bin/sysmon metrics start` and `bin/sysmon metrics stop`. The flake
+launchd runs them from `bin/sysmon metrics start` until `bin/sysmon metrics stop` or
+logout, restarting either one when it exits. The flake
 builds for Apple silicon Macs only, and `bin/sysmon` needs Nix with flakes enabled.
 
 Beside them, an OpenTelemetry collector records Claude Code's telemetry in ClickHouse. Those
@@ -113,7 +114,7 @@ commands. It is not on PATH, and its help and messages call it `sysmon`.
 
     bin/sysmon metrics start   # starts sysmond, waits for its first samples, then
                                # starts VictoriaMetrics
-    bin/sysmon metrics stop    # stops both and removes their PID files
+    bin/sysmon metrics stop    # stops both and removes their launchd agents
     bin/sysmon status          # running or not, PIDs, CPU% and RSS of every service, the
                                # health of each scrape target, and the size of the metrics
                                # and telemetry data
@@ -173,8 +174,14 @@ Both listen on 127.0.0.1 only: sysmond on port 2113, VictoriaMetrics on 8428.
 `sysmond` runs three collectors, each sampling on its own schedule and serving its
 last sample on a path of its own: `apps` at `/metrics/apps`, `machine` at
 `/metrics/machine` and `claude` at `/metrics/claude`. Its `-collectors` flag picks which
-run, all three by default. VictoriaMetrics scrapes each path as a target of its own, so a
-failing collector marks only its own target down.
+run, all three by default, and `bin/sysmon metrics start` passes it the collectors whose
+path `scrape.yml` scrapes, so deleting a collector's job from `scrape.yml` turns that
+collector off. VictoriaMetrics scrapes each path as a target of its own, so a failing
+collector marks only its own target down.
+
+launchd runs sysmond as `sysmon.sysmond` and VictoriaMetrics as `sysmon.victoria-metrics`,
+from agents in `run/` rather than `~/Library/LaunchAgents`, so neither starts at login.
+They log to `logs/sysmond.log` and `logs/victoria-metrics.log`.
 
 When a sample of the processes fails, `/metrics/apps` answers 503 until the next one
 succeeds, so VictoriaMetrics marks it down, the charts leave a gap rather than repeat the
@@ -268,7 +275,7 @@ On this Mac chezmoi renders that file from `dot_claude/private_settings.json` in
                                  # starts the collector under launchd
     bin/sysmon telemetry stop    # stops both and removes their launchd agents
 
-Unlike sysmond and VictoriaMetrics, the collector and ClickHouse keep running once started:
+Unlike sysmond and VictoriaMetrics, the collector and ClickHouse start again at login:
 launchd restarts either one when it exits and starts both at login, until
 `bin/sysmon telemetry stop`. Their agents are `sysmon.clickhouse` and `sysmon.otelcol` in
 `~/Library/LaunchAgents`, and they log to `logs/clickhouse.log` and `logs/otelcol.log`. At
@@ -370,8 +377,8 @@ the JSON, then run it:
 | `data/` | VictoriaMetrics storage |
 | `clickhouse-data/` | ClickHouse storage, holding the Claude telemetry events |
 | `grafana-data/` | Grafana's own database |
-| `logs/` | stderr of sysmond and VictoriaMetrics, and the output of ClickHouse, the collector and Grafana |
-| `run/` | PID files, and Grafana's launchd agent from `bin/sysmon grafana start` to `bin/sysmon grafana stop` |
+| `logs/` | The output of sysmond, VictoriaMetrics, ClickHouse, the collector and Grafana |
+| `run/` | The launchd agents of sysmond and VictoriaMetrics while the metrics run, and of Grafana while it runs |
 | `secrets/` | The generated passwords of the `otel` and `grafana` ClickHouse users |
 | `result-sysmond`, `result-victoriametrics` | Links to the Nix store paths `bin/sysmon metrics` runs |
 | `result-clickhouse`, `result-otelcol-contrib` | Links to the Nix store paths `bin/sysmon telemetry` runs |
@@ -411,8 +418,8 @@ samples.
 
     bin/sysmon uninstall
 
-It asks for confirmation, stops every service, removes the launchd agents of ClickHouse, the
-collector and Grafana, and prints the commands that finish the job, without running them.
+It asks for confirmation, stops every service, removes the launchd agents of sysmond,
+VictoriaMetrics, ClickHouse, the collector and Grafana, and prints the commands that finish the job, without running them.
 For a clone at `/path/to/sysmon` they are:
 
     rm -rf /path/to/sysmon

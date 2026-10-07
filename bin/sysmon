@@ -13,7 +13,9 @@ usage() {
   cat <<EOF
 usage: sysmon <command> [<subcommand>]
 
-  sysmon metrics [start]     starts sysmond and VictoriaMetrics
+  sysmon metrics [start]     starts sysmond and VictoriaMetrics under launchd, which
+                             restarts either if it exits, and runs the collectors
+                             of sysmond that scrape.yml scrapes
   sysmon metrics stop        stops them
   sysmon telemetry [start]   starts ClickHouse and the OpenTelemetry collector under
                              launchd, which starts them again at login
@@ -38,8 +40,8 @@ metrics_wait() (
   svc=$1 seconds=$2
   shift 2
   while ! "$@"; do
-    if ! pid_of "$svc" >/dev/null; then
-      echo "metrics: $svc exited, see logs/$svc.log" >&2
+    if agent_gone "$svc"; then
+      echo "metrics: launchd unloaded $svc, see logs/$svc.log" >&2
       return 1
     fi
     seconds=$((seconds - 1))
@@ -51,10 +53,18 @@ metrics_wait() (
   done
 )
 
-sysmond_has_sample() {
-  curl -sf --max-time 2 "http://$SYSMOND_ADDR/metrics/apps" >/dev/null &&
-    curl -sf --max-time 2 "http://$SYSMOND_ADDR/metrics/machine" >/dev/null
+sysmond_collectors() {
+  awk '$1 == "metrics_path:" { print $2 }' scrape.yml | sed -n 's#^/metrics/\([a-z]*\)$#\1#p' | paste -sd , -
 }
+
+sysmond_has_sample() (
+  for collector in $(echo "$1" | tr , ' '); do
+    # A throttled or expired plan limits read leaves its page answering 503, which is no
+    # reason to keep the rest from starting.
+    [ "$collector" = claude ] && continue
+    curl -sf --max-time 2 "http://$SYSMOND_ADDR/metrics/$collector" >/dev/null || return 1
+  done
+)
 
 vm_healthy() {
   curl -s --max-time 2 "http://$VM_ADDR/health" | grep -q OK
@@ -64,9 +74,12 @@ metrics_start() (
   set -e
 
   for svc in sysmond victoria-metrics; do
-    if pid=$(pid_of "$svc"); then
+    if pid=$(agent_pid "$svc"); then
       echo "metrics: $svc is already running (pid $pid)" >&2
       return 1
+    fi
+    if ! agent_gone "$svc"; then
+      stop_agent "$ROOT/run" "$svc"
     fi
   done
 
@@ -75,50 +88,43 @@ metrics_start() (
     "" | s | *[!s] | *[!0-9]*s) echo "metrics: scrape_interval must be whole seconds like 10s, got '$interval'" >&2; return 1 ;;
   esac
   interval_seconds=${interval%s}
+  collectors=$(sysmond_collectors)
+  if [ -z "$collectors" ]; then
+    echo "metrics: scrape.yml scrapes no /metrics/<collector> of sysmond" >&2
+    return 1
+  fi
 
   nix build .#sysmond --out-link result-sysmond
   nix build .#victoriametrics --out-link result-victoriametrics
   private_dir data logs run
 
-  nohup ./result-sysmond/bin/sysmond -listen "$SYSMOND_ADDR" -interval "$interval" \
-    >/dev/null 2>>logs/sysmond.log &
-  echo $! >run/sysmond.pid
-  echo "sysmond started (pid $!), waiting for its first sample"
-  metrics_wait sysmond $((interval_seconds + 30)) sysmond_has_sample || metrics_abort
+  write_agent "$ROOT/run" sysmond Standard "$ROOT/result-sysmond/bin/sysmond" \
+    -listen "$SYSMOND_ADDR" -interval "$interval" -collectors "$collectors"
+  launchctl bootstrap "$LAUNCHD_DOMAIN" "$ROOT/run/sysmon.sysmond.plist" ||
+    { echo "metrics: launchd refused sysmon.sysmond" >&2; metrics_abort; }
+  echo "sysmond started with $collectors, waiting for its first sample"
+  metrics_wait sysmond $((interval_seconds + 30)) sysmond_has_sample "$collectors" || metrics_abort
 
-  GOMAXPROCS=2 nohup ./result-victoriametrics/bin/victoria-metrics \
+  write_agent "$ROOT/run" victoria-metrics Standard /usr/bin/env GOMAXPROCS=2 \
+    "$ROOT/result-victoriametrics/bin/victoria-metrics" \
     -httpListenAddr="$VM_ADDR" \
-    -storageDataPath=data \
+    -storageDataPath="$ROOT/data" \
     -retentionPeriod="$RETENTION" \
-    -promscrape.config=scrape.yml \
-    >>logs/victoria-metrics.log 2>&1 &
-  echo $! >run/victoria-metrics.pid
+    -promscrape.config="$ROOT/scrape.yml"
+  launchctl bootstrap "$LAUNCHD_DOMAIN" "$ROOT/run/sysmon.victoria-metrics.plist" ||
+    { echo "metrics: launchd refused sysmon.victoria-metrics" >&2; metrics_abort; }
   metrics_wait victoria-metrics 30 vm_healthy || metrics_abort
-  echo "victoria-metrics started (pid $!), sysmon grafana shows the dashboards"
+  echo "victoria-metrics started, sysmon grafana shows the dashboards"
 )
 
 metrics_stop() (
   set +e
 
+  status=0
   for svc in victoria-metrics sysmond; do
-    if pid=$(pid_of "$svc"); then
-      kill "$pid"
-      seconds=30
-      while kill -0 "$pid" 2>/dev/null && [ "$seconds" -gt 0 ]; do
-        sleep 1
-        seconds=$((seconds - 1))
-      done
-      if kill -0 "$pid" 2>/dev/null; then
-        kill -9 "$pid"
-        echo "$svc did not exit in 30s, killed (pid $pid)"
-      else
-        echo "$svc stopped (pid $pid)"
-      fi
-    else
-      echo "$svc not running"
-    fi
-    rm -f "run/$svc.pid"
+    stop_agent "$ROOT/run" "$svc" || status=1
   done
+  return "$status"
 )
 
 telemetry_fail() {
@@ -258,7 +264,7 @@ grafana_stop() (
 
 show_status() (
   for svc in sysmond victoria-metrics $TELEMETRY_AGENTS grafana; do
-    if pid=$(pid_of "$svc") || pid=$(agent_pid "$svc"); then
+    if pid=$(agent_pid "$svc"); then
       ps -p "$pid" -o %cpu=,rss= |
         awk -v svc="$svc" -v pid="$pid" '{ printf "%-20s running  pid %-6s cpu %5s%%  rss %4d MB\n", svc, pid, $1, $2 / 1024 }'
     elif ! agent_gone "$svc"; then
@@ -296,7 +302,7 @@ uninstall() (
   esac
 
   status=0
-  metrics_stop
+  metrics_stop || status=1
   telemetry_stop || status=1
   grafana_stop || status=1
 
