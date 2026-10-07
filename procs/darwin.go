@@ -42,8 +42,7 @@ static uint64_t gpu_ns(CFTypeRef usage) {
 	return total;
 }
 
-// Fills clients with one entry per GPU client of the AGX accelerator, the way mactop
-// reads them, and returns how many it wrote, or -1 when there is no accelerator.
+// Fills clients with one entry per GPU client of the AGX accelerator and returns how many it wrote, or -1 when there is no accelerator.
 static int gpu_clients(gpu_client *clients, int max) {
 	io_service_t accelerator = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AGXAccelerator"));
 	if (accelerator == 0) return -1;
