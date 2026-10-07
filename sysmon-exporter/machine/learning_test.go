@@ -79,7 +79,7 @@ func TestMachineLearning(t *testing.T) {
 		var sensors *smcSensors
 		_ = c.smc.use(func(s *smcSensors) error { sensors = s; return nil })
 
-		_, ok, err := sensors.float(keyOf("ZZZZ"))
+		_, ok, err := sensors.smc.float(keyOf("ZZZZ"))
 
 		if ok || err != nil {
 			t.Fatalf("got ok %v and error %v, want no value and no error", ok, err)
@@ -90,7 +90,7 @@ func TestMachineLearning(t *testing.T) {
 		var sensors *smcSensors
 		_ = c.smc.use(func(s *smcSensors) error { sensors = s; return nil })
 
-		_, _, err := sensors.float(keyOf("AOPb"))
+		_, _, err := sensors.smc.float(keyOf("AOPb"))
 
 		if err == nil {
 			t.Fatal("got no error reading the eight-byte AOPb as a four-byte float")

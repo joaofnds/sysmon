@@ -6,9 +6,7 @@ const maxWait = 32
 // connection to the SMC or to IOReport that breaks does not stay broken until a restart.
 // After a failure it tries again on the next use, and each further failure in a row
 // doubles the uses it lets pass before the next try, up to maxWait, while those uses
-// return the failure. A read that works ends the wait. Opening IOReport costs about a
-// tenth of a second of CPU, so trying on every use while a failure persists would cost
-// more than everything else the collector does.
+// return the failure. A read that works ends the wait.
 type connection[T any] struct {
 	open     func() (T, error)
 	close    func(T)
@@ -41,14 +39,15 @@ func (c *connection[T]) use(read func(T) error) error {
 	}
 
 	c.wait = 0
+
 	return nil
 }
 
-// fail starts a wait twice as long as the last one, up to maxWait uses, and returns err.
 func (c *connection[T]) fail(err error) error {
 	c.wait = min(max(2*c.wait, 1), maxWait)
 	c.waitLeft = c.wait - 1
 	c.failure = err
+
 	return err
 }
 

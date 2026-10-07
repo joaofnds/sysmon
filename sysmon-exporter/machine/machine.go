@@ -43,9 +43,14 @@ type Collector struct {
 
 // smcSensors is an open SMC with the temperature sensors and fans it had when opened.
 type smcSensors struct {
-	smc          *C.smc
+	smc          appleSMC
 	temperatures []sensor
 	fans         []fan
+}
+
+// appleSMC is an open connection to the SMC.
+type appleSMC struct {
+	connection *C.smc
 }
 
 // ioreportChannels is an IOReport subscription with the frequencies of the GPU's and
@@ -70,7 +75,7 @@ func New() (*Collector, error) {
 		ticksPerSec: float64(C.sysconf(C._SC_CLK_TCK)),
 		model:       model,
 		chip:        chip,
-		smc:         connection[*smcSensors]{open: openSMC, close: func(s *smcSensors) { C.smc_close(s.smc) }},
+		smc:         connection[*smcSensors]{open: openSMC, close: func(s *smcSensors) { C.smc_close(s.smc.connection) }},
 		ioreport:    connection[*ioreportChannels]{open: openIOReport, close: func(r *ioreportChannels) { C.ioreport_close(r.ioreport) }},
 		health:      health{logf: func(format string, args ...any) { log.Printf("machine: "+format, args...) }},
 	}, nil
@@ -87,7 +92,7 @@ func openSMC() (*smcSensors, error) {
 	if s == nil {
 		return nil, errors.New("opening the SMC")
 	}
-	return &smcSensors{smc: s, temperatures: sensors(floatKeys(s, 'T')), fans: fans(floatKeys(s, 'F'))}, nil
+	return &smcSensors{smc: appleSMC{connection: s}, temperatures: sensors(floatKeys(s, 'T')), fans: fans(floatKeys(s, 'F'))}, nil
 }
 
 func floatKeys(s *C.smc, first byte) []smcKey {
@@ -172,7 +177,7 @@ func (c *Collector) read() reading {
 	note("network", readInterfaces(&r))
 	note("disk", readDisks(&r))
 	note("smc", c.smc.use(func(s *smcSensors) error {
-		smc, err := readSMC(s, s.temperatures, s.fans)
+		smc, err := readSMC(s.smc, s.temperatures, s.fans)
 		r.smc = smc
 		return err
 	}))
@@ -260,9 +265,9 @@ type keyReader interface {
 	float(key smcKey) (value float64, ok bool, err error)
 }
 
-func (s *smcSensors) float(key smcKey) (float64, bool, error) {
+func (s appleSMC) float(key smcKey) (float64, bool, error) {
 	var v C.float
-	switch C.smc_read_float(s.smc, C.uint32_t(key), &v) {
+	switch C.smc_read_float(s.connection, C.uint32_t(key), &v) {
 	case C.smc_value:
 		return float64(v), true, nil
 	case C.smc_no_value:
@@ -304,6 +309,7 @@ func readSMC(smc keyReader, temperatures []sensor, fans []fan) (*smcReading, err
 			r.fans = append(r.fans, fanSpeed{fan: f, rpm: v})
 		}
 	}
+
 	return &r, nil
 }
 
