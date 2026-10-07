@@ -66,7 +66,7 @@ enum { smc_value, smc_no_value, smc_error, smc_call_failed };
 // Reads a key of type flt, returning its outcome.
 int smc_read_float(smc *s, uint32_t key, float *value);
 // Fills keys with every key of type flt whose name starts with first, and returns how
-// many it wrote, or -1.
+// many it wrote, or -1 when a call to the SMC failed.
 int smc_float_keys(smc *s, char first, uint32_t *keys, int max);
 
 typedef struct ioreport ioreport;

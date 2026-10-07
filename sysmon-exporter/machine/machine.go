@@ -92,17 +92,29 @@ func openSMC() (*smcSensors, error) {
 	if s == nil {
 		return nil, errors.New("opening the SMC")
 	}
-	return &smcSensors{smc: appleSMC{connection: s}, temperatures: sensors(floatKeys(s, 'T')), fans: fans(floatKeys(s, 'F'))}, nil
+
+	temperatures, listedTemperatures := floatKeys(s, 'T')
+	fanKeys, listedFans := floatKeys(s, 'F')
+	if err := errors.Join(listedTemperatures, listedFans); err != nil {
+		C.smc_close(s)
+		return nil, err
+	}
+
+	return &smcSensors{smc: appleSMC{connection: s}, temperatures: sensors(temperatures), fans: fans(fanKeys)}, nil
 }
 
-func floatKeys(s *C.smc, first byte) []smcKey {
+func floatKeys(s *C.smc, first byte) ([]smcKey, error) {
 	keys := make([]C.uint32_t, maxSMCKeys)
 	n := int(C.smc_float_keys(s, C.char(first), &keys[0], maxSMCKeys))
-	found := make([]smcKey, 0, max(n, 0))
-	for _, k := range keys[:max(n, 0)] {
+	if n < 0 {
+		return nil, fmt.Errorf("listing the SMC's %c keys", first)
+	}
+
+	found := make([]smcKey, 0, n)
+	for _, k := range keys[:n] {
 		found = append(found, smcKey(k))
 	}
-	return found
+	return found, nil
 }
 
 func openIOReport() (*ioreportChannels, error) {

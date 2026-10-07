@@ -79,11 +79,12 @@ static int call(smc *s, smc_message *in, smc_message *out) {
 	return out->result;
 }
 
+// key_info returns what call returns, and fills info when the SMC answered with it.
 static int key_info(smc *s, uint32_t key, smc_key_info *info) {
 	smc_message in = {.key = key, .command = smc_read_key_info}, out;
-	if (call(s, &in, &out) != 0) return -1;
-	*info = out.info;
-	return 0;
+	int result = call(s, &in, &out);
+	if (result == 0) *info = out.info;
+	return result;
 }
 
 int smc_read_float(smc *s, uint32_t key, float *value) {
@@ -104,12 +105,16 @@ int smc_float_keys(smc *s, char first, uint32_t *keys, int max) {
 	int n = 0;
 	for (uint32_t i = 0; i < count && n < max; i++) {
 		smc_message by_index = {.command = smc_read_index, .index = i};
-		if (call(s, &by_index, &out) != 0) continue;
+		int listed = call(s, &by_index, &out);
+		if (listed < 0) return -1;
+		if (listed != 0) continue;
 		uint32_t key = out.key;
 		if ((char)(key >> 24) != first) continue;
 
 		smc_key_info info;
-		if (key_info(s, key, &info) != 0 || info.type != type_float || info.size != 4) continue;
+		int described = key_info(s, key, &info);
+		if (described < 0) return -1;
+		if (described != 0 || info.type != type_float || info.size != 4) continue;
 		keys[n++] = key;
 	}
 	return n;
