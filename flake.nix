@@ -21,13 +21,6 @@
         vendorHash = null;
       };
 
-      claude-limits = pkgs.buildGoModule {
-        pname = "claude-limits";
-        version = "0";
-        src = ./claude-limits;
-        vendorHash = null;
-      };
-
       grafana = pkgs.fetchzip {
         name = "grafana-13.2.2";
         url = "https://dl.grafana.com/oss/release/grafana-13.2.2.darwin-arm64.tar.gz";
@@ -44,13 +37,13 @@
     in
     {
       packages.aarch64-darwin = {
-        inherit mactop sysmon-procs claude-limits grafana grafana-plugins;
+        inherit mactop sysmon-procs grafana grafana-plugins;
         inherit (pkgs) victoriametrics clickhouse;
         otelcol-contrib = pkgs.opentelemetry-collector-contrib;
       };
 
       devShells.aarch64-darwin.default = pkgs.mkShellNoCC {
-        packages = [ mactop sysmon-procs claude-limits pkgs.victoriametrics pkgs.go ];
+        packages = [ mactop sysmon-procs pkgs.victoriametrics pkgs.go ];
       };
     };
 }

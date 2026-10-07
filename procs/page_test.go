@@ -20,9 +20,19 @@ func (c *fakeClock) Now() time.Time { return c.now }
 
 func (c *fakeClock) advance(d time.Duration) { c.now = c.now.Add(d) }
 
-func newTestPage() (*metricsPage, *fakeClock) {
+// appsPage is the apps collector's page, refreshed by whichever sample a test gives it.
+type appsPage struct {
+	*metricsPage
+	apps *apps
+}
+
+func (p appsPage) refreshWith(ctx context.Context, sample sampler) error {
+	return p.refresh(ctx, p.apps.sampledBy(sample))
+}
+
+func newTestPage() (appsPage, *fakeClock) {
 	clock := &fakeClock{now: sampledAt}
-	return newMetricsPage(clock.Now), clock
+	return appsPage{newMetricsPage("apps", clock.Now), newApps(clock.Now)}, clock
 }
 
 func sampling(processes ...process) sampler {
@@ -33,9 +43,9 @@ func failingSample(context.Context) ([]process, error) {
 	return nil, errNettopTimedOut
 }
 
-func mustRefresh(t *testing.T, page *metricsPage, sample sampler) {
+func mustRefresh(t *testing.T, page appsPage, sample sampler) {
 	t.Helper()
-	if err := page.refresh(t.Context(), sample); err != nil {
+	if err := page.refreshWith(t.Context(), sample); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -73,7 +83,7 @@ func TestMetricsPage(t *testing.T) {
 
 		mustRefresh(t, page, slowSample)
 
-		want := "sysmon_procs_sample_duration_seconds 2.5\n"
+		want := `sysmon_sample_duration_seconds{collector="apps"} 2.5` + "\n"
 		if body := scrape(page).Body.String(); !strings.Contains(body, want) {
 			t.Fatalf("missing %s in\n%s", want, body)
 		}
@@ -109,10 +119,26 @@ func TestMetricsPage(t *testing.T) {
 			page, _ := newTestPage()
 			mustRefresh(t, page, sampling(holding(1, chrome, 4096, 12)))
 
-			err := page.refresh(t.Context(), failingSample)
+			err := page.refreshWith(t.Context(), failingSample)
 
 			if !errors.Is(err, errNettopTimedOut) {
 				t.Fatalf("got %v, want %v", err, errNettopTimedOut)
+			}
+			if response := scrape(page); response.Code != http.StatusServiceUnavailable {
+				t.Fatalf("got status %d, want %d", response.Code, http.StatusServiceUnavailable)
+			}
+		})
+	})
+
+	t.Run("when the last sample panicked", func(t *testing.T) {
+		t.Run("answers 503 and reports the panic as the sample's error", func(t *testing.T) {
+			page, _ := newTestPage()
+			mustRefresh(t, page, sampling(holding(1, chrome, 4096, 12)))
+
+			err := page.refreshWith(t.Context(), func(context.Context) ([]process, error) { panic("index out of range") })
+
+			if err == nil || !strings.Contains(err.Error(), "index out of range") {
+				t.Fatalf("got %v, want the panic as the error", err)
 			}
 			if response := scrape(page); response.Code != http.StatusServiceUnavailable {
 				t.Fatalf("got status %d, want %d", response.Code, http.StatusServiceUnavailable)

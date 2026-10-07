@@ -5,15 +5,21 @@ scrape_configs:
     static_configs:
       - targets: ["127.0.0.1:2112"]
   - job_name: sysmon-procs
+    metrics_path: /metrics/apps
+    static_configs:
+      - targets: ["127.0.0.1:2113"]
+  - job_name: machine
+    metrics_path: /metrics/machine
     static_configs:
       - targets: ["127.0.0.1:2113"]
   - job_name: claude-limits
+    metrics_path: /metrics/claude
     static_configs:
-      - targets: ["127.0.0.1:2114"]
+      - targets: ["127.0.0.1:2113"]
   - job_name: claude-limits-reads
-    metrics_path: /reads
+    metrics_path: /metrics/claude/reads
     static_configs:
-      - targets: ["127.0.0.1:2114"]
+      - targets: ["127.0.0.1:2113"]
   - job_name: victoria-metrics
     static_configs:
       - targets: ["127.0.0.1:8428"]

@@ -1,4 +1,4 @@
-package main
+package claude
 
 import (
 	"net/http"
@@ -15,23 +15,23 @@ func readOnce(t *testing.T, reads *readsPage, read func(t *testing.T) error) {
 }
 
 func succeeding(t *testing.T) error {
-	var page metricsPage
-	return page.refresh(t.Context(), keychainHolding("access"), stubUsageAPI(t, http.StatusOK, oneSessionLimit))
+	_, err := readLimits(t.Context(), keychainHolding("access"), stubUsageAPI(t, http.StatusOK, oneSessionLimit))
+	return err
 }
 
 func answeredWith(status int, body string) func(t *testing.T) error {
 	return func(t *testing.T) error {
-		var page metricsPage
-		return page.refresh(t.Context(), keychainHolding("access"), stubUsageAPI(t, status, body))
+		_, err := readLimits(t.Context(), keychainHolding("access"), stubUsageAPI(t, status, body))
+		return err
 	}
 }
 
 func withoutLogin(t *testing.T) error {
-	var page metricsPage
-	return page.refresh(t.Context(), lockedKeychain, stubUsageAPI(t, http.StatusOK, oneSessionLimit))
+	_, err := readLimits(t.Context(), lockedKeychain, stubUsageAPI(t, http.StatusOK, oneSessionLimit))
+	return err
 }
 
-func assertServes(t *testing.T, reads *readsPage, want string) {
+func assertServes(t *testing.T, reads http.Handler, want string) {
 	t.Helper()
 	response := scrape(reads)
 	if response.Code != http.StatusOK {

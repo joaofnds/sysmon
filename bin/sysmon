@@ -5,7 +5,6 @@ set -u
 RETENTION=90d
 MACTOP_PORT=2112
 PROCS_ADDR=127.0.0.1:2113
-LIMITS_ADDR=127.0.0.1:2114
 VM_ADDR=127.0.0.1:8428
 CLICKHOUSE=$ROOT/result-clickhouse/bin/clickhouse
 GRAFANA_PORT=3030
@@ -15,7 +14,7 @@ usage() {
   cat <<EOF
 usage: sysmon <command> [<subcommand>]
 
-  sysmon metrics [start]     starts mactop, sysmon-procs, claude-limits and VictoriaMetrics
+  sysmon metrics [start]     starts mactop, sysmon-procs and VictoriaMetrics
   sysmon metrics stop        stops them
   sysmon telemetry [start]   starts ClickHouse and the OpenTelemetry collector under
                              launchd, which starts them again at login
@@ -59,11 +58,8 @@ mactop_has_sample() {
 }
 
 procs_has_sample() {
-  curl -sf --max-time 2 "http://$PROCS_ADDR/metrics" >/dev/null
-}
-
-limits_listening() {
-  curl -s --max-time 2 -o /dev/null "http://$LIMITS_ADDR/metrics"
+  curl -sf --max-time 2 "http://$PROCS_ADDR/metrics/apps" >/dev/null &&
+    curl -sf --max-time 2 "http://$PROCS_ADDR/metrics/machine" >/dev/null
 }
 
 vm_healthy() {
@@ -73,7 +69,7 @@ vm_healthy() {
 metrics_start() (
   set -e
 
-  for svc in mactop sysmon-procs claude-limits victoria-metrics; do
+  for svc in mactop sysmon-procs victoria-metrics; do
     if pid=$(pid_of "$svc"); then
       echo "metrics: $svc is already running (pid $pid)" >&2
       return 1
@@ -88,7 +84,6 @@ metrics_start() (
 
   nix build .#mactop --out-link result-mactop
   nix build .#sysmon-procs --out-link result-sysmon-procs
-  nix build .#claude-limits --out-link result-claude-limits
   nix build .#victoriametrics --out-link result-victoriametrics
   private_dir data logs run
 
@@ -104,12 +99,6 @@ metrics_start() (
   echo "sysmon-procs started (pid $!), waiting for its first sample"
   metrics_wait sysmon-procs $((interval_seconds + 30)) procs_has_sample || metrics_abort
 
-  nohup ./result-claude-limits/bin/claude-limits -listen "$LIMITS_ADDR" \
-    >/dev/null 2>>logs/claude-limits.log &
-  echo $! >run/claude-limits.pid
-  echo "claude-limits started (pid $!)"
-  metrics_wait claude-limits 10 limits_listening || metrics_abort
-
   GOMAXPROCS=2 nohup ./result-victoriametrics/bin/victoria-metrics \
     -httpListenAddr="$VM_ADDR" \
     -storageDataPath=data \
@@ -124,7 +113,7 @@ metrics_start() (
 metrics_stop() (
   set +e
 
-  for svc in victoria-metrics claude-limits sysmon-procs mactop; do
+  for svc in victoria-metrics sysmon-procs mactop; do
     if pid=$(pid_of "$svc"); then
       kill "$pid"
       seconds=30
@@ -281,7 +270,7 @@ grafana_stop() (
 )
 
 show_status() (
-  for svc in mactop sysmon-procs claude-limits victoria-metrics $TELEMETRY_AGENTS grafana; do
+  for svc in mactop sysmon-procs victoria-metrics $TELEMETRY_AGENTS grafana; do
     if pid=$(pid_of "$svc") || pid=$(agent_pid "$svc"); then
       ps -p "$pid" -o %cpu=,rss= |
         awk -v svc="$svc" -v pid="$pid" '{ printf "%-20s running  pid %-6s cpu %5s%%  rss %4d MB\n", svc, pid, $1, $2 / 1024 }'

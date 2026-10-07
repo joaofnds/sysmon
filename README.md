@@ -2,12 +2,13 @@
 
 A local monitor for this Mac. [mactop](https://github.com/metaspartan/mactop) samples CPU,
 GPU, power, temperatures, memory, network, disk and battery, and exposes them as Prometheus
-metrics. `sysmon-procs`, a small collector in `procs/`, measures the same resources for each
-app. `claude-limits`, in `claude-limits/`, reads how much of each usage limit of the Claude
-plan is used. Single-node [VictoriaMetrics](https://victoriametrics.com) scrapes and stores
-all three, and Grafana charts them.
+metrics. `sysmon-procs`, a collector in `procs/`, measures the same resources for each
+app, reads the whole machine again with collectors of its own, and reads how much of each
+usage limit of the Claude plan is used. Single-node
+[VictoriaMetrics](https://victoriametrics.com) scrapes and stores both, and Grafana charts
+them.
 
-Nix provides all four programs, pinned by `flake.lock`. None is installed system-wide, and
+Nix provides all three programs, pinned by `flake.lock`. None is installed system-wide, and
 they run only between `bin/sysmon metrics start` and `bin/sysmon metrics stop`. The flake
 builds for Apple silicon Macs only, and `bin/sysmon` needs Nix with flakes enabled.
 
@@ -68,11 +69,9 @@ flowchart LR
     whole machine
     :2112`")
     procs("`**sysmon-procs**
-    each app
+    each app, the machine
+    and plan limits
     :2113`")
-    limits("`**claude-limits**
-    plan limits
-    :2114`")
     vm("`**VictoriaMetrics**
     :8428
     data/`")
@@ -93,8 +92,8 @@ flowchart LR
   until logout`")
 
   mac -.-> mactop & procs
-  anthropic -.-> limits
-  mactop & procs & limits -.-> vm
+  anthropic -.-> procs
+  mactop & procs -.-> vm
   claude --> otelcol
   otelcol --> ch
   vm & ch -.-> grafana
@@ -104,7 +103,7 @@ flowchart LR
   classDef telem fill:#EDE7F8,stroke:#A990DC,color:#1A1C1E
   classDef view fill:#E6F1FB,stroke:#8AB4E0,color:#1A1C1E
   class mac,anthropic,claude source
-  class mactop,procs,limits,vm metric
+  class mactop,procs,vm metric
   class otelcol,ch telem
   class grafana view
   linkStyle default stroke-width:1.5px
@@ -116,7 +115,7 @@ flowchart LR
 commands. It is not on PATH, and its help and messages call it `sysmon`.
 
     bin/sysmon metrics start   # starts mactop and sysmon-procs, waits for their first
-                               # samples, then claude-limits and VictoriaMetrics
+                               # samples, then starts VictoriaMetrics
     bin/sysmon metrics stop    # stops all four and removes their PID files
     bin/sysmon status          # running or not, PIDs, CPU% and RSS of every service, the
                                # health of each scrape target, and the size of the metrics
@@ -173,10 +172,16 @@ mactop 2.1.5 reads CPU, DRAM and Neural Engine power and DRAM bandwidth as zero 
 M5 Pro, so the dashboard charts only whole-machine and GPU power, and leaves out the
 samples where those readings spike and the occasional impossible network sample.
 
-All four listen on 127.0.0.1 only: mactop on port 2112, sysmon-procs on 2113,
-claude-limits on 2114, VictoriaMetrics on 8428.
+All three listen on 127.0.0.1 only: mactop on port 2112, sysmon-procs on 2113,
+VictoriaMetrics on 8428.
 
-When a sample of the processes fails, `sysmon-procs` answers 503 until the next one
+`sysmon-procs` runs three collectors, each sampling on its own schedule and serving its
+last sample on a path of its own: `apps` at `/metrics/apps`, `machine` at
+`/metrics/machine` and `claude` at `/metrics/claude`. Its `-collectors` flag picks which
+run, all three by default. VictoriaMetrics scrapes each path as a target of its own, so a
+failing collector marks only its own target down.
+
+When a sample of the processes fails, `/metrics/apps` answers 503 until the next one
 succeeds, so VictoriaMetrics marks it down, the charts leave a gap rather than repeat the
 sample before, and `logs/sysmon-procs.log` says why.
 
@@ -194,14 +199,14 @@ second:
 
 ## Claude plan limits
 
-`claude-limits` reads how much of the Claude plan's five-hour session limit, its weekly
+The `claude` collector of `sysmon-procs` reads how much of the Claude plan's five-hour session limit, its weekly
 limit, and the weekly limits that cover one model or one surface is used, and when each
 resets. It asks every five minutes, from the same endpoint Claude Code's `/usage` reads,
 `https://api.anthropic.com/api/oauth/usage`. Anthropic does not document that endpoint, so
 it can change or go away without notice. A learning test checks how the collector reads it
 against the real endpoint, signed in with this Mac's login:
 
-    cd claude-limits && nix shell nixpkgs#go -c env -u GOROOT go test -count=1 -tags learning -run TestUsageAPILearning .
+    cd procs && nix shell nixpkgs#go -c env -u GOROOT go test -count=1 -tags learning -run TestUsageAPILearning ./claude
 
 The Plan limits row of the Claude usage dashboard, http://localhost:3030/d/claude-usage,
 charts them. It reads VictoriaMetrics, so that row is blank while the metrics services are
@@ -212,13 +217,13 @@ keeps its average rate so far.
 It signs in with the Claude.ai login that Claude Code keeps in the Keychain item
 `Claude Code-credentials`, read again before every request, and it never refreshes that
 login. That item is in the login Keychain of the user signed in at the Mac, so
-`claude-limits` has to run as that user, with that Keychain unlocked as it is after they
+`sysmon-procs` has to run as that user, with that Keychain unlocked as it is after they
 sign in. When a read fails, for example because the login expired and Claude Code has not
-refreshed it yet, `/metrics` answers 503 until a read succeeds again, five minutes later at
+refreshed it yet, `/metrics/claude` answers 503 until a read succeeds again, five minutes later at
 the earliest. VictoriaMetrics then marks the target down, `bin/sysmon status` shows it, the
-charts leave a gap rather than repeat an old reading, and `logs/claude-limits.log` says why.
+charts leave a gap rather than repeat an old reading, and `logs/sysmon-procs.log` says why.
 
-`/reads` on the same port answers even then. It counts the reads since `claude-limits`
+`/metrics/claude/reads` answers even then. It counts the reads since `sysmon-procs`
 started by how each ended: `ok`, `http_429` when the endpoint throttles them, `http_401`
 when the login expired, another `http_` code for any other refusal, `no_login` when the
 Keychain holds no Claude.ai login, and `failed` for anything else. It also gives how the
@@ -329,7 +334,7 @@ Status over time shows when each status began, and the table under it says what 
 status means and what to do.
 
 A row per part follows: what VictoriaMetrics scrapes, mactop, sysmon-procs and
-claude-limits, VictoriaMetrics, the collector, ClickHouse, Grafana, and what each service
+its plan limits, VictoriaMetrics, the collector, ClickHouse, Grafana, and what each service
 costs the Mac in CPU, memory and power.
 
 Opening a dashboard makes VictoriaMetrics queue its queries for one of its 4 query slots,
@@ -350,14 +355,13 @@ the JSON, then run it:
 | `data/` | VictoriaMetrics storage |
 | `clickhouse-data/` | ClickHouse storage, holding the Claude telemetry events |
 | `grafana-data/` | Grafana's own database |
-| `logs/` | stderr of mactop, sysmon-procs, claude-limits and VictoriaMetrics, and the output of ClickHouse, the collector and Grafana |
+| `logs/` | stderr of mactop, sysmon-procs and VictoriaMetrics, and the output of ClickHouse, the collector and Grafana |
 | `run/` | PID files, and Grafana's launchd agent from `bin/sysmon grafana start` to `bin/sysmon grafana stop` |
 | `secrets/` | The generated passwords of the `otel` and `grafana` ClickHouse users |
-| `result-mactop`, `result-sysmon-procs`, `result-claude-limits`, `result-victoriametrics` | Links to the Nix store paths `bin/sysmon metrics` runs |
+| `result-mactop`, `result-sysmon-procs`, `result-victoriametrics` | Links to the Nix store paths `bin/sysmon metrics` runs |
 | `result-clickhouse`, `result-otelcol-contrib` | Links to the Nix store paths `bin/sysmon telemetry` runs |
 | `result-grafana`, `result-grafana-plugins` | Links to the Grafana build and its ClickHouse plugin, which `bin/sysmon grafana` runs |
-| `procs/` | Source of `sysmon-procs`, the per-app collector |
-| `claude-limits/` | Source of `claude-limits`, the Claude plan limits collector |
+| `procs/` | Source of `sysmon-procs`, with its collectors of each app in `procs/` itself, of the machine in `procs/machine/` and of the Claude plan limits in `procs/claude/` |
 | `scrape.yml` | Scrape configuration |
 | `flake.nix`, `flake.lock` | The pinned packages |
 | `otelcol.yaml` | OpenTelemetry collector pipeline into ClickHouse |
@@ -387,8 +391,9 @@ than the new period.
 Scrape interval: edit `scrape_interval` in `scrape.yml`, in whole seconds (for example
 `30s`), then `bin/sysmon metrics stop && bin/sysmon metrics start`. `bin/sysmon metrics`
 sets the sampling interval of mactop and sysmon-procs from the same value, so neither
-samples faster than it is scraped. `claude-limits` ignores it and asks every five minutes,
-the default of its `-interval` flag, to keep its load on Anthropic's endpoint low. mactop
+samples faster than it is scraped. The `claude` collector ignores it and asks every five
+minutes, the default of the `-claude-interval` flag, to keep its load on Anthropic's
+endpoint low. mactop
 needs about two intervals to produce its first sample, so a longer interval makes
 `bin/sysmon metrics start` wait longer.
 

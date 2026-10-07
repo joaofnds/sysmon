@@ -166,7 +166,7 @@ COMPONENTS = [
         (SLOW, above('scrape_duration_seconds{job="mactop"}', 1)))),
     ("sysmon-procs", status(
         (DOWN, down("sysmon-procs")),
-        (SLOW, above("sysmon_procs_sample_duration_seconds", 5)),
+        (SLOW, above('sysmon_sample_duration_seconds{collector="apps"}', 5)),
         (SLOW, above('scrape_duration_seconds{job="sysmon-procs"}', 1)))),
     ("claude-limits", status(
         (DOWN, down("claude-limits-reads")),
@@ -336,7 +336,7 @@ FIGURES = [
     ("last event", "time() - max(tlast_change_over_time(otelcol_receiver_accepted_log_records[1d]))", "s"),
     ("mactop scrape", 'max(scrape_duration_seconds{job="mactop"})', "s"),
     ("mactop series", 'max(scrape_samples_post_metric_relabeling{job="mactop"})', "short"),
-    ("procs sample", "max(sysmon_procs_sample_duration_seconds)", "s"),
+    ("procs sample", 'max(sysmon_sample_duration_seconds{collector="apps"})', "s"),
     ("procs series", 'max(scrape_samples_post_metric_relabeling{job="sysmon-procs"})', "short"),
     ("limits read", "max(claude_limits_last_read_duration_seconds)", "s"),
     ("limits ok share", 'sum(increase(claude_limits_reads_total{outcome="ok"}[6h])) / '
@@ -375,7 +375,7 @@ node("mactop", BOXES["mactop"], "metric", "mactop", "whole machine :2112",
      [("scrape", "mactop scrape"), ("series", "mactop series")])
 node("sysmon-procs", BOXES["sysmon-procs"], "metric", "sysmon-procs", "each app :2113",
      [("sample", "procs sample"), ("series", "procs series")])
-node("claude-limits", BOXES["claude-limits"], "metric", "claude-limits", "plan limits :2114",
+node("claude-limits", BOXES["claude-limits"], "metric", "claude-limits", "plan limits :2113",
      [("last read", "limits read"), ("reads ok, 6h", "limits ok share")])
 node("VictoriaMetrics", BOXES["VictoriaMetrics"], "metric", "VictoriaMetrics", ":8428 data/",
      [("query p99", "vm query p99"), ("CPU of 2 cores", "vm cpu"), ("series", "vm series"), ("stored", "vm stored")])
@@ -491,7 +491,7 @@ chart("Response size by target", 16, 57, 8, [prom("max by (job) (scrape_response
 
 row("mactop, sysmon-procs and claude-limits", 64)
 chart("sysmon-procs sample time", 0, 65, 8, [
-    prom("max(sysmon_procs_sample_duration_seconds)", "Sample"),
+    prom('max(sysmon_sample_duration_seconds{collector="apps"})', "Sample"),
     prom("vector(10)", "Budget")], "s",
     "How long reading every process took. A sample that runs past the 10-second budget fails, and the scrape "
     "answers 503 until the next one succeeds.",

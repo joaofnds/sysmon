@@ -33,7 +33,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(max(((max(up{job=\"mactop\"}) or vector(0)) == bool 0) * 39, ((max(changes(mactop_cpu_usage_percent[2m])) or vector(1)) == bool 0) * 36, ((max(scrape_duration_seconds{job=\"mactop\"}) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"sysmon-procs\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_procs_sample_duration_seconds) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"sysmon-procs\"}) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"claude-limits-reads\"}) or vector(0)) == bool 0) * 39, ((max(claude_limits_last_read_outcome{outcome!~\"ok|no_login|http_401|http_429|http_5..\"}) or vector(0)) > bool 0) * 35, ((max(claude_limits_last_read_outcome{outcome=\"no_login\"}) or vector(0)) > bool 0) * 34, ((max(claude_limits_last_read_outcome{outcome=\"http_401\"}) or vector(0)) > bool 0) * 33, ((max(time() - claude_limits_last_success_timestamp_seconds) * max(claude_limits_last_read_outcome{outcome=\"ok\"}) or vector(0)) > bool 900) * 36, ((max(claude_limits_last_read_outcome{outcome=~\"http_5..\"}) or vector(0)) > bool 0) * 26, ((max(claude_limits_last_read_outcome{outcome=\"http_429\"}) or vector(0)) > bool 0) * 22, ((max(claude_limits_last_read_duration_seconds) or vector(0)) > bool 5) * 10, vector(0)), max(((max(up{job=\"victoria-metrics\"}) or vector(0)) == bool 0) * 39, ((max(vm_storage_is_read_only) or vector(0)) > bool 0) * 37, ((sum(increase(vm_log_messages_total{level=~\"error|fatal|panic\"}[5m])) or vector(0)) > bool 0) * 26, ((min(vm_free_disk_space_bytes / vm_total_disk_space_bytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(vm_concurrent_select_limit_timeout_total[5m])) or vector(0)) > bool 0) * 22, ((sum(increase(vm_concurrent_insert_limit_timeout_total[5m])) or vector(0)) > bool 0) * 22, ((sum(increase(vm_slow_queries_total[5m])) or vector(0)) > bool 0) * 10, ((max(rate(process_cpu_seconds_total{job=\"victoria-metrics\"}[5m]) / vm_available_cpu_cores) or vector(0)) > bool 0.8) * 10, vector(0)), max(((max(up{job=\"otelcol\"}) or vector(0)) == bool 0) * 39, ((sum(increase(otelcol_exporter_send_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_exporter_enqueue_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_receiver_refused_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_receiver_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((max(otelcol_exporter_queue_size / otelcol_exporter_queue_capacity) or vector(0)) > bool 0.05) * 23, ((max(histogram_quantile(0.95, sum by (le) (rate(rpc_server_call_duration_bucket{job=\"otelcol\"}[5m])))) or vector(0)) > bool 0.5) * 10, ((max(min_over_time(otelcol_exporter_in_flight_requests[1m])) or vector(0)) > bool 0) * 10, vector(0)), max(((max(up{job=\"clickhouse\"}) or vector(0)) == bool 0) * 39, ((sum(increase(ClickHouseProfileEvents_RejectedInserts[5m])) or vector(0)) > bool 0) * 37, ((sum(increase(ClickHouseProfileEvents_FailedQuery[5m])) or vector(0)) > bool 0) * 26, ((max(ClickHouseAsyncMetrics_MaxPartCountForPartition) or vector(0)) > bool 300) * 25, ((min(ClickHouseAsyncMetrics_FilesystemMainPathAvailableBytes / ClickHouseAsyncMetrics_FilesystemMainPathTotalBytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(ClickHouseProfileEvents_DelayedInserts[5m])) or vector(0)) > bool 0) * 22, ((max(sum(rate(ClickHouseProfileEvents_InsertQueryTimeMicroseconds[5m])) / sum(rate(ClickHouseProfileEvents_InsertQuery[5m])) / 1e6) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"grafana\"}) or vector(0)) == bool 0) * 39, ((sum(increase(grafana_http_request_duration_seconds_count{status_code=~\"5..\"}[5m])) or vector(0)) > bool 0) * 26, ((sum(increase(grafana_plugin_request_total{status=\"error\"}[5m])) or vector(0)) > bool 0) * 26, ((max(histogram_quantile(0.95, sum by (le) (rate(grafana_http_request_duration_seconds_bucket{handler=\"/api/ds/query\"}[5m])))) or vector(0)) > bool 2) * 10, vector(0)))",
+          "expr": "max(max(((max(up{job=\"mactop\"}) or vector(0)) == bool 0) * 39, ((max(changes(mactop_cpu_usage_percent[2m])) or vector(1)) == bool 0) * 36, ((max(scrape_duration_seconds{job=\"mactop\"}) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"sysmon-procs\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"apps\"}) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"sysmon-procs\"}) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"claude-limits-reads\"}) or vector(0)) == bool 0) * 39, ((max(claude_limits_last_read_outcome{outcome!~\"ok|no_login|http_401|http_429|http_5..\"}) or vector(0)) > bool 0) * 35, ((max(claude_limits_last_read_outcome{outcome=\"no_login\"}) or vector(0)) > bool 0) * 34, ((max(claude_limits_last_read_outcome{outcome=\"http_401\"}) or vector(0)) > bool 0) * 33, ((max(time() - claude_limits_last_success_timestamp_seconds) * max(claude_limits_last_read_outcome{outcome=\"ok\"}) or vector(0)) > bool 900) * 36, ((max(claude_limits_last_read_outcome{outcome=~\"http_5..\"}) or vector(0)) > bool 0) * 26, ((max(claude_limits_last_read_outcome{outcome=\"http_429\"}) or vector(0)) > bool 0) * 22, ((max(claude_limits_last_read_duration_seconds) or vector(0)) > bool 5) * 10, vector(0)), max(((max(up{job=\"victoria-metrics\"}) or vector(0)) == bool 0) * 39, ((max(vm_storage_is_read_only) or vector(0)) > bool 0) * 37, ((sum(increase(vm_log_messages_total{level=~\"error|fatal|panic\"}[5m])) or vector(0)) > bool 0) * 26, ((min(vm_free_disk_space_bytes / vm_total_disk_space_bytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(vm_concurrent_select_limit_timeout_total[5m])) or vector(0)) > bool 0) * 22, ((sum(increase(vm_concurrent_insert_limit_timeout_total[5m])) or vector(0)) > bool 0) * 22, ((sum(increase(vm_slow_queries_total[5m])) or vector(0)) > bool 0) * 10, ((max(rate(process_cpu_seconds_total{job=\"victoria-metrics\"}[5m]) / vm_available_cpu_cores) or vector(0)) > bool 0.8) * 10, vector(0)), max(((max(up{job=\"otelcol\"}) or vector(0)) == bool 0) * 39, ((sum(increase(otelcol_exporter_send_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_exporter_enqueue_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_receiver_refused_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_receiver_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((max(otelcol_exporter_queue_size / otelcol_exporter_queue_capacity) or vector(0)) > bool 0.05) * 23, ((max(histogram_quantile(0.95, sum by (le) (rate(rpc_server_call_duration_bucket{job=\"otelcol\"}[5m])))) or vector(0)) > bool 0.5) * 10, ((max(min_over_time(otelcol_exporter_in_flight_requests[1m])) or vector(0)) > bool 0) * 10, vector(0)), max(((max(up{job=\"clickhouse\"}) or vector(0)) == bool 0) * 39, ((sum(increase(ClickHouseProfileEvents_RejectedInserts[5m])) or vector(0)) > bool 0) * 37, ((sum(increase(ClickHouseProfileEvents_FailedQuery[5m])) or vector(0)) > bool 0) * 26, ((max(ClickHouseAsyncMetrics_MaxPartCountForPartition) or vector(0)) > bool 300) * 25, ((min(ClickHouseAsyncMetrics_FilesystemMainPathAvailableBytes / ClickHouseAsyncMetrics_FilesystemMainPathTotalBytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(ClickHouseProfileEvents_DelayedInserts[5m])) or vector(0)) > bool 0) * 22, ((max(sum(rate(ClickHouseProfileEvents_InsertQueryTimeMicroseconds[5m])) / sum(rate(ClickHouseProfileEvents_InsertQuery[5m])) / 1e6) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"grafana\"}) or vector(0)) == bool 0) * 39, ((sum(increase(grafana_http_request_duration_seconds_count{status_code=~\"5..\"}[5m])) or vector(0)) > bool 0) * 26, ((sum(increase(grafana_plugin_request_total{status=\"error\"}[5m])) or vector(0)) > bool 0) * 26, ((max(histogram_quantile(0.95, sum by (le) (rate(grafana_http_request_duration_seconds_bucket{handler=\"/api/ds/query\"}[5m])))) or vector(0)) > bool 2) * 10, vector(0)))",
           "legendFormat": "Verdict"
         }
       ],
@@ -144,7 +144,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(((max(up{job=\"sysmon-procs\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_procs_sample_duration_seconds) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"sysmon-procs\"}) or vector(0)) > bool 1) * 10, vector(0))",
+          "expr": "max(((max(up{job=\"sysmon-procs\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"apps\"}) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"sysmon-procs\"}) or vector(0)) > bool 1) * 10, vector(0))",
           "legendFormat": "sysmon-procs"
         },
         {
@@ -340,7 +340,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(((max(up{job=\"sysmon-procs\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_procs_sample_duration_seconds) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"sysmon-procs\"}) or vector(0)) > bool 1) * 10, vector(0))",
+          "expr": "max(((max(up{job=\"sysmon-procs\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"apps\"}) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"sysmon-procs\"}) or vector(0)) > bool 1) * 10, vector(0))",
           "legendFormat": "sysmon-procs status",
           "instant": true,
           "range": false
@@ -461,7 +461,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(sysmon_procs_sample_duration_seconds)",
+          "expr": "max(sysmon_sample_duration_seconds{collector=\"apps\"})",
           "legendFormat": "procs sample",
           "instant": true,
           "range": false
@@ -2724,7 +2724,7 @@
               "config": {
                 "text": {
                   "mode": "fixed",
-                  "fixed": "plan limits :2114"
+                  "fixed": "plan limits :2113"
                 },
                 "color": {
                   "fixed": "#8E8E8E"
@@ -4264,7 +4264,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(((max(up{job=\"sysmon-procs\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_procs_sample_duration_seconds) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"sysmon-procs\"}) or vector(0)) > bool 1) * 10, vector(0))",
+          "expr": "max(((max(up{job=\"sysmon-procs\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"apps\"}) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"sysmon-procs\"}) or vector(0)) > bool 1) * 10, vector(0))",
           "legendFormat": "sysmon-procs"
         },
         {
@@ -4824,7 +4824,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(sysmon_procs_sample_duration_seconds)",
+          "expr": "max(sysmon_sample_duration_seconds{collector=\"apps\"})",
           "legendFormat": "Sample"
         },
         {
