@@ -88,6 +88,9 @@ func parseCollectors(list string) ([]string, error) {
 		if !slices.Contains(allCollectors, name) {
 			return nil, fmt.Errorf("unknown collector %q, want some of %s", name, strings.Join(allCollectors, ","))
 		}
+		if slices.Contains(enabled, name) {
+			return nil, fmt.Errorf("collector %q named twice", name)
+		}
 		enabled = append(enabled, name)
 	}
 	return enabled, nil
