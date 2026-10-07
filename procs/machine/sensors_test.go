@@ -14,7 +14,11 @@ func TestSensors(t *testing.T) {
 		{"Tm02", "memory"},
 		{"TN00", "storage"},
 		{"TaLP", "ambient"},
-		{"TB0T", "other"},
+		{"TD20", "display"},
+		{"TVD0", "vrm"},
+		{"TB0T", "board"},
+		{"TW0P", "wireless"},
+		{"TUD0", "other"},
 	} {
 		t.Run("puts "+row.key+" under "+row.part, func(t *testing.T) {
 			got := sensors([]smcKey{keyOf(row.key)})

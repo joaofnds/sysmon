@@ -29,6 +29,10 @@ var partsByPrefix = map[string]string{
 	"TM": "memory", "Tm": "memory",
 	"TH": "storage", "TN": "storage", "TS": "storage",
 	"TA": "ambient", "Ta": "ambient", "TF": "ambient",
+	"TD": "display",
+	"TV": "vrm",
+	"TB": "board",
+	"TW": "wireless",
 }
 
 func sensors(keys []smcKey) []sensor {
