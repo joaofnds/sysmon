@@ -54,9 +54,12 @@ func main() {
 		run("apps", *interval, *interval, newApps(time.Now).sampledBy(sample))
 	}
 	if slices.Contains(enabled, "machine") {
-		var m reopeningMachine
-		defer m.close()
-		run("machine", *interval, *interval, m.write)
+		m, err := machine.New()
+		if err != nil {
+			log.Fatalf("machine: %v; leave it out of -collectors on this Mac", err)
+		}
+		defer m.Close()
+		run("machine", *interval, *interval, func(_ context.Context, w io.Writer) error { return m.Write(w) })
 	}
 	if slices.Contains(enabled, "claude") {
 		c := claude.New()
@@ -114,36 +117,6 @@ func sampleEvery(ctx context.Context, every, timeout time.Duration, page *metric
 			return
 		case <-ticker.C:
 		}
-	}
-}
-
-// reopeningMachine opens the machine collector on its first sample, and again on the
-// sample after one that failed, so a connection to the SMC or IOReport that broke, as
-// one can across sleep, does not keep the machine's page empty until a restart.
-type reopeningMachine struct {
-	collector *machine.Collector
-}
-
-func (m *reopeningMachine) write(_ context.Context, w io.Writer) error {
-	if m.collector == nil {
-		c, err := machine.Open()
-		if err != nil {
-			return err
-		}
-		m.collector = c
-	}
-
-	if err := m.collector.Write(w); err != nil {
-		m.close()
-		return err
-	}
-	return nil
-}
-
-func (m *reopeningMachine) close() {
-	if m.collector != nil {
-		m.collector.Close()
-		m.collector = nil
 	}
 }
 

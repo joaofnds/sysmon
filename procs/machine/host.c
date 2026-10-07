@@ -31,6 +31,11 @@ int read_cpu_ticks(cpu_ticks *ticks, int max) {
 	return n;
 }
 
+// a - b, or 0 where the two counts, read at slightly different moments, put b above a.
+static uint64_t minus(uint64_t a, uint64_t b) {
+	return a > b ? a - b : 0;
+}
+
 int read_memory(memory_bytes *m) {
 	size_t len = sizeof m->total;
 	if (sysctlbyname("hw.memsize", &m->total, &len, NULL, 0) != 0) return -1;
@@ -40,13 +45,20 @@ int read_memory(memory_bytes *m) {
 	if (host_statistics64(mach_host_self(), HOST_VM_INFO64, (host_info64_t)&vm, &count) != KERN_SUCCESS) return -1;
 
 	uint64_t page = vm_kernel_page_size;
-	m->app = (vm.internal_page_count - vm.purgeable_count) * page;
+	m->app = minus(vm.internal_page_count, vm.purgeable_count) * page;
 	m->wired = vm.wire_count * page;
 	m->compressed = vm.compressor_page_count * page;
 	m->cached = (vm.external_page_count + vm.purgeable_count) * page;
-	m->free = (vm.free_count - vm.speculative_count) * page;
+	m->free = minus(vm.free_count, vm.speculative_count) * page;
 	m->swapped_in = vm.swapins * page;
 	m->swapped_out = vm.swapouts * page;
+	m->paged_in = vm.pageins * page;
+	m->paged_out = vm.pageouts * page;
+	m->compressions = vm.compressions;
+	m->decompressions = vm.decompressions;
+
+	len = sizeof m->pressure_level;
+	if (sysctlbyname("kern.memorystatus_vm_pressure_level", &m->pressure_level, &len, NULL, 0) != 0) return -1;
 
 	struct xsw_usage swap;
 	len = sizeof swap;
@@ -56,7 +68,7 @@ int read_memory(memory_bytes *m) {
 	return 0;
 }
 
-int read_interfaces(interface_bytes *interfaces, int max) {
+int read_interfaces(interface_counters *interfaces, int max) {
 	int mib[] = {CTL_NET, PF_ROUTE, 0, 0, NET_RT_IFLIST2, 0};
 	size_t len;
 	if (sysctl(mib, 6, NULL, &len, NULL, 0) != 0) return -1;
@@ -70,6 +82,7 @@ int read_interfaces(interface_bytes *interfaces, int max) {
 	int n = 0;
 	for (char *next = buf; next < buf + len && n < max;) {
 		struct if_msghdr *header = (struct if_msghdr *)next;
+		if (header->ifm_msglen == 0) break;
 		next += header->ifm_msglen;
 		if (header->ifm_type != RTM_IFINFO2) continue;
 
@@ -78,18 +91,42 @@ int read_interfaces(interface_bytes *interfaces, int max) {
 		if (if_indextoname(info->ifm_index, interfaces[n].name) == NULL) continue;
 		interfaces[n].received = info->ifm_data.ifi_ibytes;
 		interfaces[n].sent = info->ifm_data.ifi_obytes;
+		interfaces[n].packets_received = info->ifm_data.ifi_ipackets;
+		interfaces[n].packets_sent = info->ifm_data.ifi_opackets;
+		interfaces[n].receive_errors = info->ifm_data.ifi_ierrors;
+		interfaces[n].send_errors = info->ifm_data.ifi_oerrors;
 		n++;
 	}
 	free(buf);
 	return n;
 }
 
-static uint64_t number(CFDictionaryRef dict, CFStringRef key) {
-	CFNumberRef value = CFDictionaryGetValue(dict, key);
+static int64_t signed_number(CFDictionaryRef dict, CFStringRef key) {
+	CFNumberRef value = dict == NULL ? NULL : CFDictionaryGetValue(dict, key);
 	int64_t n = 0;
 	if (value == NULL || CFGetTypeID(value) != CFNumberGetTypeID()) return 0;
 	CFNumberGetValue(value, kCFNumberSInt64Type, &n);
+	return n;
+}
+
+static uint64_t number(CFDictionaryRef dict, CFStringRef key) {
+	int64_t n = signed_number(dict, key);
 	return n > 0 ? (uint64_t)n : 0;
+}
+
+static CFDictionaryRef dictionary(CFDictionaryRef dict, CFStringRef key) {
+	CFDictionaryRef value = dict == NULL ? NULL : CFDictionaryGetValue(dict, key);
+	return value != NULL && CFGetTypeID(value) == CFDictionaryGetTypeID() ? value : NULL;
+}
+
+// Copies the properties of the first service of class, or returns NULL.
+static CFMutableDictionaryRef service_properties(const char *class) {
+	io_service_t service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching(class));
+	if (service == 0) return NULL;
+	CFMutableDictionaryRef properties = NULL;
+	IORegistryEntryCreateCFProperties(service, &properties, kCFAllocatorDefault, 0);
+	IOObjectRelease(service);
+	return properties;
 }
 
 int read_disks(disk_counters *d) {
@@ -105,6 +142,10 @@ int read_disks(disk_counters *d) {
 			d->written_bytes += number(stats, CFSTR(kIOBlockStorageDriverStatisticsBytesWrittenKey));
 			d->reads += number(stats, CFSTR(kIOBlockStorageDriverStatisticsReadsKey));
 			d->writes += number(stats, CFSTR(kIOBlockStorageDriverStatisticsWritesKey));
+			d->read_nanoseconds += number(stats, CFSTR(kIOBlockStorageDriverStatisticsTotalReadTimeKey));
+			d->write_nanoseconds += number(stats, CFSTR(kIOBlockStorageDriverStatisticsTotalWriteTimeKey));
+			d->read_errors += number(stats, CFSTR(kIOBlockStorageDriverStatisticsReadErrorsKey));
+			d->write_errors += number(stats, CFSTR(kIOBlockStorageDriverStatisticsWriteErrorsKey));
 		}
 		if (stats != NULL) CFRelease(stats);
 		IOObjectRelease(driver);
@@ -138,5 +179,32 @@ int read_battery(battery_state *b) {
 	}
 	CFRelease(sources);
 	CFRelease(info);
+
+	CFMutableDictionaryRef smart = service_properties("AppleSmartBattery");
+	if (smart == NULL) return 0;
+	b->adapter_connected = CFDictionaryGetValue(smart, CFSTR("ExternalConnected")) == kCFBooleanTrue;
+	b->adapter_watts = (double)number(dictionary(smart, CFSTR("AdapterDetails")), CFSTR("Watts"));
+	if (b->present) {
+		CFDictionaryRef data = dictionary(smart, CFSTR("BatteryData"));
+		b->has_health = data != NULL;
+		b->cycles = (double)number(smart, CFSTR("CycleCount"));
+		b->design_mah = (double)number(data, CFSTR("DesignCapacity"));
+		b->full_mah = (double)number(data, CFSTR("FullChargeCapacity"));
+		b->volts = (double)number(smart, CFSTR("Voltage")) / 1000;
+		b->amps = (double)signed_number(smart, CFSTR("Amperage")) / 1000;
+	}
+	CFRelease(smart);
 	return 0;
+}
+
+int read_gpu(gpu_info *g) {
+	memset(g, 0, sizeof *g);
+	CFMutableDictionaryRef agx = service_properties("AGXAccelerator");
+	if (agx == NULL) return -1;
+	CFDictionaryRef stats = dictionary(agx, CFSTR("PerformanceStatistics"));
+	g->in_use_bytes = (double)number(stats, CFSTR("In use system memory"));
+	g->allocated_bytes = (double)number(stats, CFSTR("Alloc system memory"));
+	g->cores = (int)number(agx, CFSTR("gpu-core-count"));
+	CFRelease(agx);
+	return stats == NULL ? -1 : 0;
 }

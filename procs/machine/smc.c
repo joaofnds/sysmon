@@ -63,6 +63,7 @@ smc *smc_open(void) {
 }
 
 void smc_close(smc *s) {
+	if (s == NULL) return;
 	IOServiceClose(s->connection);
 	free(s);
 }

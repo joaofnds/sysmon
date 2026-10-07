@@ -11,21 +11,25 @@ int read_cpu_ticks(cpu_ticks *ticks, int max);
 typedef struct {
 	uint64_t total, app, wired, compressed, cached, free;
 	uint64_t swap_total, swap_used, swapped_in, swapped_out;
+	uint64_t paged_in, paged_out, compressions, decompressions;
+	// kern.memorystatus_vm_pressure_level: 1 normal, 2 warning, 4 critical.
+	int pressure_level;
 } memory_bytes;
 
 int read_memory(memory_bytes *m);
 
 typedef struct {
 	char name[16];
-	uint64_t received, sent;
-} interface_bytes;
+	uint64_t received, sent, packets_received, packets_sent, receive_errors, send_errors;
+} interface_counters;
 
-// Fills interfaces with the byte counters of every interface other than loopback, and
-// returns how many it wrote, or -1.
-int read_interfaces(interface_bytes *interfaces, int max);
+// Fills interfaces with the counters of every interface other than loopback, and returns
+// how many it wrote, or -1.
+int read_interfaces(interface_counters *interfaces, int max);
 
 typedef struct {
 	uint64_t read_bytes, written_bytes, reads, writes;
+	uint64_t read_nanoseconds, write_nanoseconds, read_errors, write_errors;
 } disk_counters;
 
 int read_disks(disk_counters *d);
@@ -33,9 +37,20 @@ int read_disks(disk_counters *d);
 typedef struct {
 	int present, charging;
 	double percent;
+	int has_health;
+	double cycles, design_mah, full_mah, volts, amps;
+	int adapter_connected;
+	double adapter_watts;
 } battery_state;
 
 int read_battery(battery_state *b);
+
+typedef struct {
+	double in_use_bytes, allocated_bytes;
+	int cores;
+} gpu_info;
+
+int read_gpu(gpu_info *g);
 
 // macOS's thermal state, from 0 for nominal to 3 for critical.
 int read_thermal_state(void);
@@ -55,16 +70,36 @@ typedef struct ioreport ioreport;
 ioreport *ioreport_open(void);
 void ioreport_close(ioreport *r);
 
+enum { max_states = 32, max_cores = 64 };
+
+// Seconds spent in each active performance state since boot, in the order IOReport
+// lists them, slowest first. Time off, idle or powered down is left out.
+typedef struct {
+	double seconds[max_states];
+	int count;
+} active_states;
+
 typedef struct {
 	double gpu_energy_joules;
-	// Seconds the GPU spent in each performance state since boot, indexed by the state's
-	// number, so state P3 is at index 3. Index 0 is time spent off or idle.
-	double gpu_state_seconds[32];
-	int gpu_states;
+	active_states gpu;
+	// One per CPU core, in the order IOReport lists the cores.
+	active_states cores[max_cores];
+	int core_count;
 } ioreport_sample;
 
 int ioreport_read(ioreport *r, ioreport_sample *s);
 
-// Fills hz with the frequency of each GPU performance state from the device tree, the
-// first being state P1, and returns how many it wrote, or -1.
+// Fills hz with the frequency of each active GPU performance state from the device tree,
+// slowest first, and returns how many it wrote, or -1.
 int gpu_frequencies(double *hz, int max);
+
+// The frequencies of one device tree voltage-states table, slowest first, in kilohertz
+// for a CPU cluster and in hertz for the GPU.
+typedef struct {
+	double frequencies[max_states];
+	int count;
+} frequency_table;
+
+// Fills tables with the device tree's voltage-states*-sram tables, among them the CPU
+// clusters', and returns how many it wrote, or -1.
+int sram_frequency_tables(frequency_table *tables, int max);

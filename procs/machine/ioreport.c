@@ -42,6 +42,11 @@ static int is_gpu_states(CFDictionaryRef channel) {
 		is(IOReportChannelGetChannelName(channel), CFSTR("GPUPH"));
 }
 
+static int is_core_states(CFDictionaryRef channel) {
+	return is(IOReportChannelGetGroup(channel), CFSTR("CPU Stats")) &&
+		is(IOReportChannelGetSubGroup(channel), CFSTR("CPU Core Performance States"));
+}
+
 // Drops every channel but the ones read, since each sample copies every channel
 // subscribed to and the Energy Model group alone holds hundreds.
 static void keep_read_channels(CFMutableDictionaryRef channels) {
@@ -50,22 +55,25 @@ static void keep_read_channels(CFMutableDictionaryRef channels) {
 	CFMutableArrayRef kept = CFArrayCreateMutable(kCFAllocatorDefault, 0, &kCFTypeArrayCallBacks);
 	for (CFIndex i = 0; i < CFArrayGetCount(all); i++) {
 		CFDictionaryRef channel = CFArrayGetValueAtIndex(all, i);
-		if (is_gpu_energy(channel) || is_gpu_states(channel)) CFArrayAppendValue(kept, channel);
+		if (is_gpu_energy(channel) || is_gpu_states(channel) || is_core_states(channel)) CFArrayAppendValue(kept, channel);
 	}
 	CFDictionarySetValue(channels, CFSTR("IOReportChannels"), kept);
 	CFRelease(kept);
 }
 
+// Adds the channels of a group and subgroup to channels, if the Mac has them.
+static void merge_group(CFMutableDictionaryRef channels, CFStringRef group, CFStringRef subgroup) {
+	CFMutableDictionaryRef more = IOReportCopyChannelsInGroup(group, subgroup, 0, 0, 0);
+	if (more == NULL) return;
+	IOReportMergeChannels(channels, more, NULL);
+	CFRelease(more);
+}
+
 ioreport *ioreport_open(void) {
 	CFMutableDictionaryRef channels = IOReportCopyChannelsInGroup(CFSTR("Energy Model"), NULL, 0, 0, 0);
-	CFMutableDictionaryRef gpu = IOReportCopyChannelsInGroup(CFSTR("GPU Stats"), CFSTR("GPU Performance States"), 0, 0, 0);
-	if (channels == NULL || gpu == NULL) {
-		if (channels != NULL) CFRelease(channels);
-		if (gpu != NULL) CFRelease(gpu);
-		return NULL;
-	}
-	IOReportMergeChannels(channels, gpu, NULL);
-	CFRelease(gpu);
+	if (channels == NULL) return NULL;
+	merge_group(channels, CFSTR("GPU Stats"), CFSTR("GPU Performance States"));
+	merge_group(channels, CFSTR("CPU Stats"), CFSTR("CPU Core Performance States"));
 	keep_read_channels(channels);
 
 	ioreport *r = calloc(1, sizeof *r);
@@ -79,8 +87,9 @@ ioreport *ioreport_open(void) {
 }
 
 void ioreport_close(ioreport *r) {
-	CFRelease(r->subscription);
-	CFRelease(r->subscribed);
+	if (r == NULL) return;
+	if (r->subscription != NULL) CFRelease(r->subscription);
+	if (r->subscribed != NULL) CFRelease(r->subscribed);
 	free(r);
 }
 
@@ -91,21 +100,16 @@ static double joules_per_unit(CFStringRef unit) {
 	return 0;
 }
 
-// The number of a performance state named like P3, or 0 for any other name.
-static int state_number(CFStringRef name) {
-	char buf[8];
-	if (name == NULL || !CFStringGetCString(name, buf, sizeof buf, kCFStringEncodingUTF8)) return 0;
-	if (buf[0] != 'P') return 0;
-	return atoi(buf + 1);
+// A state that is not running: the GPU's OFF, and a CPU core's IDLE and DOWN.
+static int is_inactive(CFStringRef name) {
+	return is(name, CFSTR("OFF")) || is(name, CFSTR("IDLE")) || is(name, CFSTR("DOWN"));
 }
 
-static void read_gpu_states(CFDictionaryRef channel, ioreport_sample *s) {
+static void read_active_states(CFDictionaryRef channel, active_states *a) {
 	int32_t count = IOReportStateGetCount(channel);
-	for (int32_t i = 0; i < count; i++) {
-		int n = state_number(IOReportStateGetNameForIndex(channel, i));
-		if (n >= (int)(sizeof s->gpu_state_seconds / sizeof s->gpu_state_seconds[0])) continue;
-		s->gpu_state_seconds[n] += (double)IOReportStateGetResidency(channel, i) / ticks_per_second;
-		if (n + 1 > s->gpu_states) s->gpu_states = n + 1;
+	for (int32_t i = 0; i < count && a->count < max_states; i++) {
+		if (is_inactive(IOReportStateGetNameForIndex(channel, i))) continue;
+		a->seconds[a->count++] = (double)IOReportStateGetResidency(channel, i) / ticks_per_second;
 	}
 }
 
@@ -124,33 +128,69 @@ int ioreport_read(ioreport *r, ioreport_sample *s) {
 		if (is_gpu_energy(channel)) {
 			s->gpu_energy_joules = (double)IOReportSimpleGetIntegerValue(channel, 0) * joules_per_unit(IOReportChannelGetUnitLabel(channel));
 		} else if (is_gpu_states(channel)) {
-			read_gpu_states(channel, s);
+			read_active_states(channel, &s->gpu);
+		} else if (is_core_states(channel) && s->core_count < max_cores) {
+			read_active_states(channel, &s->cores[s->core_count++]);
 		}
 	}
 	CFRelease(samples);
 	return 0;
 }
 
-int gpu_frequencies(double *hz, int max) {
-	io_registry_entry_t pmgr = IORegistryEntryFromPath(kIOMainPortDefault, "IODeviceTree:/arm-io/pmgr");
-	if (pmgr == 0) return -1;
-	CFDataRef states = IORegistryEntryCreateCFProperty(pmgr, CFSTR("voltage-states9"), kCFAllocatorDefault, 0);
-	IOObjectRelease(pmgr);
-	if (states == NULL) return -1;
-	if (CFGetTypeID(states) != CFDataGetTypeID()) {
-		CFRelease(states);
-		return -1;
-	}
-
-	// Pairs of a frequency in hertz and a voltage, each a 32-bit little-endian number,
-	// lowest first. A pair at 0 Hz stands for the GPU off and has no state of its own.
+// Reads a voltage-states table, pairs of a frequency and a voltage, each a 32-bit
+// little-endian number, lowest first, into frequencies, skipping a frequency of 0, which
+// stands for the part off. Returns how many it wrote.
+static int frequencies_of(CFDataRef states, double *frequencies, int max) {
 	const uint8_t *bytes = CFDataGetBytePtr(states);
 	CFIndex pairs = CFDataGetLength(states) / 8;
 	int n = 0;
 	for (CFIndex i = 0; i < pairs && n < max; i++) {
 		uint32_t f = (uint32_t)bytes[i * 8] | (uint32_t)bytes[i * 8 + 1] << 8 | (uint32_t)bytes[i * 8 + 2] << 16 | (uint32_t)bytes[i * 8 + 3] << 24;
-		if (f > 0) hz[n++] = f;
+		if (f > 0) frequencies[n++] = f;
 	}
-	CFRelease(states);
 	return n;
+}
+
+static CFMutableDictionaryRef pmgr_properties(void) {
+	io_registry_entry_t pmgr = IORegistryEntryFromPath(kIOMainPortDefault, "IODeviceTree:/arm-io/pmgr");
+	if (pmgr == 0) return NULL;
+	CFMutableDictionaryRef properties = NULL;
+	IORegistryEntryCreateCFProperties(pmgr, &properties, kCFAllocatorDefault, 0);
+	IOObjectRelease(pmgr);
+	return properties;
+}
+
+int gpu_frequencies(double *hz, int max) {
+	CFMutableDictionaryRef pmgr = pmgr_properties();
+	if (pmgr == NULL) return -1;
+	CFDataRef states = CFDictionaryGetValue(pmgr, CFSTR("voltage-states9"));
+	int n = -1;
+	if (states != NULL && CFGetTypeID(states) == CFDataGetTypeID()) n = frequencies_of(states, hz, max);
+	CFRelease(pmgr);
+	return n;
+}
+
+typedef struct {
+	frequency_table *tables;
+	int max, count;
+} sram_tables;
+
+static void add_if_sram(const void *key, const void *value, void *context) {
+	sram_tables *found = context;
+	char name[64];
+	if (found->count >= found->max || CFGetTypeID(key) != CFStringGetTypeID() || CFGetTypeID(value) != CFDataGetTypeID()) return;
+	if (!CFStringGetCString(key, name, sizeof name, kCFStringEncodingUTF8)) return;
+	size_t len = strlen(name);
+	if (strncmp(name, "voltage-states", 14) != 0 || len < 5 || strcmp(name + len - 5, "-sram") != 0) return;
+	frequency_table *t = &found->tables[found->count++];
+	t->count = frequencies_of(value, t->frequencies, max_states);
+}
+
+int sram_frequency_tables(frequency_table *tables, int max) {
+	CFMutableDictionaryRef pmgr = pmgr_properties();
+	if (pmgr == NULL) return -1;
+	sram_tables found = {tables, max, 0};
+	CFDictionaryApplyFunction(pmgr, add_if_sram, &found);
+	CFRelease(pmgr);
+	return found.count;
 }
