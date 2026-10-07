@@ -42,6 +42,8 @@ struct smc {
 	io_connect_t connection;
 };
 
+static const uint8_t result_key_not_found = 0x84;
+
 static const uint32_t type_float = 'f' << 24 | 'l' << 16 | 't' << 8 | ' ';
 
 smc *smc_open(void) {
@@ -88,7 +90,8 @@ int smc_read_float(smc *s, uint32_t key, float *value) {
 	smc_message in = {.key = key, .command = smc_read_bytes, .info = {.size = sizeof *value, .type = type_float}}, out;
 	int result = call(s, &in, &out);
 	if (result < 0) return smc_call_failed;
-	if (result != 0) return smc_no_value;
+	if (result == result_key_not_found) return smc_no_value;
+	if (result != 0) return smc_error;
 	memcpy(value, out.bytes, sizeof *value);
 	return smc_value;
 }

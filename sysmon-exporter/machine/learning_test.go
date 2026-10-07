@@ -86,6 +86,17 @@ func TestMachineLearning(t *testing.T) {
 		}
 	})
 
+	t.Run("fails a read the SMC answers with an error", func(t *testing.T) {
+		var sensors *smcSensors
+		_ = c.smc.use(func(s *smcSensors) error { sensors = s; return nil })
+
+		_, _, err := sensors.float(keyOf("AOPb"))
+
+		if err == nil {
+			t.Fatal("got no error reading the eight-byte AOPb as a four-byte float")
+		}
+	})
+
 	t.Run("finds temperature sensors and fans", func(t *testing.T) {
 		var sensors *smcSensors
 		_ = c.smc.use(func(s *smcSensors) error { sensors = s; return nil })

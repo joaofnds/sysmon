@@ -267,8 +267,10 @@ func (s *smcSensors) float(key smcKey) (float64, bool, error) {
 		return float64(v), true, nil
 	case C.smc_no_value:
 		return 0, false, nil
+	case C.smc_error:
+		return 0, false, fmt.Errorf("the SMC answered a read of %s with an error", key)
 	default:
-		return 0, false, fmt.Errorf("reading %s from the SMC", key)
+		return 0, false, fmt.Errorf("calling the SMC to read %s", key)
 	}
 }
 
