@@ -7,10 +7,10 @@
     let
       pkgs = nixpkgs.legacyPackages.aarch64-darwin;
 
-      sysmon-procs = pkgs.buildGoModule {
-        pname = "sysmon-procs";
+      sysmond = pkgs.buildGoModule {
+        pname = "sysmond";
         version = "0";
-        src = ./procs;
+        src = ./sysmond;
         vendorHash = null;
       };
 
@@ -30,13 +30,13 @@
     in
     {
       packages.aarch64-darwin = {
-        inherit sysmon-procs grafana grafana-plugins;
+        inherit sysmond grafana grafana-plugins;
         inherit (pkgs) victoriametrics clickhouse;
         otelcol-contrib = pkgs.opentelemetry-collector-contrib;
       };
 
       devShells.aarch64-darwin.default = pkgs.mkShellNoCC {
-        packages = [ sysmon-procs pkgs.victoriametrics pkgs.go ];
+        packages = [ sysmond pkgs.victoriametrics pkgs.go ];
       };
     };
 }

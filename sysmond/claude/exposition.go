@@ -3,7 +3,7 @@ package claude
 import (
 	"io"
 
-	"sysmon-procs/prom"
+	"sysmond/prom"
 )
 
 func writeMetrics(w io.Writer, limits []limit) {

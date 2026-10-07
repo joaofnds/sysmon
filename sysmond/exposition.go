@@ -7,7 +7,7 @@ import (
 	"math"
 	"slices"
 
-	"sysmon-procs/prom"
+	"sysmond/prom"
 )
 
 var counterMetrics = [counterKinds]struct{ name, help string }{

@@ -381,7 +381,7 @@ node("apps", BOXES["apps"], "metric", "apps", "each app",
      [("sample", "apps sample"), ("series", "apps series")])
 node("plan limits", BOXES["plan limits"], "metric", "plan limits", "Claude plan",
      [("last read", "limits read"), ("reads ok, 6h", "limits ok share")])
-words((20, 66.5, 20, LINE), "collectors of sysmon-procs :2113", size=10)
+words((20, 66.5, 20, LINE), "collectors of sysmond :2113", size=10)
 node("VictoriaMetrics", BOXES["VictoriaMetrics"], "metric", "VictoriaMetrics", ":8428 data/",
      [("query p99", "vm query p99"), ("CPU of 2 cores", "vm cpu"), ("series", "vm series"), ("stored", "vm stored")])
 words((52, 49.5, 19, 2 * LINE), "also scrapes the Collector, ClickHouse, Grafana and itself", size=10)
@@ -455,10 +455,10 @@ panel("text", "What a status means and what to do", 0, 32, 24, 20, [], None, Non
 
 | Status | Means | Do |
 |---|---|---|
-| Down | VictoriaMetrics cannot scrape it: it stopped, or a collector of sysmon-procs failed its last sample or has not finished one in two intervals. | Restart its group: `bin/sysmon metrics stop`, then `bin/sysmon metrics`. For the Collector or ClickHouse, the same with `telemetry`. |
+| Down | VictoriaMetrics cannot scrape it: it stopped, or a collector of sysmond failed its last sample or has not finished one in two intervals. | Restart its group: `bin/sysmon metrics stop`, then `bin/sysmon metrics`. For the Collector or ClickHouse, the same with `telemetry`. |
 | Login expired | The usage API refused the Keychain login. | Open Claude Code, which renews it. |
 | No login | The Keychain holds no Claude.ai login. | Sign in to Claude Code. |
-| Read failed | The plan limits collector could not reach or understand the usage API. | Read `logs/sysmon-procs.log`. |
+| Read failed | The plan limits collector could not reach or understand the usage API. | Read `logs/sysmond.log`. |
 | Stalled | The plan limits collector has not read for 15 minutes. | Restart the metrics group. |
 | Rejecting inserts | A store refuses new data: VictoriaMetrics went read-only, or ClickHouse rejected an insert. | Free disk space, then read the store's log. |
 | Dropping events | The Collector refused or lost Claude Code events. | Check ClickHouse, then `logs/otelcol.log`. |
@@ -467,14 +467,14 @@ panel("text", "What a status means and what to do", 0, 32, 24, 20, [], None, Non
 | Low disk | Under 5% of the disk is free. | Free disk space before the store stops writing. |
 | Too many parts | A ClickHouse partition holds over 300 parts. It slows inserts at 1000. | Check the merges below. |
 | Errors | Requests failed in the last 5 minutes, or the usage API answered 5xx. | Read the component's log. |
-| Missing readings | The machine collector failed to read part of the Mac, such as the SMC's sensors, and leaves that part off its page. | `logs/sysmon-procs.log` names the reading. It retries every sample. |
+| Missing readings | The machine collector failed to read part of the Mac, such as the SMC's sensors, and leaves that part off its page. | `logs/sysmond.log` names the reading. It retries every sample. |
 | Slow | Work takes longer than usual. | Watch the latency charts below. |
 """})
 
 row("Collection: what VictoriaMetrics scrapes every 10 seconds", 52)
 panel("state-timeline", "Targets answering", 0, 53, 12, 7, [prom("max by (job) (up)", "{{job}}")], None,
       "Red is a scrape that failed. Each collector answers 503 while its last sample failed or is two intervals old, so claude-limits goes "
-      "red with a throttled or expired read. claude-limits-reads always answers while sysmon-procs runs.",
+      "red with a throttled or expired read. claude-limits-reads always answers while sysmond runs.",
       defaults={"mappings": [{"type": "value", "options": {"0": {"text": "Down", "color": "red", "index": 0},
                                                             "1": {"text": "Up", "color": "green", "index": 1}}}],
                 "color": fixed("text"), "custom": {"fillOpacity": 85, "lineWidth": 0}},
@@ -495,7 +495,7 @@ chart("Failed and timed-out scrapes", 8, 60, 8, [
 chart("Response size by target", 16, 60, 8, [prom("max by (job) (scrape_response_size_bytes)", "{{job}}")], "bytes",
       "Bytes each scrape read.", fill=0)
 
-row("The collectors of sysmon-procs", 67)
+row("The collectors of sysmond", 67)
 chart("Apps sample time", 0, 68, 8, [
     prom('max(sysmon_sample_duration_seconds{collector="apps"})', "Sample"),
     prom("vector(10)", "Budget")], "s",
@@ -728,7 +728,7 @@ chart("CPU and open files", 16, 149, 8, [
                                {"id": "color", "value": fixed("text")}]}], fill=0)
 
 row("What sysmon costs the Mac", 156)
-STACK = '{app=~"sysmon-procs|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*"}'
+STACK = '{app=~"sysmond|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*"}'
 
 
 def by_service(metric, rate=True):
@@ -738,7 +738,7 @@ def by_service(metric, rate=True):
 
 COST = " Grafana includes its data source plugins, which run as processes of their own."
 SERVICE_COLORS = [color_of(app, tint) for app, tint in (
-    ("sysmon-procs", "blue"), ("victoria-metrics", "green"),
+    ("sysmond", "blue"), ("victoria-metrics", "green"),
     ("otelcol-contrib", "purple"), ("clickhouse", "orange"), ("grafana", "text"))]
 chart("CPU by service", 0, 157, 8, [prom(by_service("sysmon_process_cpu_seconds_total") + " * 100", "{{app}}")],
       "percent", "100% is one core fully busy." + COST, h=8, fill=45, stack=True, overrides=SERVICE_COLORS)

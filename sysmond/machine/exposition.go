@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"sysmon-procs/prom"
+	"sysmond/prom"
 )
 
 // reading is one sample of the machine. A part whose reading failed is nil and left off
