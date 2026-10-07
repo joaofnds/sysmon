@@ -9,11 +9,11 @@ scrape_configs:
     metrics_path: /metrics/machine
     static_configs:
       - targets: ["127.0.0.1:2113"]
-  - job_name: claude-limits
+  - job_name: claude
     metrics_path: /metrics/claude
     static_configs:
       - targets: ["127.0.0.1:2113"]
-  - job_name: claude-limits-reads
+  - job_name: claude-reads
     metrics_path: /metrics/claude/reads
     static_configs:
       - targets: ["127.0.0.1:2113"]

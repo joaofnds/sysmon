@@ -172,7 +172,7 @@ COMPONENTS = [
         (SLOW, above('sysmon_sample_duration_seconds{collector="apps"}', 5)),
         (SLOW, above('scrape_duration_seconds{job="apps"}', 1)))),
     ("plan limits", status(
-        (DOWN, down("claude-limits-reads")),
+        (DOWN, down("claude-reads")),
         (READ_FAILED, present(LAST_READ % '!~"ok|no_login|http_401|http_429|http_5.."')),
         (NO_LOGIN, present(LAST_READ % '="no_login"')),
         (LOGIN_EXPIRED, present(LAST_READ % '="http_401"')),
@@ -360,7 +360,7 @@ FIGURES = [
      "count:samples/s"),
     ("apps flow", 'sum_over_time(scrape_samples_post_metric_relabeling{job="apps"}[5m]) / 300',
      "count:samples/s"),
-    ("limits flow", 'sum(sum_over_time(scrape_samples_post_metric_relabeling{job=~"claude-limits.*"}[5m])) / 300',
+    ("limits flow", 'sum(sum_over_time(scrape_samples_post_metric_relabeling{job=~"claude.*"}[5m])) / 300',
      "count:samples/s"),
     ("events in", "sum(rate(otelcol_receiver_accepted_log_records[5m])) * 60", "count:events/min"),
     ("events out", "sum(rate(otelcol_exporter_sent_log_records[5m])) * 60", "count:events/min"),
@@ -473,8 +473,8 @@ panel("text", "What a status means and what to do", 0, 32, 24, 20, [], None, Non
 
 row("Collection: what VictoriaMetrics scrapes every 10 seconds", 52)
 panel("state-timeline", "Targets answering", 0, 53, 12, 7, [prom("max by (job) (up)", "{{job}}")], None,
-      "Red is a scrape that failed. Each collector answers 503 while its last sample failed or is two intervals old, so claude-limits goes "
-      "red with a throttled or expired read. claude-limits-reads always answers while sysmond runs.",
+      "Red is a scrape that failed. Each collector answers 503 while its last sample failed or is two intervals old, so claude goes "
+      "red with a throttled or expired read. claude-reads always answers while sysmond runs.",
       defaults={"mappings": [{"type": "value", "options": {"0": {"text": "Down", "color": "red", "index": 0},
                                                             "1": {"text": "Up", "color": "green", "index": 1}}}],
                 "color": fixed("text"), "custom": {"fillOpacity": 85, "lineWidth": 0}},
