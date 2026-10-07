@@ -358,7 +358,7 @@ panel("timeseries", "CPU frequency", 0, 111, 10, 8, [
 panel("timeseries", "Load average", 10, 111, 10, 8, [
     ('sysmon_load_average{period="1m"}', "1 minute"), ('sysmon_load_average{period="5m"}', "5 minutes"),
     ('sysmon_load_average{period="15m"}', "15 minutes"), ("sum(sysmon_cpu_cores)", "Cores")], "none",
-    "Threads running or waiting to run. Above the dashed core count, threads queue for a core.",
+    "Work running or waiting for a CPU. Above the dashed core count, work queues for a core.",
     defaults={"custom": series(fill=0), "min": 0, "decimals": 1},
     overrides=[color_of("1 minute", "blue"), color_of("5 minutes", "green"), color_of("15 minutes", "purple"),
                {"matcher": {"id": "byName", "options": "Cores"}, "properties": DASHED}], options=TS_OPTS)
@@ -423,21 +423,21 @@ panel("timeseries", "Swap", 12, 129, 12, 8, [
                                {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [6, 4]}}]}],
     options=TS_OPTS)
 panel("state-timeline", "Memory pressure", 0, 137, 6, 8, [("sysmon_memory_pressure", "Memory pressure")], None,
-      "macOS's own verdict on memory. Warning means it is compressing and swapping to keep up. Critical means apps are being asked to free memory.",
+      "macOS's own verdict on memory. At warning and at critical it tells apps to use less memory. Compressed memory and swap stay in use at normal too.",
       defaults={"mappings": PRESSURE_STATES, "color": {"mode": "thresholds"}, "thresholds": ALL_GREEN,
                 "custom": {"fillOpacity": 85, "lineWidth": 0}},
       options={"showValue": "never", "rowHeight": 0.8, "mergeValues": True,
                "legend": {"showLegend": False}, "tooltip": {"mode": "single"}})
 panel("timeseries", "Paging", 6, 137, 9, 8, [
-    ("rate(sysmon_memory_paged_in_bytes_total[%s])" % OVER, "Read from files"),
+    ("rate(sysmon_memory_paged_in_bytes_total[%s])" % OVER, "Paged in"),
     ("rate(sysmon_swap_in_bytes_total[%s])" % OVER, "Read from swap"),
-    ("rate(sysmon_memory_paged_out_bytes_total[%s])" % OVER, "Write to files"),
+    ("rate(sysmon_memory_paged_out_bytes_total[%s])" % OVER, "Paged out"),
     ("rate(sysmon_swap_out_bytes_total[%s])" % OVER, "Write to swap"),
-], "Bps", "Memory moved between RAM and disk: reads above the line, writes below. Steady swap traffic means the Mac is short of memory.",
+], "Bps", "Memory moved between RAM and disk: reads above the line, writes below. macOS counts swap on its own. Steady swap traffic means the Mac is short of memory.",
     defaults={"custom": series(fill=20)},
-    overrides=[color_of("Read from files", "blue"), color_of("Read from swap", "purple"),
-               color_of("Write to files", "green"), color_of("Write to swap", "red"),
-               {"matcher": {"id": "byRegexp", "options": "Write.*"},
+    overrides=[color_of("Paged in", "blue"), color_of("Read from swap", "purple"),
+               color_of("Paged out", "green"), color_of("Write to swap", "red"),
+               {"matcher": {"id": "byRegexp", "options": "Paged out|Write to swap"},
                 "properties": [{"id": "custom.transform", "value": "negative-Y"}]}], options=TS_OPTS)
 panel("timeseries", "Compression", 15, 137, 9, 8, [
     ("rate(sysmon_memory_compressions_total[%s])" % OVER, "Compressed"),
@@ -530,7 +530,7 @@ panel("timeseries", "Battery power", 10, 172, 9, 7, [
 panel("stat", "Battery health", 19, 172, 5, 7, [
     ('sysmon_battery_capacity_mah{kind="full"} / ignoring(kind) sysmon_battery_capacity_mah{kind="design"} * 100', "Capacity"),
     ("sysmon_battery_cycles", "Cycles")], "percent",
-    "What the battery holds when full as a share of what it held new, and the charge cycles it has been through.",
+    "What the battery holds when full as a share of what it was designed to hold, and the charge cycles it has been through. A new battery can hold more than its design, so the share can pass 100%.",
     defaults={"decimals": 0, "color": fixed("green")},
     overrides=[{"matcher": {"id": "byName", "options": "Cycles"},
                 "properties": [{"id": "unit", "value": "none"}, {"id": "color", "value": fixed("text")}]}],

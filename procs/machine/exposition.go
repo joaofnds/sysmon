@@ -243,8 +243,8 @@ func writeMemory(w io.Writer, m *memory) {
 	prom.Single(w, "sysmon_swap_used_bytes", prom.Gauge, "Swap space in use.", m.swapUsed)
 	prom.Single(w, "sysmon_swap_in_bytes_total", prom.Counter, "Memory read back from swap since boot.", m.swappedIn)
 	prom.Single(w, "sysmon_swap_out_bytes_total", prom.Counter, "Memory written out to swap since boot.", m.swappedOut)
-	prom.Single(w, "sysmon_memory_paged_in_bytes_total", prom.Counter, "Memory read in from files on disk since boot.", m.pagedIn)
-	prom.Single(w, "sysmon_memory_paged_out_bytes_total", prom.Counter, "Memory written back to files on disk since boot.", m.pagedOut)
+	prom.Single(w, "sysmon_memory_paged_in_bytes_total", prom.Counter, "Memory read in from disk since boot.", m.pagedIn)
+	prom.Single(w, "sysmon_memory_paged_out_bytes_total", prom.Counter, "Memory written out to disk since boot.", m.pagedOut)
 	prom.Single(w, "sysmon_memory_compressions_total", prom.Counter, "Pages compressed since boot.", m.compressions)
 	prom.Single(w, "sysmon_memory_decompressions_total", prom.Counter, "Pages decompressed since boot.", m.decompressions)
 	prom.Single(w, "sysmon_memory_pressure", prom.Gauge, "macOS's memory pressure: 0 normal, 1 warning, 2 critical.", float64(m.pressure))
@@ -305,7 +305,7 @@ func writeBattery(w io.Writer, b *battery) {
 	prom.Single(w, "sysmon_battery_charging", prom.Gauge, "1 while the battery charges, else 0.", boolNumber(b.charging))
 	if b.hasHealth {
 		prom.Single(w, "sysmon_battery_cycles", prom.Gauge, "Charge cycles the battery has been through.", b.cycles)
-		prom.Family(w, "sysmon_battery_capacity_mah", prom.Gauge, "What the battery holds when full now, and what it held new.")
+		prom.Family(w, "sysmon_battery_capacity_mah", prom.Gauge, "What the battery holds when full now, and what it was designed to hold.")
 		prom.Sample(w, "sysmon_battery_capacity_mah", prom.Labels{{"kind", "full"}}, b.fullMAh)
 		prom.Sample(w, "sysmon_battery_capacity_mah", prom.Labels{{"kind", "design"}}, b.designMAh)
 		prom.Single(w, "sysmon_battery_volts", prom.Gauge, "Voltage of the battery.", b.volts)
@@ -318,7 +318,7 @@ func writeBattery(w io.Writer, b *battery) {
 }
 
 func writeSystem(w io.Writer, s *system) {
-	prom.Family(w, "sysmon_load_average", prom.Gauge, "Runnable and running threads, averaged over each period.")
+	prom.Family(w, "sysmon_load_average", prom.Gauge, "Work running or waiting for a CPU, averaged over each period.")
 	for i, period := range []string{"1m", "5m", "15m"} {
 		prom.Sample(w, "sysmon_load_average", prom.Labels{{"period", period}}, s.load[i])
 	}

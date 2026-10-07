@@ -172,10 +172,10 @@ sysmon_swap_in_bytes_total 4096
 # HELP sysmon_swap_out_bytes_total Memory written out to swap since boot.
 # TYPE sysmon_swap_out_bytes_total counter
 sysmon_swap_out_bytes_total 8192
-# HELP sysmon_memory_paged_in_bytes_total Memory read in from files on disk since boot.
+# HELP sysmon_memory_paged_in_bytes_total Memory read in from disk since boot.
 # TYPE sysmon_memory_paged_in_bytes_total counter
 sysmon_memory_paged_in_bytes_total 16384
-# HELP sysmon_memory_paged_out_bytes_total Memory written back to files on disk since boot.
+# HELP sysmon_memory_paged_out_bytes_total Memory written out to disk since boot.
 # TYPE sysmon_memory_paged_out_bytes_total counter
 sysmon_memory_paged_out_bytes_total 32768
 # HELP sysmon_memory_compressions_total Pages compressed since boot.
@@ -263,7 +263,7 @@ sysmon_battery_charging 1
 # HELP sysmon_battery_cycles Charge cycles the battery has been through.
 # TYPE sysmon_battery_cycles gauge
 sysmon_battery_cycles 10
-# HELP sysmon_battery_capacity_mah What the battery holds when full now, and what it held new.
+# HELP sysmon_battery_capacity_mah What the battery holds when full now, and what it was designed to hold.
 # TYPE sysmon_battery_capacity_mah gauge
 sysmon_battery_capacity_mah{kind="full"} 8668
 sysmon_battery_capacity_mah{kind="design"} 8579
@@ -279,7 +279,7 @@ sysmon_power_adapter_connected 1
 # HELP sysmon_power_adapter_watts Power the plugged-in adapter is rated for.
 # TYPE sysmon_power_adapter_watts gauge
 sysmon_power_adapter_watts 94
-# HELP sysmon_load_average Runnable and running threads, averaged over each period.
+# HELP sysmon_load_average Work running or waiting for a CPU, averaged over each period.
 # TYPE sysmon_load_average gauge
 sysmon_load_average{period="1m"} 1.5
 sysmon_load_average{period="5m"} 1

@@ -4125,7 +4125,7 @@
           "sort": "desc"
         }
       },
-      "description": "Threads running or waiting to run. Above the dashed core count, threads queue for a core."
+      "description": "Work running or waiting for a CPU. Above the dashed core count, work queues for a core."
     },
     {
       "id": 51,
@@ -4853,7 +4853,7 @@
           "mode": "single"
         }
       },
-      "description": "macOS's own verdict on memory. Warning means it is compressing and swapping to keep up. Critical means apps are being asked to free memory."
+      "description": "macOS's own verdict on memory. At warning and at critical it tells apps to use less memory. Compressed memory and swap stay in use at normal too."
     },
     {
       "id": 60,
@@ -4877,7 +4877,7 @@
             "uid": "victoriametrics"
           },
           "expr": "rate(sysmon_memory_paged_in_bytes_total[$__rate_interval])",
-          "legendFormat": "Read from files"
+          "legendFormat": "Paged in"
         },
         {
           "refId": "B",
@@ -4895,7 +4895,7 @@
             "uid": "victoriametrics"
           },
           "expr": "rate(sysmon_memory_paged_out_bytes_total[$__rate_interval])",
-          "legendFormat": "Write to files"
+          "legendFormat": "Paged out"
         },
         {
           "refId": "D",
@@ -4925,7 +4925,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Read from files"
+              "options": "Paged in"
             },
             "properties": [
               {
@@ -4955,7 +4955,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Write to files"
+              "options": "Paged out"
             },
             "properties": [
               {
@@ -4985,7 +4985,7 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "Write.*"
+              "options": "Paged out|Write to swap"
             },
             "properties": [
               {
@@ -5008,7 +5008,7 @@
           "sort": "desc"
         }
       },
-      "description": "Memory moved between RAM and disk: reads above the line, writes below. Steady swap traffic means the Mac is short of memory."
+      "description": "Memory moved between RAM and disk: reads above the line, writes below. macOS counts swap on its own. Steady swap traffic means the Mac is short of memory."
     },
     {
       "id": 61,
@@ -6605,7 +6605,7 @@
         "justifyMode": "center",
         "orientation": "horizontal"
       },
-      "description": "What the battery holds when full as a share of what it held new, and the charge cycles it has been through."
+      "description": "What the battery holds when full as a share of what it was designed to hold, and the charge cycles it has been through. A new battery can hold more than its design, so the share can pass 100%."
     }
   ]
 }
