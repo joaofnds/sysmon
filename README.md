@@ -1,8 +1,9 @@
 # sysmon
 
-A local monitor for this Mac. `sysmon-procs`, in `procs/`, samples the whole machine's CPU,
-GPU, power, temperatures, fans, memory, swap, network, disk and battery, measures the same
-resources for each app, and reads how much of each usage limit of the Claude plan is used.
+A local monitor for this Mac. `sysmon-procs`, in `procs/`, samples the whole machine's CPU
+time and frequency, load, GPU, power, temperatures, fans, memory and its pressure, swap,
+network, disk and battery, measures the same resources for each app, and reads how much of
+each usage limit of the Claude plan is used.
 It exposes them as Prometheus metrics. Single-node
 [VictoriaMetrics](https://victoriametrics.com) scrapes and stores them, and Grafana charts
 them.
@@ -177,14 +178,25 @@ failing collector marks only its own target down.
 
 When a sample of the processes fails, `/metrics/apps` answers 503 until the next one
 succeeds, so VictoriaMetrics marks it down, the charts leave a gap rather than repeat the
-sample before, and `logs/sysmon-procs.log` says why.
+sample before, and `logs/sysmon-procs.log` says why. Every collector's page also answers
+503 once its last sample is older than two intervals and its timeout, so a sample that
+hangs shows as down rather than as the last good one.
 
-The `machine` collector reads CPU time, memory, swap, network and disk from the kernel,
-temperatures, fans and whole-machine power from the SMC, and GPU energy and frequency from
-IOReport, a private macOS framework that can change with any macOS update. Its counters
-run from boot, so the charts take their rate. When a sample fails, it opens the SMC and
-IOReport again on the next one, since those connections can break across sleep. A
-learning test checks that every reading comes back plausible on this Mac:
+The `machine` collector reads CPU time, load, open files, memory, its pressure, paging,
+swap, network packets and bytes, and disk time and bytes from the kernel; temperatures,
+fans and whole-machine power from the SMC; GPU energy and each core's and the GPU's time
+at each frequency from IOReport, a private macOS framework that can change with any macOS
+update; the frequencies themselves from the device tree; GPU memory, the battery's health
+and the power adapter from the I/O Registry. Its counters run from boot, so the charts take
+their rate.
+
+Each of those readings succeeds or fails on its own. One that fails, such as the SMC
+after sleep, leaves only its own part off the page, sets
+`sysmon_machine_reading_ok{reading="smc"}` to 0, and is logged once when it starts
+failing and once when it works again. The services dashboard shows it as Missing readings.
+The collector opens the SMC and IOReport again after a read of them fails. A learning test
+checks that every reading comes back plausible on this Mac, and that IOReport lists the
+cores in the order macOS numbers the CPUs:
 
     cd procs && nix shell nixpkgs#go -c env -u GOROOT go test -count=1 -tags learning -run TestMachineLearning ./machine
 
