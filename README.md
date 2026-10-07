@@ -201,7 +201,7 @@ Each of those readings succeeds or fails on its own. One that fails, such as the
 after sleep, leaves only its own part off the page, sets
 `sysmon_machine_reading_ok{reading="smc"}` to 0, and is logged once when it starts
 failing and once when it works again. The services dashboard shows it as Missing readings.
-The collector opens the SMC and IOReport again after a read of them fails. A learning test
+The machine collector opens the SMC and IOReport again after a read of them fails. A learning test
 checks that every reading comes back plausible on this Mac, and that IOReport lists the
 cores in the order macOS numbers the CPUs:
 
@@ -225,7 +225,7 @@ The `claude` collector of `sysmond` reads how much of the Claude plan's five-hou
 limit, and the weekly limits that cover one model or one surface is used, and when each
 resets. It asks every five minutes, from the same endpoint Claude Code's `/usage` reads,
 `https://api.anthropic.com/api/oauth/usage`. Anthropic does not document that endpoint, so
-it can change or go away without notice. A learning test checks how the collector reads it
+it can change or go away without notice. A learning test checks how the `claude` collector reads it
 against the real endpoint, signed in with this Mac's login:
 
     cd sysmond && nix shell nixpkgs#go -c env -u GOROOT go test -count=1 -tags learning -run TestUsageAPILearning ./claude
