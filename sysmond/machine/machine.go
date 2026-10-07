@@ -30,7 +30,8 @@ const (
 
 // Collector reads the machine. Each reading succeeds or fails on its own, so a sensor
 // that stops answering leaves the rest of the page served. It opens the SMC and
-// IOReport when it first reads them, and again after a read of them fails.
+// IOReport when it first reads them, and again after a read of them fails, trying less
+// often while the failure persists.
 type Collector struct {
 	clusters    []string
 	ticksPerSec float64
