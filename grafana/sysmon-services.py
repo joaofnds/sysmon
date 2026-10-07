@@ -160,15 +160,15 @@ DS_QUERY_P95 = p95('grafana_http_request_duration_seconds_bucket{handler="/api/d
 VM_CPU = 'rate(process_cpu_seconds_total{job="victoria-metrics"}[5m]) / vm_available_cpu_cores'
 
 COMPONENTS = [
-    ("mactop", status(
-        (DOWN, down("mactop")),
-        (STALLED, "(max(changes(mactop_cpu_usage_percent[2m])) or vector(1)) == bool 0"),
-        (SLOW, above('scrape_duration_seconds{job="mactop"}', 1)))),
-    ("sysmon-procs", status(
-        (DOWN, down("sysmon-procs")),
+    ("machine", status(
+        (DOWN, down("machine")),
+        (SLOW, above('sysmon_sample_duration_seconds{collector="machine"}', 1)),
+        (SLOW, above('scrape_duration_seconds{job="machine"}', 1)))),
+    ("apps", status(
+        (DOWN, down("apps")),
         (SLOW, above('sysmon_sample_duration_seconds{collector="apps"}', 5)),
-        (SLOW, above('scrape_duration_seconds{job="sysmon-procs"}', 1)))),
-    ("claude-limits", status(
+        (SLOW, above('scrape_duration_seconds{job="apps"}', 1)))),
+    ("plan limits", status(
         (DOWN, down("claude-limits-reads")),
         (READ_FAILED, present(LAST_READ % '!~"ok|no_login|http_401|http_429|http_5.."')),
         (NO_LOGIN, present(LAST_READ % '="no_login"')),
@@ -311,9 +311,9 @@ BOXES = {
     "macOS": (1, 19, 15, 13),
     "Anthropic API": (1, 50.5, 15, 13),
     "Claude Code": (1, 79.5, 15, 13),
-    "mactop": (23, 6, 16, 18),
-    "sysmon-procs": (23, 27, 16, 18),
-    "claude-limits": (23, 48, 16, 18),
+    "machine": (23, 6, 16, 18),
+    "apps": (23, 27, 16, 18),
+    "plan limits": (23, 48, 16, 18),
     "VictoriaMetrics": (52, 23.5, 18, 25),
     "Collector": (23, 77, 16, 18),
     "ClickHouse": (52, 77, 18, 18),
@@ -334,10 +334,10 @@ FIGURES = [
     ("processes", "sum(sysmon_process_count)", "none"),
     ("last good read", "time() - max(claude_limits_last_success_timestamp_seconds)", "s"),
     ("last event", "time() - max(tlast_change_over_time(otelcol_receiver_accepted_log_records[1d]))", "s"),
-    ("mactop scrape", 'max(scrape_duration_seconds{job="mactop"})', "s"),
-    ("mactop series", 'max(scrape_samples_post_metric_relabeling{job="mactop"})', "short"),
-    ("procs sample", 'max(sysmon_sample_duration_seconds{collector="apps"})', "s"),
-    ("procs series", 'max(scrape_samples_post_metric_relabeling{job="sysmon-procs"})', "short"),
+    ("machine sample", 'max(sysmon_sample_duration_seconds{collector="machine"})', "s"),
+    ("machine series", 'max(scrape_samples_post_metric_relabeling{job="machine"})', "short"),
+    ("apps sample", 'max(sysmon_sample_duration_seconds{collector="apps"})', "s"),
+    ("apps series", 'max(scrape_samples_post_metric_relabeling{job="apps"})', "short"),
     ("limits read", "max(claude_limits_last_read_duration_seconds)", "s"),
     ("limits ok share", 'sum(increase(claude_limits_reads_total{outcome="ok"}[6h])) / '
                         "sum(increase(claude_limits_reads_total[6h])) * 100", "percent"),
@@ -353,8 +353,9 @@ FIGURES = [
     ("grafana errors", '(sum(increase(grafana_plugin_request_total{status="error"}[1h])) or vector(0)) + '
                        '(sum(increase(grafana_http_request_duration_seconds_count{status_code=~"5.."}[1h])) or vector(0))',
      "none"),
-    ("mactop flow", 'sum_over_time(scrape_samples_post_metric_relabeling{job="mactop"}[5m]) / 300', "count:samples/s"),
-    ("procs flow", 'sum_over_time(scrape_samples_post_metric_relabeling{job="sysmon-procs"}[5m]) / 300',
+    ("machine flow", 'sum_over_time(scrape_samples_post_metric_relabeling{job="machine"}[5m]) / 300',
+     "count:samples/s"),
+    ("apps flow", 'sum_over_time(scrape_samples_post_metric_relabeling{job="apps"}[5m]) / 300',
      "count:samples/s"),
     ("limits flow", 'sum(sum_over_time(scrape_samples_post_metric_relabeling{job=~"claude-limits.*"}[5m])) / 300',
      "count:samples/s"),
@@ -371,12 +372,13 @@ node("macOS", BOXES["macOS"], "source", "macOS", "the machine and each process",
 node("Anthropic API", BOXES["Anthropic API"], "source", "Anthropic API", "Keychain sign-in",
      [("last good read", "last good read")], False)
 node("Claude Code", BOXES["Claude Code"], "source", "Claude Code", "OTLP events", [("last event", "last event")], False)
-node("mactop", BOXES["mactop"], "metric", "mactop", "whole machine :2112",
-     [("scrape", "mactop scrape"), ("series", "mactop series")])
-node("sysmon-procs", BOXES["sysmon-procs"], "metric", "sysmon-procs", "each app :2113",
-     [("sample", "procs sample"), ("series", "procs series")])
-node("claude-limits", BOXES["claude-limits"], "metric", "claude-limits", "plan limits :2113",
+node("machine", BOXES["machine"], "metric", "machine", "whole machine",
+     [("sample", "machine sample"), ("series", "machine series")])
+node("apps", BOXES["apps"], "metric", "apps", "each app",
+     [("sample", "apps sample"), ("series", "apps series")])
+node("plan limits", BOXES["plan limits"], "metric", "plan limits", "Claude plan",
      [("last read", "limits read"), ("reads ok, 6h", "limits ok share")])
+words((20, 66.5, 20, LINE), "collectors of sysmon-procs :2113", size=10)
 node("VictoriaMetrics", BOXES["VictoriaMetrics"], "metric", "VictoriaMetrics", ":8428 data/",
      [("query p99", "vm query p99"), ("CPU of 2 cores", "vm cpu"), ("series", "vm series"), ("stored", "vm stored")])
 words((52, 49.5, 19, 2 * LINE), "also scrapes the Collector, ClickHouse, Grafana and itself", size=10)
@@ -388,15 +390,15 @@ node("Grafana", BOXES["Grafana"], "view", "Grafana", ":3030",
      [("query p95", "grafana p95"), ("errors, 1h", "grafana errors")])
 words((84, 68.5, 15, LINE), "bin/sysmon grafana · until logout", size=10)
 
-flow("macOS", "mactop", out_y=22, colored_by="mactop")
-flow("macOS", "sysmon-procs", out_y=29, colored_by="sysmon-procs")
-start, end = flow("Anthropic API", "claude-limits", colored_by="claude-limits")
+flow("macOS", "machine", out_y=22, colored_by="machine")
+flow("macOS", "apps", out_y=29, colored_by="apps")
+start, end = flow("Anthropic API", "plan limits", colored_by="plan limits")
 flow_label(midpoint(start, end), text="every 5 min", width=7)
-start, end = flow("mactop", "VictoriaMetrics", into_y=28, colored_by="mactop")
-flow_label(midpoint(start, end), "mactop flow", dy=-5)
-start, end = flow("sysmon-procs", "VictoriaMetrics", colored_by="sysmon-procs")
-flow_label(midpoint(start, end), "procs flow")
-start, end = flow("claude-limits", "VictoriaMetrics", into_y=44, colored_by="claude-limits")
+start, end = flow("machine", "VictoriaMetrics", into_y=28, colored_by="machine")
+flow_label(midpoint(start, end), "machine flow", dy=-5)
+start, end = flow("apps", "VictoriaMetrics", colored_by="apps")
+flow_label(midpoint(start, end), "apps flow")
+start, end = flow("plan limits", "VictoriaMetrics", into_y=44, colored_by="plan limits")
 flow_label(midpoint(start, end), "limits flow", dy=1.5)
 start, end = flow("Claude Code", "Collector", dashed=False, colored_by="Collector")
 flow_label(midpoint(start, end), "events in", width=8)
@@ -450,14 +452,14 @@ panel("text", "What a status means and what to do", 0, 32, 24, 17, [], None, Non
 
 | Status | Means | Do |
 |---|---|---|
-| Down | VictoriaMetrics cannot scrape it: it stopped, or sysmon-procs failed its last sample. | Restart its group: `bin/sysmon metrics stop`, then `bin/sysmon metrics`. For the Collector or ClickHouse, the same with `telemetry`. |
+| Down | VictoriaMetrics cannot scrape it: it stopped, or a collector of sysmon-procs failed its last sample. | Restart its group: `bin/sysmon metrics stop`, then `bin/sysmon metrics`. For the Collector or ClickHouse, the same with `telemetry`. |
 | Login expired | The usage API refused the Keychain login. | Open Claude Code, which renews it. |
 | No login | The Keychain holds no Claude.ai login. | Sign in to Claude Code. |
-| Read failed | claude-limits could not reach or understand the usage API. | Read `logs/claude-limits.log`. |
-| Stalled | mactop's readings stopped changing, or claude-limits has not read for 15 minutes. | Restart the metrics group. |
+| Read failed | The plan limits collector could not reach or understand the usage API. | Read `logs/sysmon-procs.log`. |
+| Stalled | The plan limits collector has not read for 15 minutes. | Restart the metrics group. |
 | Rejecting inserts | A store refuses new data: VictoriaMetrics went read-only, or ClickHouse rejected an insert. | Free disk space, then read the store's log. |
 | Dropping events | The Collector refused or lost Claude Code events. | Check ClickHouse, then `logs/otelcol.log`. |
-| Throttled | The usage API answered 429, VictoriaMetrics refused work that waited too long for a slot, or ClickHouse delayed an insert. | Wait. claude-limits reads again in 5 minutes. |
+| Throttled | The usage API answered 429, VictoriaMetrics refused work that waited too long for a slot, or ClickHouse delayed an insert. | Wait. The plan limits collector reads again in 5 minutes. |
 | Backlog | Events wait in the Collector's queue for ClickHouse. | Check ClickHouse. |
 | Low disk | Under 5% of the disk is free. | Free disk space before the store stops writing. |
 | Too many parts | A ClickHouse partition holds over 300 parts. It slows inserts at 1000. | Check the merges below. |
@@ -467,8 +469,8 @@ panel("text", "What a status means and what to do", 0, 32, 24, 17, [], None, Non
 
 row("Collection: what VictoriaMetrics scrapes every 10 seconds", 49)
 panel("state-timeline", "Targets answering", 0, 50, 12, 7, [prom("max by (job) (up)", "{{job}}")], None,
-      "Red is a scrape that failed. claude-limits answers 503 while its last read failed, so it goes red with a "
-      "throttled or expired read. claude-limits-reads always answers while the service runs.",
+      "Red is a scrape that failed. Each collector answers 503 while its last sample failed, so claude-limits goes "
+      "red with a throttled or expired read. claude-limits-reads always answers while sysmon-procs runs.",
       defaults={"mappings": [{"type": "value", "options": {"0": {"text": "Down", "color": "red", "index": 0},
                                                             "1": {"text": "Up", "color": "green", "index": 1}}}],
                 "color": fixed("text"), "custom": {"fillOpacity": 85, "lineWidth": 0}},
@@ -478,7 +480,7 @@ chart("Scrape time by target", 12, 50, 12, [prom("max by (job) (scrape_duration_
       "How long each target took to answer. A target near its 10-second timeout is about to fail its scrapes.",
       fill=0)
 chart("Samples per scrape", 0, 57, 8, [prom("max by (job) (scrape_samples_post_metric_relabeling)", "{{job}}")],
-      "short", "Series each target exposes, after the keep lists for ClickHouse and Grafana. sysmon-procs grows with "
+      "short", "Series each target exposes, after the keep lists for ClickHouse and Grafana. apps grows with "
                "the number of apps running.",
       defaults={"custom": {**series(fill=0), "scaleDistribution": {"type": "log", "log": 10}}})
 chart("Failed and timed-out scrapes", 8, 57, 8, [
@@ -489,8 +491,8 @@ chart("Failed and timed-out scrapes", 8, 57, 8, [
 chart("Response size by target", 16, 57, 8, [prom("max by (job) (scrape_response_size_bytes)", "{{job}}")], "bytes",
       "Bytes each scrape read.", fill=0)
 
-row("mactop, sysmon-procs and claude-limits", 64)
-chart("sysmon-procs sample time", 0, 65, 8, [
+row("The collectors of sysmon-procs", 64)
+chart("Apps sample time", 0, 65, 8, [
     prom('max(sysmon_sample_duration_seconds{collector="apps"})', "Sample"),
     prom("vector(10)", "Budget")], "s",
     "How long reading every process took. A sample that runs past the 10-second budget fails, and the scrape "
@@ -499,12 +501,13 @@ chart("sysmon-procs sample time", 0, 65, 8, [
 chart("Apps and processes sampled", 8, 65, 8, [
     prom("sum(sysmon_process_count)", "Processes"),
     prom("count(count by (app) (sysmon_process_count))", "Apps")], "short",
-    "What sysmon-procs sees. Its series and sample time grow with these.",
+    "What the apps collector sees. Its series and sample time grow with these.",
     overrides=[color_of("Processes", "blue"), color_of("Apps", "purple")])
-chart("mactop readings per minute", 16, 65, 8, [prom("changes(mactop_cpu_usage_percent[1m])", "Readings")], "none",
-      "How often mactop's CPU reading changed. It drops to zero when mactop stops reading the machine while still "
-      "answering scrapes, which is what Stalled means.", overrides=[color_of("Readings", "green")])
-chart("claude-limits reads by outcome", 0, 72, 10, [
+chart("Machine sample time", 16, 65, 8, [
+    prom('max(sysmon_sample_duration_seconds{collector="machine"})', "Sample")], "s",
+    "How long reading the whole machine took, most of it the SMC's temperature sensors.",
+    overrides=[color_of("Sample", "green")])
+chart("Plan limits reads by outcome", 0, 72, 10, [
     prom("sum by (outcome) (increase(claude_limits_reads_total[5m]))", "{{outcome}}")], "none",
     "One read every 5 minutes. ok is a good read, http_429 is throttling, http_401 is an expired login, no_login is "
     "a missing login and failed is anything else.",
@@ -713,7 +716,7 @@ chart("CPU and open files", 16, 146, 8, [
                                {"id": "color", "value": fixed("text")}]}], fill=0)
 
 row("What sysmon costs the Mac", 153)
-STACK = '{app=~"mactop|sysmon-procs|claude-limits|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*"}'
+STACK = '{app=~"sysmon-procs|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*"}'
 
 
 def by_service(metric, rate=True):
@@ -723,7 +726,7 @@ def by_service(metric, rate=True):
 
 COST = " Grafana includes its data source plugins, which run as processes of their own."
 SERVICE_COLORS = [color_of(app, tint) for app, tint in (
-    ("mactop", "blue"), ("sysmon-procs", "light-blue"), ("claude-limits", "yellow"), ("victoria-metrics", "green"),
+    ("sysmon-procs", "blue"), ("victoria-metrics", "green"),
     ("otelcol-contrib", "purple"), ("clickhouse", "orange"), ("grafana", "text"))]
 chart("CPU by service", 0, 154, 8, [prom(by_service("sysmon_process_cpu_seconds_total") + " * 100", "{{app}}")],
       "percent", "100% is one core fully busy." + COST, h=8, fill=45, stack=True, overrides=SERVICE_COLORS)

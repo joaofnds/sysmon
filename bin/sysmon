@@ -3,7 +3,6 @@ set -u
 . "$(dirname "$0")/../lib.sh"
 
 RETENTION=90d
-MACTOP_PORT=2112
 PROCS_ADDR=127.0.0.1:2113
 VM_ADDR=127.0.0.1:8428
 CLICKHOUSE=$ROOT/result-clickhouse/bin/clickhouse
@@ -14,7 +13,7 @@ usage() {
   cat <<EOF
 usage: sysmon <command> [<subcommand>]
 
-  sysmon metrics [start]     starts mactop, sysmon-procs and VictoriaMetrics
+  sysmon metrics [start]     starts sysmon-procs and VictoriaMetrics
   sysmon metrics stop        stops them
   sysmon telemetry [start]   starts ClickHouse and the OpenTelemetry collector under
                              launchd, which starts them again at login
@@ -52,11 +51,6 @@ metrics_wait() (
   done
 )
 
-mactop_has_sample() {
-  curl -s --max-time 2 "http://127.0.0.1:$MACTOP_PORT/metrics" |
-    grep -q '^mactop_memory_gb{type="total"} [1-9]'
-}
-
 procs_has_sample() {
   curl -sf --max-time 2 "http://$PROCS_ADDR/metrics/apps" >/dev/null &&
     curl -sf --max-time 2 "http://$PROCS_ADDR/metrics/machine" >/dev/null
@@ -69,7 +63,7 @@ vm_healthy() {
 metrics_start() (
   set -e
 
-  for svc in mactop sysmon-procs victoria-metrics; do
+  for svc in sysmon-procs victoria-metrics; do
     if pid=$(pid_of "$svc"); then
       echo "metrics: $svc is already running (pid $pid)" >&2
       return 1
@@ -82,16 +76,9 @@ metrics_start() (
   esac
   interval_seconds=${interval%s}
 
-  nix build .#mactop --out-link result-mactop
   nix build .#sysmon-procs --out-link result-sysmon-procs
   nix build .#victoriametrics --out-link result-victoriametrics
   private_dir data logs run
-
-  nohup ./result-mactop/bin/mactop --headless -p "$MACTOP_PORT" -i "$((interval_seconds * 1000))" \
-    >/dev/null 2>>logs/mactop.log &
-  echo $! >run/mactop.pid
-  echo "mactop started (pid $!), waiting for its first sample"
-  metrics_wait mactop $((interval_seconds * 3 + 30)) mactop_has_sample || metrics_abort
 
   nohup ./result-sysmon-procs/bin/sysmon-procs -listen "$PROCS_ADDR" -interval "$interval" \
     >/dev/null 2>>logs/sysmon-procs.log &
@@ -113,7 +100,7 @@ metrics_start() (
 metrics_stop() (
   set +e
 
-  for svc in victoria-metrics sysmon-procs mactop; do
+  for svc in victoria-metrics sysmon-procs; do
     if pid=$(pid_of "$svc"); then
       kill "$pid"
       seconds=30
@@ -270,7 +257,7 @@ grafana_stop() (
 )
 
 show_status() (
-  for svc in mactop sysmon-procs victoria-metrics $TELEMETRY_AGENTS grafana; do
+  for svc in sysmon-procs victoria-metrics $TELEMETRY_AGENTS grafana; do
     if pid=$(pid_of "$svc") || pid=$(agent_pid "$svc"); then
       ps -p "$pid" -o %cpu=,rss= |
         awk -v svc="$svc" -v pid="$pid" '{ printf "%-20s running  pid %-6s cpu %5s%%  rss %4d MB\n", svc, pid, $1, $2 / 1024 }'

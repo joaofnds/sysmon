@@ -33,7 +33,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(max(((max(up{job=\"mactop\"}) or vector(0)) == bool 0) * 39, ((max(changes(mactop_cpu_usage_percent[2m])) or vector(1)) == bool 0) * 36, ((max(scrape_duration_seconds{job=\"mactop\"}) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"sysmon-procs\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"apps\"}) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"sysmon-procs\"}) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"claude-limits-reads\"}) or vector(0)) == bool 0) * 39, ((max(claude_limits_last_read_outcome{outcome!~\"ok|no_login|http_401|http_429|http_5..\"}) or vector(0)) > bool 0) * 35, ((max(claude_limits_last_read_outcome{outcome=\"no_login\"}) or vector(0)) > bool 0) * 34, ((max(claude_limits_last_read_outcome{outcome=\"http_401\"}) or vector(0)) > bool 0) * 33, ((max(time() - claude_limits_last_success_timestamp_seconds) * max(claude_limits_last_read_outcome{outcome=\"ok\"}) or vector(0)) > bool 900) * 36, ((max(claude_limits_last_read_outcome{outcome=~\"http_5..\"}) or vector(0)) > bool 0) * 26, ((max(claude_limits_last_read_outcome{outcome=\"http_429\"}) or vector(0)) > bool 0) * 22, ((max(claude_limits_last_read_duration_seconds) or vector(0)) > bool 5) * 10, vector(0)), max(((max(up{job=\"victoria-metrics\"}) or vector(0)) == bool 0) * 39, ((max(vm_storage_is_read_only) or vector(0)) > bool 0) * 37, ((sum(increase(vm_log_messages_total{level=~\"error|fatal|panic\"}[5m])) or vector(0)) > bool 0) * 26, ((min(vm_free_disk_space_bytes / vm_total_disk_space_bytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(vm_concurrent_select_limit_timeout_total[5m])) or vector(0)) > bool 0) * 22, ((sum(increase(vm_concurrent_insert_limit_timeout_total[5m])) or vector(0)) > bool 0) * 22, ((sum(increase(vm_slow_queries_total[5m])) or vector(0)) > bool 0) * 10, ((max(rate(process_cpu_seconds_total{job=\"victoria-metrics\"}[5m]) / vm_available_cpu_cores) or vector(0)) > bool 0.8) * 10, vector(0)), max(((max(up{job=\"otelcol\"}) or vector(0)) == bool 0) * 39, ((sum(increase(otelcol_exporter_send_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_exporter_enqueue_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_receiver_refused_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_receiver_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((max(otelcol_exporter_queue_size / otelcol_exporter_queue_capacity) or vector(0)) > bool 0.05) * 23, ((max(histogram_quantile(0.95, sum by (le) (rate(rpc_server_call_duration_bucket{job=\"otelcol\"}[5m])))) or vector(0)) > bool 0.5) * 10, ((max(min_over_time(otelcol_exporter_in_flight_requests[1m])) or vector(0)) > bool 0) * 10, vector(0)), max(((max(up{job=\"clickhouse\"}) or vector(0)) == bool 0) * 39, ((sum(increase(ClickHouseProfileEvents_RejectedInserts[5m])) or vector(0)) > bool 0) * 37, ((sum(increase(ClickHouseProfileEvents_FailedQuery[5m])) or vector(0)) > bool 0) * 26, ((max(ClickHouseAsyncMetrics_MaxPartCountForPartition) or vector(0)) > bool 300) * 25, ((min(ClickHouseAsyncMetrics_FilesystemMainPathAvailableBytes / ClickHouseAsyncMetrics_FilesystemMainPathTotalBytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(ClickHouseProfileEvents_DelayedInserts[5m])) or vector(0)) > bool 0) * 22, ((max(sum(rate(ClickHouseProfileEvents_InsertQueryTimeMicroseconds[5m])) / sum(rate(ClickHouseProfileEvents_InsertQuery[5m])) / 1e6) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"grafana\"}) or vector(0)) == bool 0) * 39, ((sum(increase(grafana_http_request_duration_seconds_count{status_code=~\"5..\"}[5m])) or vector(0)) > bool 0) * 26, ((sum(increase(grafana_plugin_request_total{status=\"error\"}[5m])) or vector(0)) > bool 0) * 26, ((max(histogram_quantile(0.95, sum by (le) (rate(grafana_http_request_duration_seconds_bucket{handler=\"/api/ds/query\"}[5m])))) or vector(0)) > bool 2) * 10, vector(0)))",
+          "expr": "max(max(((max(up{job=\"machine\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"machine\"}) or vector(0)) > bool 1) * 10, ((max(scrape_duration_seconds{job=\"machine\"}) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"apps\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"apps\"}) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"apps\"}) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"claude-limits-reads\"}) or vector(0)) == bool 0) * 39, ((max(claude_limits_last_read_outcome{outcome!~\"ok|no_login|http_401|http_429|http_5..\"}) or vector(0)) > bool 0) * 35, ((max(claude_limits_last_read_outcome{outcome=\"no_login\"}) or vector(0)) > bool 0) * 34, ((max(claude_limits_last_read_outcome{outcome=\"http_401\"}) or vector(0)) > bool 0) * 33, ((max(time() - claude_limits_last_success_timestamp_seconds) * max(claude_limits_last_read_outcome{outcome=\"ok\"}) or vector(0)) > bool 900) * 36, ((max(claude_limits_last_read_outcome{outcome=~\"http_5..\"}) or vector(0)) > bool 0) * 26, ((max(claude_limits_last_read_outcome{outcome=\"http_429\"}) or vector(0)) > bool 0) * 22, ((max(claude_limits_last_read_duration_seconds) or vector(0)) > bool 5) * 10, vector(0)), max(((max(up{job=\"victoria-metrics\"}) or vector(0)) == bool 0) * 39, ((max(vm_storage_is_read_only) or vector(0)) > bool 0) * 37, ((sum(increase(vm_log_messages_total{level=~\"error|fatal|panic\"}[5m])) or vector(0)) > bool 0) * 26, ((min(vm_free_disk_space_bytes / vm_total_disk_space_bytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(vm_concurrent_select_limit_timeout_total[5m])) or vector(0)) > bool 0) * 22, ((sum(increase(vm_concurrent_insert_limit_timeout_total[5m])) or vector(0)) > bool 0) * 22, ((sum(increase(vm_slow_queries_total[5m])) or vector(0)) > bool 0) * 10, ((max(rate(process_cpu_seconds_total{job=\"victoria-metrics\"}[5m]) / vm_available_cpu_cores) or vector(0)) > bool 0.8) * 10, vector(0)), max(((max(up{job=\"otelcol\"}) or vector(0)) == bool 0) * 39, ((sum(increase(otelcol_exporter_send_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_exporter_enqueue_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_receiver_refused_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_receiver_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((max(otelcol_exporter_queue_size / otelcol_exporter_queue_capacity) or vector(0)) > bool 0.05) * 23, ((max(histogram_quantile(0.95, sum by (le) (rate(rpc_server_call_duration_bucket{job=\"otelcol\"}[5m])))) or vector(0)) > bool 0.5) * 10, ((max(min_over_time(otelcol_exporter_in_flight_requests[1m])) or vector(0)) > bool 0) * 10, vector(0)), max(((max(up{job=\"clickhouse\"}) or vector(0)) == bool 0) * 39, ((sum(increase(ClickHouseProfileEvents_RejectedInserts[5m])) or vector(0)) > bool 0) * 37, ((sum(increase(ClickHouseProfileEvents_FailedQuery[5m])) or vector(0)) > bool 0) * 26, ((max(ClickHouseAsyncMetrics_MaxPartCountForPartition) or vector(0)) > bool 300) * 25, ((min(ClickHouseAsyncMetrics_FilesystemMainPathAvailableBytes / ClickHouseAsyncMetrics_FilesystemMainPathTotalBytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(ClickHouseProfileEvents_DelayedInserts[5m])) or vector(0)) > bool 0) * 22, ((max(sum(rate(ClickHouseProfileEvents_InsertQueryTimeMicroseconds[5m])) / sum(rate(ClickHouseProfileEvents_InsertQuery[5m])) / 1e6) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"grafana\"}) or vector(0)) == bool 0) * 39, ((sum(increase(grafana_http_request_duration_seconds_count{status_code=~\"5..\"}[5m])) or vector(0)) > bool 0) * 26, ((sum(increase(grafana_plugin_request_total{status=\"error\"}[5m])) or vector(0)) > bool 0) * 26, ((max(histogram_quantile(0.95, sum by (le) (rate(grafana_http_request_duration_seconds_bucket{handler=\"/api/ds/query\"}[5m])))) or vector(0)) > bool 2) * 10, vector(0)))",
           "legendFormat": "Verdict"
         }
       ],
@@ -135,8 +135,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(((max(up{job=\"mactop\"}) or vector(0)) == bool 0) * 39, ((max(changes(mactop_cpu_usage_percent[2m])) or vector(1)) == bool 0) * 36, ((max(scrape_duration_seconds{job=\"mactop\"}) or vector(0)) > bool 1) * 10, vector(0))",
-          "legendFormat": "mactop"
+          "expr": "max(((max(up{job=\"machine\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"machine\"}) or vector(0)) > bool 1) * 10, ((max(scrape_duration_seconds{job=\"machine\"}) or vector(0)) > bool 1) * 10, vector(0))",
+          "legendFormat": "machine"
         },
         {
           "refId": "B",
@@ -144,8 +144,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(((max(up{job=\"sysmon-procs\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"apps\"}) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"sysmon-procs\"}) or vector(0)) > bool 1) * 10, vector(0))",
-          "legendFormat": "sysmon-procs"
+          "expr": "max(((max(up{job=\"apps\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"apps\"}) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"apps\"}) or vector(0)) > bool 1) * 10, vector(0))",
+          "legendFormat": "apps"
         },
         {
           "refId": "C",
@@ -154,7 +154,7 @@
             "uid": "victoriametrics"
           },
           "expr": "max(((max(up{job=\"claude-limits-reads\"}) or vector(0)) == bool 0) * 39, ((max(claude_limits_last_read_outcome{outcome!~\"ok|no_login|http_401|http_429|http_5..\"}) or vector(0)) > bool 0) * 35, ((max(claude_limits_last_read_outcome{outcome=\"no_login\"}) or vector(0)) > bool 0) * 34, ((max(claude_limits_last_read_outcome{outcome=\"http_401\"}) or vector(0)) > bool 0) * 33, ((max(time() - claude_limits_last_success_timestamp_seconds) * max(claude_limits_last_read_outcome{outcome=\"ok\"}) or vector(0)) > bool 900) * 36, ((max(claude_limits_last_read_outcome{outcome=~\"http_5..\"}) or vector(0)) > bool 0) * 26, ((max(claude_limits_last_read_outcome{outcome=\"http_429\"}) or vector(0)) > bool 0) * 22, ((max(claude_limits_last_read_duration_seconds) or vector(0)) > bool 5) * 10, vector(0))",
-          "legendFormat": "claude-limits"
+          "legendFormat": "plan limits"
         },
         {
           "refId": "D",
@@ -329,8 +329,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(((max(up{job=\"mactop\"}) or vector(0)) == bool 0) * 39, ((max(changes(mactop_cpu_usage_percent[2m])) or vector(1)) == bool 0) * 36, ((max(scrape_duration_seconds{job=\"mactop\"}) or vector(0)) > bool 1) * 10, vector(0))",
-          "legendFormat": "mactop status",
+          "expr": "max(((max(up{job=\"machine\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"machine\"}) or vector(0)) > bool 1) * 10, ((max(scrape_duration_seconds{job=\"machine\"}) or vector(0)) > bool 1) * 10, vector(0))",
+          "legendFormat": "machine status",
           "instant": true,
           "range": false
         },
@@ -340,8 +340,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(((max(up{job=\"sysmon-procs\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"apps\"}) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"sysmon-procs\"}) or vector(0)) > bool 1) * 10, vector(0))",
-          "legendFormat": "sysmon-procs status",
+          "expr": "max(((max(up{job=\"apps\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"apps\"}) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"apps\"}) or vector(0)) > bool 1) * 10, vector(0))",
+          "legendFormat": "apps status",
           "instant": true,
           "range": false
         },
@@ -352,7 +352,7 @@
             "uid": "victoriametrics"
           },
           "expr": "max(((max(up{job=\"claude-limits-reads\"}) or vector(0)) == bool 0) * 39, ((max(claude_limits_last_read_outcome{outcome!~\"ok|no_login|http_401|http_429|http_5..\"}) or vector(0)) > bool 0) * 35, ((max(claude_limits_last_read_outcome{outcome=\"no_login\"}) or vector(0)) > bool 0) * 34, ((max(claude_limits_last_read_outcome{outcome=\"http_401\"}) or vector(0)) > bool 0) * 33, ((max(time() - claude_limits_last_success_timestamp_seconds) * max(claude_limits_last_read_outcome{outcome=\"ok\"}) or vector(0)) > bool 900) * 36, ((max(claude_limits_last_read_outcome{outcome=~\"http_5..\"}) or vector(0)) > bool 0) * 26, ((max(claude_limits_last_read_outcome{outcome=\"http_429\"}) or vector(0)) > bool 0) * 22, ((max(claude_limits_last_read_duration_seconds) or vector(0)) > bool 5) * 10, vector(0))",
-          "legendFormat": "claude-limits status",
+          "legendFormat": "plan limits status",
           "instant": true,
           "range": false
         },
@@ -439,8 +439,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(scrape_duration_seconds{job=\"mactop\"})",
-          "legendFormat": "mactop scrape",
+          "expr": "max(sysmon_sample_duration_seconds{collector=\"machine\"})",
+          "legendFormat": "machine sample",
           "instant": true,
           "range": false
         },
@@ -450,8 +450,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(scrape_samples_post_metric_relabeling{job=\"mactop\"})",
-          "legendFormat": "mactop series",
+          "expr": "max(scrape_samples_post_metric_relabeling{job=\"machine\"})",
+          "legendFormat": "machine series",
           "instant": true,
           "range": false
         },
@@ -462,7 +462,7 @@
             "uid": "victoriametrics"
           },
           "expr": "max(sysmon_sample_duration_seconds{collector=\"apps\"})",
-          "legendFormat": "procs sample",
+          "legendFormat": "apps sample",
           "instant": true,
           "range": false
         },
@@ -472,8 +472,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(scrape_samples_post_metric_relabeling{job=\"sysmon-procs\"})",
-          "legendFormat": "procs series",
+          "expr": "max(scrape_samples_post_metric_relabeling{job=\"apps\"})",
+          "legendFormat": "apps series",
           "instant": true,
           "range": false
         },
@@ -615,8 +615,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "sum_over_time(scrape_samples_post_metric_relabeling{job=\"mactop\"}[5m]) / 300",
-          "legendFormat": "mactop flow",
+          "expr": "sum_over_time(scrape_samples_post_metric_relabeling{job=\"machine\"}[5m]) / 300",
+          "legendFormat": "machine flow",
           "instant": true,
           "range": false
         },
@@ -626,8 +626,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "sum_over_time(scrape_samples_post_metric_relabeling{job=\"sysmon-procs\"}[5m]) / 300",
-          "legendFormat": "procs flow",
+          "expr": "sum_over_time(scrape_samples_post_metric_relabeling{job=\"apps\"}[5m]) / 300",
+          "legendFormat": "apps flow",
           "instant": true,
           "range": false
         },
@@ -877,7 +877,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "mactop scrape"
+              "options": "machine sample"
             },
             "properties": [
               {
@@ -903,7 +903,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "mactop series"
+              "options": "machine series"
             },
             "properties": [
               {
@@ -929,7 +929,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "procs sample"
+              "options": "apps sample"
             },
             "properties": [
               {
@@ -955,7 +955,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "procs series"
+              "options": "apps series"
             },
             "properties": [
               {
@@ -1313,7 +1313,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "mactop flow"
+              "options": "machine flow"
             },
             "properties": [
               {
@@ -1339,7 +1339,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "procs flow"
+              "options": "apps flow"
             },
             "properties": [
               {
@@ -1664,11 +1664,11 @@
                     "x": -1.0,
                     "y": -0.0
                   },
-                  "targetName": "mactop",
+                  "targetName": "machine",
                   "path": "straight",
                   "color": {
                     "fixed": "#8E8E8E",
-                    "field": "mactop status"
+                    "field": "machine status"
                   },
                   "size": {
                     "fixed": 2,
@@ -1689,11 +1689,11 @@
                     "x": -1.0,
                     "y": -0.0
                   },
-                  "targetName": "sysmon-procs",
+                  "targetName": "apps",
                   "path": "straight",
                   "color": {
                     "fixed": "#8E8E8E",
-                    "field": "sysmon-procs status"
+                    "field": "apps status"
                   },
                   "size": {
                     "fixed": 2,
@@ -1853,11 +1853,11 @@
                     "x": -1.0,
                     "y": -0.0
                   },
-                  "targetName": "claude-limits",
+                  "targetName": "plan limits",
                   "path": "straight",
                   "color": {
                     "fixed": "#8E8E8E",
-                    "field": "claude-limits status"
+                    "field": "plan limits status"
                   },
                   "size": {
                     "fixed": 2,
@@ -2142,7 +2142,7 @@
             },
             {
               "type": "rectangle",
-              "name": "mactop",
+              "name": "machine",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2167,7 +2167,7 @@
               "border": {
                 "color": {
                   "fixed": "#7FC4B8",
-                  "field": "mactop status"
+                  "field": "machine status"
                 },
                 "width": 3,
                 "radius": 6
@@ -2186,7 +2186,7 @@
                   "path": "straight",
                   "color": {
                     "fixed": "#8E8E8E",
-                    "field": "mactop status"
+                    "field": "machine status"
                   },
                   "size": {
                     "fixed": 2,
@@ -2206,7 +2206,7 @@
               "config": {
                 "text": {
                   "mode": "fixed",
-                  "fixed": "mactop"
+                  "fixed": "machine"
                 },
                 "color": {
                   "fixed": "text"
@@ -2232,7 +2232,7 @@
               "config": {
                 "text": {
                   "mode": "fixed",
-                  "fixed": "whole machine :2112"
+                  "fixed": "whole machine"
                 },
                 "color": {
                   "fixed": "#8E8E8E"
@@ -2258,12 +2258,12 @@
               "config": {
                 "text": {
                   "mode": "field",
-                  "field": "mactop status",
+                  "field": "machine status",
                   "fixed": ""
                 },
                 "color": {
                   "fixed": "text",
-                  "field": "mactop status"
+                  "field": "machine status"
                 },
                 "size": 13,
                 "align": "left",
@@ -2286,7 +2286,7 @@
               "config": {
                 "text": {
                   "mode": "fixed",
-                  "fixed": "scrape"
+                  "fixed": "sample"
                 },
                 "color": {
                   "fixed": "#8E8E8E"
@@ -2312,7 +2312,7 @@
               "config": {
                 "text": {
                   "mode": "field",
-                  "field": "mactop scrape",
+                  "field": "machine sample",
                   "fixed": ""
                 },
                 "color": {
@@ -2365,7 +2365,7 @@
               "config": {
                 "text": {
                   "mode": "field",
-                  "field": "mactop series",
+                  "field": "machine series",
                   "fixed": ""
                 },
                 "color": {
@@ -2388,7 +2388,7 @@
             },
             {
               "type": "rectangle",
-              "name": "sysmon-procs",
+              "name": "apps",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2413,7 +2413,7 @@
               "border": {
                 "color": {
                   "fixed": "#7FC4B8",
-                  "field": "sysmon-procs status"
+                  "field": "apps status"
                 },
                 "width": 3,
                 "radius": 6
@@ -2432,7 +2432,7 @@
                   "path": "straight",
                   "color": {
                     "fixed": "#8E8E8E",
-                    "field": "sysmon-procs status"
+                    "field": "apps status"
                   },
                   "size": {
                     "fixed": 2,
@@ -2452,7 +2452,7 @@
               "config": {
                 "text": {
                   "mode": "fixed",
-                  "fixed": "sysmon-procs"
+                  "fixed": "apps"
                 },
                 "color": {
                   "fixed": "text"
@@ -2478,7 +2478,7 @@
               "config": {
                 "text": {
                   "mode": "fixed",
-                  "fixed": "each app :2113"
+                  "fixed": "each app"
                 },
                 "color": {
                   "fixed": "#8E8E8E"
@@ -2504,12 +2504,12 @@
               "config": {
                 "text": {
                   "mode": "field",
-                  "field": "sysmon-procs status",
+                  "field": "apps status",
                   "fixed": ""
                 },
                 "color": {
                   "fixed": "text",
-                  "field": "sysmon-procs status"
+                  "field": "apps status"
                 },
                 "size": 13,
                 "align": "left",
@@ -2558,7 +2558,7 @@
               "config": {
                 "text": {
                   "mode": "field",
-                  "field": "procs sample",
+                  "field": "apps sample",
                   "fixed": ""
                 },
                 "color": {
@@ -2611,7 +2611,7 @@
               "config": {
                 "text": {
                   "mode": "field",
-                  "field": "procs series",
+                  "field": "apps series",
                   "fixed": ""
                 },
                 "color": {
@@ -2634,7 +2634,7 @@
             },
             {
               "type": "rectangle",
-              "name": "claude-limits",
+              "name": "plan limits",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2659,7 +2659,7 @@
               "border": {
                 "color": {
                   "fixed": "#7FC4B8",
-                  "field": "claude-limits status"
+                  "field": "plan limits status"
                 },
                 "width": 3,
                 "radius": 6
@@ -2678,7 +2678,7 @@
                   "path": "straight",
                   "color": {
                     "fixed": "#8E8E8E",
-                    "field": "claude-limits status"
+                    "field": "plan limits status"
                   },
                   "size": {
                     "fixed": 2,
@@ -2698,7 +2698,7 @@
               "config": {
                 "text": {
                   "mode": "fixed",
-                  "fixed": "claude-limits"
+                  "fixed": "plan limits"
                 },
                 "color": {
                   "fixed": "text"
@@ -2724,7 +2724,7 @@
               "config": {
                 "text": {
                   "mode": "fixed",
-                  "fixed": "plan limits :2113"
+                  "fixed": "Claude plan"
                 },
                 "color": {
                   "fixed": "#8E8E8E"
@@ -2750,12 +2750,12 @@
               "config": {
                 "text": {
                   "mode": "field",
-                  "field": "claude-limits status",
+                  "field": "plan limits status",
                   "fixed": ""
                 },
                 "color": {
                   "fixed": "text",
-                  "field": "claude-limits status"
+                  "field": "plan limits status"
                 },
                 "size": 13,
                 "align": "left",
@@ -2879,6 +2879,32 @@
               }
             },
             {
+              "type": "text",
+              "name": "text 44",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "collectors of sysmon-procs :2113"
+                },
+                "color": {
+                  "fixed": "#8E8E8E"
+                },
+                "size": 10,
+                "align": "left",
+                "valign": "middle"
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 20,
+                "top": 66.5,
+                "right": 60,
+                "bottom": 30.3
+              }
+            },
+            {
               "type": "rectangle",
               "name": "VictoriaMetrics",
               "config": {
@@ -2940,7 +2966,7 @@
             },
             {
               "type": "text",
-              "name": "text 45",
+              "name": "text 46",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2966,7 +2992,7 @@
             },
             {
               "type": "text",
-              "name": "text 46",
+              "name": "text 47",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2992,7 +3018,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 47",
+              "name": "metric-value 48",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3020,7 +3046,7 @@
             },
             {
               "type": "text",
-              "name": "text 48",
+              "name": "text 49",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3046,7 +3072,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 49",
+              "name": "metric-value 50",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3073,7 +3099,7 @@
             },
             {
               "type": "text",
-              "name": "text 50",
+              "name": "text 51",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3099,7 +3125,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 51",
+              "name": "metric-value 52",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3126,7 +3152,7 @@
             },
             {
               "type": "text",
-              "name": "text 52",
+              "name": "text 53",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3152,7 +3178,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 53",
+              "name": "metric-value 54",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3179,7 +3205,7 @@
             },
             {
               "type": "text",
-              "name": "text 54",
+              "name": "text 55",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3205,7 +3231,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 55",
+              "name": "metric-value 56",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3232,7 +3258,7 @@
             },
             {
               "type": "text",
-              "name": "text 56",
+              "name": "text 57",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3318,7 +3344,7 @@
             },
             {
               "type": "text",
-              "name": "text 58",
+              "name": "text 59",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3344,7 +3370,7 @@
             },
             {
               "type": "text",
-              "name": "text 59",
+              "name": "text 60",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3370,7 +3396,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 60",
+              "name": "metric-value 61",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3398,7 +3424,7 @@
             },
             {
               "type": "text",
-              "name": "text 61",
+              "name": "text 62",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3424,7 +3450,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 62",
+              "name": "metric-value 63",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3451,7 +3477,7 @@
             },
             {
               "type": "text",
-              "name": "text 63",
+              "name": "text 64",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3477,7 +3503,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 64",
+              "name": "metric-value 65",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3564,7 +3590,7 @@
             },
             {
               "type": "text",
-              "name": "text 66",
+              "name": "text 67",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3590,7 +3616,7 @@
             },
             {
               "type": "text",
-              "name": "text 67",
+              "name": "text 68",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3616,7 +3642,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 68",
+              "name": "metric-value 69",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3644,7 +3670,7 @@
             },
             {
               "type": "text",
-              "name": "text 69",
+              "name": "text 70",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3670,7 +3696,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 70",
+              "name": "metric-value 71",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3697,7 +3723,7 @@
             },
             {
               "type": "text",
-              "name": "text 71",
+              "name": "text 72",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3723,7 +3749,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 72",
+              "name": "metric-value 73",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3784,7 +3810,7 @@
             },
             {
               "type": "text",
-              "name": "text 74",
+              "name": "text 75",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3810,7 +3836,7 @@
             },
             {
               "type": "text",
-              "name": "text 75",
+              "name": "text 76",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3836,7 +3862,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 76",
+              "name": "metric-value 77",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3864,7 +3890,7 @@
             },
             {
               "type": "text",
-              "name": "text 77",
+              "name": "text 78",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3890,7 +3916,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 78",
+              "name": "metric-value 79",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3917,7 +3943,7 @@
             },
             {
               "type": "text",
-              "name": "text 79",
+              "name": "text 80",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3943,7 +3969,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 80",
+              "name": "metric-value 81",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3970,7 +3996,7 @@
             },
             {
               "type": "text",
-              "name": "text 81",
+              "name": "text 82",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3996,7 +4022,7 @@
             },
             {
               "type": "text",
-              "name": "text 82",
+              "name": "text 83",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -4022,11 +4048,11 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 83",
+              "name": "metric-value 84",
               "config": {
                 "text": {
                   "mode": "field",
-                  "field": "mactop flow",
+                  "field": "machine flow",
                   "fixed": ""
                 },
                 "color": {
@@ -4049,11 +4075,11 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 84",
+              "name": "metric-value 85",
               "config": {
                 "text": {
                   "mode": "field",
-                  "field": "procs flow",
+                  "field": "apps flow",
                   "fixed": ""
                 },
                 "color": {
@@ -4076,7 +4102,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 85",
+              "name": "metric-value 86",
               "config": {
                 "text": {
                   "mode": "field",
@@ -4103,7 +4129,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 86",
+              "name": "metric-value 87",
               "config": {
                 "text": {
                   "mode": "field",
@@ -4130,7 +4156,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 87",
+              "name": "metric-value 88",
               "config": {
                 "text": {
                   "mode": "field",
@@ -4157,7 +4183,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 88",
+              "name": "metric-value 89",
               "config": {
                 "text": {
                   "mode": "field",
@@ -4184,7 +4210,7 @@
             },
             {
               "type": "metric-value",
-              "name": "metric-value 89",
+              "name": "metric-value 90",
               "config": {
                 "text": {
                   "mode": "field",
@@ -4255,8 +4281,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(((max(up{job=\"mactop\"}) or vector(0)) == bool 0) * 39, ((max(changes(mactop_cpu_usage_percent[2m])) or vector(1)) == bool 0) * 36, ((max(scrape_duration_seconds{job=\"mactop\"}) or vector(0)) > bool 1) * 10, vector(0))",
-          "legendFormat": "mactop"
+          "expr": "max(((max(up{job=\"machine\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"machine\"}) or vector(0)) > bool 1) * 10, ((max(scrape_duration_seconds{job=\"machine\"}) or vector(0)) > bool 1) * 10, vector(0))",
+          "legendFormat": "machine"
         },
         {
           "refId": "B",
@@ -4264,8 +4290,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(((max(up{job=\"sysmon-procs\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"apps\"}) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"sysmon-procs\"}) or vector(0)) > bool 1) * 10, vector(0))",
-          "legendFormat": "sysmon-procs"
+          "expr": "max(((max(up{job=\"apps\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"apps\"}) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"apps\"}) or vector(0)) > bool 1) * 10, vector(0))",
+          "legendFormat": "apps"
         },
         {
           "refId": "C",
@@ -4274,7 +4300,7 @@
             "uid": "victoriametrics"
           },
           "expr": "max(((max(up{job=\"claude-limits-reads\"}) or vector(0)) == bool 0) * 39, ((max(claude_limits_last_read_outcome{outcome!~\"ok|no_login|http_401|http_429|http_5..\"}) or vector(0)) > bool 0) * 35, ((max(claude_limits_last_read_outcome{outcome=\"no_login\"}) or vector(0)) > bool 0) * 34, ((max(claude_limits_last_read_outcome{outcome=\"http_401\"}) or vector(0)) > bool 0) * 33, ((max(time() - claude_limits_last_success_timestamp_seconds) * max(claude_limits_last_read_outcome{outcome=\"ok\"}) or vector(0)) > bool 900) * 36, ((max(claude_limits_last_read_outcome{outcome=~\"http_5..\"}) or vector(0)) > bool 0) * 26, ((max(claude_limits_last_read_outcome{outcome=\"http_429\"}) or vector(0)) > bool 0) * 22, ((max(claude_limits_last_read_duration_seconds) or vector(0)) > bool 5) * 10, vector(0))",
-          "legendFormat": "claude-limits"
+          "legendFormat": "plan limits"
         },
         {
           "refId": "D",
@@ -4438,7 +4464,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Start with `bin/sysmon status`, then the component's log in `logs/`.\n\n| Status | Means | Do |\n|---|---|---|\n| Down | VictoriaMetrics cannot scrape it: it stopped, or sysmon-procs failed its last sample. | Restart its group: `bin/sysmon metrics stop`, then `bin/sysmon metrics`. For the Collector or ClickHouse, the same with `telemetry`. |\n| Login expired | The usage API refused the Keychain login. | Open Claude Code, which renews it. |\n| No login | The Keychain holds no Claude.ai login. | Sign in to Claude Code. |\n| Read failed | claude-limits could not reach or understand the usage API. | Read `logs/claude-limits.log`. |\n| Stalled | mactop's readings stopped changing, or claude-limits has not read for 15 minutes. | Restart the metrics group. |\n| Rejecting inserts | A store refuses new data: VictoriaMetrics went read-only, or ClickHouse rejected an insert. | Free disk space, then read the store's log. |\n| Dropping events | The Collector refused or lost Claude Code events. | Check ClickHouse, then `logs/otelcol.log`. |\n| Throttled | The usage API answered 429, VictoriaMetrics refused work that waited too long for a slot, or ClickHouse delayed an insert. | Wait. claude-limits reads again in 5 minutes. |\n| Backlog | Events wait in the Collector's queue for ClickHouse. | Check ClickHouse. |\n| Low disk | Under 5% of the disk is free. | Free disk space before the store stops writing. |\n| Too many parts | A ClickHouse partition holds over 300 parts. It slows inserts at 1000. | Check the merges below. |\n| Errors | Requests failed in the last 5 minutes, or the usage API answered 5xx. | Read the component's log. |\n| Slow | Work takes longer than usual. | Watch the latency charts below. |\n"
+        "content": "Start with `bin/sysmon status`, then the component's log in `logs/`.\n\n| Status | Means | Do |\n|---|---|---|\n| Down | VictoriaMetrics cannot scrape it: it stopped, or a collector of sysmon-procs failed its last sample. | Restart its group: `bin/sysmon metrics stop`, then `bin/sysmon metrics`. For the Collector or ClickHouse, the same with `telemetry`. |\n| Login expired | The usage API refused the Keychain login. | Open Claude Code, which renews it. |\n| No login | The Keychain holds no Claude.ai login. | Sign in to Claude Code. |\n| Read failed | The plan limits collector could not reach or understand the usage API. | Read `logs/sysmon-procs.log`. |\n| Stalled | The plan limits collector has not read for 15 minutes. | Restart the metrics group. |\n| Rejecting inserts | A store refuses new data: VictoriaMetrics went read-only, or ClickHouse rejected an insert. | Free disk space, then read the store's log. |\n| Dropping events | The Collector refused or lost Claude Code events. | Check ClickHouse, then `logs/otelcol.log`. |\n| Throttled | The usage API answered 429, VictoriaMetrics refused work that waited too long for a slot, or ClickHouse delayed an insert. | Wait. The plan limits collector reads again in 5 minutes. |\n| Backlog | Events wait in the Collector's queue for ClickHouse. | Check ClickHouse. |\n| Low disk | Under 5% of the disk is free. | Free disk space before the store stops writing. |\n| Too many parts | A ClickHouse partition holds over 300 parts. It slows inserts at 1000. | Check the merges below. |\n| Errors | Requests failed in the last 5 minutes, or the usage API answered 5xx. | Read the component's log. |\n| Slow | Work takes longer than usual. | Watch the latency charts below. |\n"
       }
     },
     {
@@ -4520,7 +4546,7 @@
           "mode": "single"
         }
       },
-      "description": "Red is a scrape that failed. claude-limits answers 503 while its last read failed, so it goes red with a throttled or expired read. claude-limits-reads always answers while the service runs."
+      "description": "Red is a scrape that failed. Each collector answers 503 while its last sample failed, so claude-limits goes red with a throttled or expired read. claude-limits-reads always answers while sysmon-procs runs."
     },
     {
       "id": 8,
@@ -4636,7 +4662,7 @@
           "sort": "desc"
         }
       },
-      "description": "Series each target exposes, after the keep lists for ClickHouse and Grafana. sysmon-procs grows with the number of apps running."
+      "description": "Series each target exposes, after the keep lists for ClickHouse and Grafana. apps grows with the number of apps running."
     },
     {
       "id": 10,
@@ -4793,7 +4819,7 @@
     {
       "id": 12,
       "type": "row",
-      "title": "mactop, sysmon-procs and claude-limits",
+      "title": "The collectors of sysmon-procs",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -4806,7 +4832,7 @@
     {
       "id": 13,
       "type": "timeseries",
-      "title": "sysmon-procs sample time",
+      "title": "Apps sample time",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -5007,12 +5033,12 @@
           "sort": "desc"
         }
       },
-      "description": "What sysmon-procs sees. Its series and sample time grow with these."
+      "description": "What the apps collector sees. Its series and sample time grow with these."
     },
     {
       "id": 15,
       "type": "timeseries",
-      "title": "mactop readings per minute",
+      "title": "Machine sample time",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -5030,8 +5056,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "changes(mactop_cpu_usage_percent[1m])",
-          "legendFormat": "Readings"
+          "expr": "max(sysmon_sample_duration_seconds{collector=\"machine\"})",
+          "legendFormat": "Sample"
         }
       ],
       "fieldConfig": {
@@ -5047,13 +5073,13 @@
             "lineInterpolation": "smooth"
           },
           "min": 0,
-          "unit": "none"
+          "unit": "s"
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "Readings"
+              "options": "Sample"
             },
             "properties": [
               {
@@ -5079,12 +5105,12 @@
           "sort": "desc"
         }
       },
-      "description": "How often mactop's CPU reading changed. It drops to zero when mactop stops reading the machine while still answering scrapes, which is what Stalled means."
+      "description": "How long reading the whole machine took, most of it the SMC's temperature sensors."
     },
     {
       "id": 16,
       "type": "timeseries",
-      "title": "claude-limits reads by outcome",
+      "title": "Plan limits reads by outcome",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -8322,7 +8348,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "sum by (app) (label_replace(rate(sysmon_process_cpu_seconds_total{app=~\"mactop|sysmon-procs|claude-limits|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*\"}[$__rate_interval]), \"app\", \"grafana\", \"app\", \"gpx_.*\")) * 100",
+          "expr": "sum by (app) (label_replace(rate(sysmon_process_cpu_seconds_total{app=~\"sysmon-procs|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*\"}[$__rate_interval]), \"app\", \"grafana\", \"app\", \"gpx_.*\")) * 100",
           "legendFormat": "{{app}}"
         }
       ],
@@ -8348,21 +8374,6 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "mactop"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "blue"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
               "options": "sysmon-procs"
             },
             "properties": [
@@ -8370,22 +8381,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "light-blue"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "claude-limits"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "yellow"
+                  "fixedColor": "blue"
                 }
               }
             ]
@@ -8487,7 +8483,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "sum by (app) (label_replace(sysmon_process_resident_bytes{app=~\"mactop|sysmon-procs|claude-limits|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*\"}, \"app\", \"grafana\", \"app\", \"gpx_.*\"))",
+          "expr": "sum by (app) (label_replace(sysmon_process_resident_bytes{app=~\"sysmon-procs|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*\"}, \"app\", \"grafana\", \"app\", \"gpx_.*\"))",
           "legendFormat": "{{app}}"
         }
       ],
@@ -8513,21 +8509,6 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "mactop"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "blue"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
               "options": "sysmon-procs"
             },
             "properties": [
@@ -8535,22 +8516,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "light-blue"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "claude-limits"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "yellow"
+                  "fixedColor": "blue"
                 }
               }
             ]
@@ -8652,7 +8618,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "sum by (app) (label_replace(rate(sysmon_process_energy_joules_total{app=~\"mactop|sysmon-procs|claude-limits|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*\"}[$__rate_interval]), \"app\", \"grafana\", \"app\", \"gpx_.*\"))",
+          "expr": "sum by (app) (label_replace(rate(sysmon_process_energy_joules_total{app=~\"sysmon-procs|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*\"}[$__rate_interval]), \"app\", \"grafana\", \"app\", \"gpx_.*\"))",
           "legendFormat": "{{app}}"
         }
       ],
@@ -8678,21 +8644,6 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "mactop"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "blue"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
               "options": "sysmon-procs"
             },
             "properties": [
@@ -8700,22 +8651,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "light-blue"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "claude-limits"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "yellow"
+                  "fixedColor": "blue"
                 }
               }
             ]

@@ -1,14 +1,13 @@
 # sysmon
 
-A local monitor for this Mac. [mactop](https://github.com/metaspartan/mactop) samples CPU,
-GPU, power, temperatures, memory, network, disk and battery, and exposes them as Prometheus
-metrics. `sysmon-procs`, a collector in `procs/`, measures the same resources for each
-app, reads the whole machine again with collectors of its own, and reads how much of each
-usage limit of the Claude plan is used. Single-node
-[VictoriaMetrics](https://victoriametrics.com) scrapes and stores both, and Grafana charts
+A local monitor for this Mac. `sysmon-procs`, in `procs/`, samples the whole machine's CPU,
+GPU, power, temperatures, fans, memory, swap, network, disk and battery, measures the same
+resources for each app, and reads how much of each usage limit of the Claude plan is used.
+It exposes them as Prometheus metrics. Single-node
+[VictoriaMetrics](https://victoriametrics.com) scrapes and stores them, and Grafana charts
 them.
 
-Nix provides all three programs, pinned by `flake.lock`. None is installed system-wide, and
+Nix provides both programs, pinned by `flake.lock`. None is installed system-wide, and
 they run only between `bin/sysmon metrics start` and `bin/sysmon metrics stop`. The flake
 builds for Apple silicon Macs only, and `bin/sysmon` needs Nix with flakes enabled.
 
@@ -65,9 +64,6 @@ flowchart LR
   OTLP events`")
 
   subgraph metrics["bin/sysmon metrics · runs until stopped"]
-    mactop("`**mactop**
-    whole machine
-    :2112`")
     procs("`**sysmon-procs**
     each app, the machine
     and plan limits
@@ -91,9 +87,9 @@ flowchart LR
   bin/sysmon grafana
   until logout`")
 
-  mac -.-> mactop & procs
+  mac -.-> procs
   anthropic -.-> procs
-  mactop & procs -.-> vm
+  procs -.-> vm
   claude --> otelcol
   otelcol --> ch
   vm & ch -.-> grafana
@@ -103,7 +99,7 @@ flowchart LR
   classDef telem fill:#EDE7F8,stroke:#A990DC,color:#1A1C1E
   classDef view fill:#E6F1FB,stroke:#8AB4E0,color:#1A1C1E
   class mac,anthropic,claude source
-  class mactop,procs,vm metric
+  class procs,vm metric
   class otelcol,ch telem
   class grafana view
   linkStyle default stroke-width:1.5px
@@ -114,9 +110,9 @@ flowchart LR
 `bin/sysmon` starts, stops and reports on every service, and run alone it prints its
 commands. It is not on PATH, and its help and messages call it `sysmon`.
 
-    bin/sysmon metrics start   # starts mactop and sysmon-procs, waits for their first
-                               # samples, then starts VictoriaMetrics
-    bin/sysmon metrics stop    # stops all four and removes their PID files
+    bin/sysmon metrics start   # starts sysmon-procs, waits for its first samples, then
+                               # starts VictoriaMetrics
+    bin/sysmon metrics stop    # stops both and removes their PID files
     bin/sysmon status          # running or not, PIDs, CPU% and RSS of every service, the
                                # health of each scrape target, and the size of the metrics
                                # and telemetry data
@@ -135,7 +131,7 @@ http://127.0.0.1:8428/vmui.
 
 The top of the dashboard is the whole machine. Below it, Top apps now ranks apps by CPU,
 memory, network, disk, GPU and energy over the last minute, Apps over time stacks the eight
-biggest apps of each against mactop's whole-machine line, and Inside $app splits the app
+biggest apps of each against the whole-machine line, and Inside $app splits the app
 picked at the top into its processes. Its table lists each process with its CPU, resident
 memory, footprint, network, disk, GPU, power, idle wakeups, threads, open files and
 sockets, and the charts below it follow each of those per process over time, with
@@ -158,7 +154,7 @@ Brave Browser. Processes outside any bundle group by executable name. Its limits
   only this user's processes. macOS does not report them for processes of other users
   without root, so a root process such as WindowServer shows only CPU, resident memory
   and GPU.
-- Network counts external interfaces only, as mactop does, so traffic between local
+- Network counts external interfaces only, as the whole-machine line does, so traffic between local
   processes, VictoriaMetrics scraping included, is left out. A process that has held no
   external connection since `bin/sysmon metrics start` has no network reading.
 - Byte rates in the Top apps now and Processes now tables round to whole bytes per
@@ -166,14 +162,12 @@ Brave Browser. Processes outside any bundle group by executable name. Its limits
 - Memory is resident memory, which counts shared pages once for each process that maps
   them, so the apps add up to more than the machine's used memory.
 - The kernel's own CPU time belongs to no app, which is most of the gap between the apps
-  and mactop's whole-machine CPU line.
+  and the whole-machine CPU line.
 
-mactop 2.1.5 reads CPU, DRAM and Neural Engine power and DRAM bandwidth as zero on this
-M5 Pro, so the dashboard charts only whole-machine and GPU power, and leaves out the
-samples where those readings spike and the occasional impossible network sample.
+IOReport reads CPU power as zero on this M5 Pro, so the dashboard charts only
+whole-machine and GPU power.
 
-All three listen on 127.0.0.1 only: mactop on port 2112, sysmon-procs on 2113,
-VictoriaMetrics on 8428.
+Both listen on 127.0.0.1 only: sysmon-procs on port 2113, VictoriaMetrics on 8428.
 
 `sysmon-procs` runs three collectors, each sampling on its own schedule and serving its
 last sample on a path of its own: `apps` at `/metrics/apps`, `machine` at
@@ -184,6 +178,15 @@ failing collector marks only its own target down.
 When a sample of the processes fails, `/metrics/apps` answers 503 until the next one
 succeeds, so VictoriaMetrics marks it down, the charts leave a gap rather than repeat the
 sample before, and `logs/sysmon-procs.log` says why.
+
+The `machine` collector reads CPU time, memory, swap, network and disk from the kernel,
+temperatures, fans and whole-machine power from the SMC, and GPU energy and frequency from
+IOReport, a private macOS framework that can change with any macOS update. Its counters
+run from boot, so the charts take their rate. When a sample fails, it opens the SMC and
+IOReport again on the next one, since those connections can break across sleep. A
+learning test checks that every reading comes back plausible on this Mac:
+
+    cd procs && nix shell nixpkgs#go -c env -u GOROOT go test -count=1 -tags learning -run TestMachineLearning ./machine
 
 `sysmon-procs` keeps counting what an app's processes used after they exit, so the app's
 rates stay right as they come and go. Each process drops off the page an hour after the
@@ -253,7 +256,7 @@ On this Mac chezmoi renders that file from `dot_claude/private_settings.json` in
                                  # starts the collector under launchd
     bin/sysmon telemetry stop    # stops both and removes their launchd agents
 
-Unlike mactop and VictoriaMetrics, the collector and ClickHouse keep running once started:
+Unlike sysmon-procs and VictoriaMetrics, the collector and ClickHouse keep running once started:
 launchd restarts either one when it exits and starts both at login, until
 `bin/sysmon telemetry stop`. Their agents are `sysmon.clickhouse` and `sysmon.otelcol` in
 `~/Library/LaunchAgents`, and they log to `logs/clickhouse.log` and `logs/otelcol.log`. At
@@ -333,8 +336,8 @@ status, the rate along each arrow, and the figures that show whether each part k
 Status over time shows when each status began, and the table under it says what each
 status means and what to do.
 
-A row per part follows: what VictoriaMetrics scrapes, mactop, sysmon-procs and
-its plan limits, VictoriaMetrics, the collector, ClickHouse, Grafana, and what each service
+A row per part follows: what VictoriaMetrics scrapes, the collectors of sysmon-procs,
+VictoriaMetrics, the collector, ClickHouse, Grafana, and what each service
 costs the Mac in CPU, memory and power.
 
 Opening a dashboard makes VictoriaMetrics queue its queries for one of its 4 query slots,
@@ -355,10 +358,10 @@ the JSON, then run it:
 | `data/` | VictoriaMetrics storage |
 | `clickhouse-data/` | ClickHouse storage, holding the Claude telemetry events |
 | `grafana-data/` | Grafana's own database |
-| `logs/` | stderr of mactop, sysmon-procs and VictoriaMetrics, and the output of ClickHouse, the collector and Grafana |
+| `logs/` | stderr of sysmon-procs and VictoriaMetrics, and the output of ClickHouse, the collector and Grafana |
 | `run/` | PID files, and Grafana's launchd agent from `bin/sysmon grafana start` to `bin/sysmon grafana stop` |
 | `secrets/` | The generated passwords of the `otel` and `grafana` ClickHouse users |
-| `result-mactop`, `result-sysmon-procs`, `result-victoriametrics` | Links to the Nix store paths `bin/sysmon metrics` runs |
+| `result-sysmon-procs`, `result-victoriametrics` | Links to the Nix store paths `bin/sysmon metrics` runs |
 | `result-clickhouse`, `result-otelcol-contrib` | Links to the Nix store paths `bin/sysmon telemetry` runs |
 | `result-grafana`, `result-grafana-plugins` | Links to the Grafana build and its ClickHouse plugin, which `bin/sysmon grafana` runs |
 | `procs/` | Source of `sysmon-procs`, with its collectors of each app in `procs/` itself, of the machine in `procs/machine/` and of the Claude plan limits in `procs/claude/` |
@@ -378,10 +381,6 @@ Only you can read `data/`, `clickhouse-data/`, `grafana-data/`, `logs/`, `run/` 
 `secrets/`: the scripts that create them set that mode again on every run, since a macOS
 home folder lets the other accounts in its `staff` group read into it.
 
-mactop comes from nixpkgs with one patch in `flake.nix`. Upstream mactop listens on every
-network interface and has no option to change that, so the patch binds its metrics server
-to 127.0.0.1.
-
 ## Change settings
 
 Retention: edit `RETENTION` at the top of `bin/sysmon` (for example `30d`, `1y`), then
@@ -390,12 +389,11 @@ than the new period.
 
 Scrape interval: edit `scrape_interval` in `scrape.yml`, in whole seconds (for example
 `30s`), then `bin/sysmon metrics stop && bin/sysmon metrics start`. `bin/sysmon metrics`
-sets the sampling interval of mactop and sysmon-procs from the same value, so neither
-samples faster than it is scraped. The `claude` collector ignores it and asks every five
+sets the sampling interval of the `apps` and `machine` collectors from the same value, so
+neither samples faster than it is scraped. The `claude` collector ignores it and asks every five
 minutes, the default of the `-claude-interval` flag, to keep its load on Anthropic's
-endpoint low. mactop
-needs about two intervals to produce its first sample, so a longer interval makes
-`bin/sysmon metrics start` wait longer.
+endpoint low. A longer interval makes `bin/sysmon metrics start` wait longer for the first
+samples.
 
 ## Uninstall
 

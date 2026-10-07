@@ -2,7 +2,7 @@
   "uid": "mac-system",
   "title": "Mac system",
   "tags": [
-    "mactop"
+    "sysmon"
   ],
   "templating": {
     "list": [
@@ -53,7 +53,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_cpu_usage_percent",
+          "expr": "sum(rate(sysmon_cpu_seconds_total{mode!=\"idle\"}[$__rate_interval])) / sum(rate(sysmon_cpu_seconds_total{mode!=\"\"}[$__rate_interval])) * 100",
           "legendFormat": "CPU"
         }
       ],
@@ -104,7 +104,7 @@
         "minVizHeight": 75,
         "sizing": "auto"
       },
-      "description": "Share of all cores busy, averaged over the scrape interval."
+      "description": "Share of all cores busy."
     },
     {
       "id": 2,
@@ -127,7 +127,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_gpu_usage_percent",
+          "expr": "rate(sysmon_gpu_active_seconds_total[$__rate_interval]) * 100",
           "legendFormat": "GPU"
         }
       ],
@@ -178,7 +178,7 @@
         "minVizHeight": 75,
         "sizing": "auto"
       },
-      "description": "GPU active residency."
+      "description": "Share of time the GPU was running."
     },
     {
       "id": 3,
@@ -201,7 +201,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_memory_gb{type=\"used\"} / ignoring(type) mactop_memory_gb{type=\"total\"} * 100",
+          "expr": "sum(sysmon_memory_bytes{kind=~\"app|wired|compressed\"}) / sum(sysmon_memory_total_bytes) * 100",
           "legendFormat": "Memory"
         }
       ],
@@ -275,7 +275,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_fan_rpm{fan_id=\"0\"}",
+          "expr": "sysmon_fan_rpm{fan=\"0\"}",
           "legendFormat": "Fan 0"
         }
       ],
@@ -327,7 +327,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_fan_rpm{fan_id=\"1\"}",
+          "expr": "sysmon_fan_rpm{fan=\"1\"}",
           "legendFormat": "Fan 1"
         }
       ],
@@ -379,7 +379,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "(mactop_power_watts{component=\"total\"} unless on() mactop_power_watts{component=\"system\"} == 0)",
+          "expr": "sysmon_system_power_watts",
           "legendFormat": "Power"
         }
       ],
@@ -431,7 +431,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_soc_temp_celsius",
+          "expr": "avg(sysmon_temperature_celsius{part=\"soc\"})",
           "legendFormat": "SoC temperature"
         }
       ],
@@ -460,7 +460,7 @@
         "justifyMode": "center",
         "wideLayout": true
       },
-      "description": "Average SoC die temperature."
+      "description": "Average of the SoC package's sensors."
     },
     {
       "id": 8,
@@ -483,7 +483,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_thermal_state",
+          "expr": "sysmon_thermal_state",
           "legendFormat": "Thermal state"
         }
       ],
@@ -567,7 +567,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_memory_gb{type=\"swap_used\"} * 1073741824",
+          "expr": "sysmon_swap_used_bytes",
           "legendFormat": "Swap used"
         }
       ],
@@ -619,7 +619,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "(mactop_network_kbytes_per_sec{direction=\"download\"} < 1e7) * 1024",
+          "expr": "sum(rate(sysmon_network_received_bytes_total[$__rate_interval]))",
           "legendFormat": "Download"
         }
       ],
@@ -648,7 +648,7 @@
         "justifyMode": "center",
         "wideLayout": true
       },
-      "description": "All interfaces, received."
+      "description": "All external interfaces, received."
     },
     {
       "id": 11,
@@ -671,7 +671,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "(mactop_network_kbytes_per_sec{direction=\"upload\"} < 1e7) * 1024",
+          "expr": "sum(rate(sysmon_network_sent_bytes_total[$__rate_interval]))",
           "legendFormat": "Upload"
         }
       ],
@@ -700,7 +700,7 @@
         "justifyMode": "center",
         "wideLayout": true
       },
-      "description": "All interfaces, sent."
+      "description": "All external interfaces, sent."
     },
     {
       "id": 12,
@@ -723,7 +723,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_disk_kbytes_per_sec{operation=\"read\"} * 1024",
+          "expr": "rate(sysmon_disk_read_bytes_total[$__rate_interval])",
           "legendFormat": "Disk read"
         }
       ],
@@ -775,7 +775,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_disk_kbytes_per_sec{operation=\"write\"} * 1024",
+          "expr": "rate(sysmon_disk_written_bytes_total[$__rate_interval])",
           "legendFormat": "Disk write"
         }
       ],
@@ -840,7 +840,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_pcore_usage_percent",
+          "expr": "sum(rate(sysmon_cpu_seconds_total{mode!=\"idle\",cluster=\"performance\"}[1m])) / sum(rate(sysmon_cpu_seconds_total{mode!=\"\",cluster=\"performance\"}[1m])) * 100",
           "legendFormat": "Performance cores",
           "instant": true,
           "range": false
@@ -851,7 +851,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_score_usage_percent",
+          "expr": "sum(rate(sysmon_cpu_seconds_total{mode!=\"idle\",cluster=\"super\"}[1m])) / sum(rate(sysmon_cpu_seconds_total{mode!=\"\",cluster=\"super\"}[1m])) * 100",
           "legendFormat": "Super cores",
           "instant": true,
           "range": false
@@ -862,7 +862,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_gpu_usage_percent",
+          "expr": "rate(sysmon_gpu_active_seconds_total[1m]) * 100",
           "legendFormat": "GPU",
           "instant": true,
           "range": false
@@ -873,7 +873,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_memory_gb{type=\"used\"} / ignoring(type) mactop_memory_gb{type=\"total\"} * 100",
+          "expr": "sum(sysmon_memory_bytes{kind=~\"app|wired|compressed\"}) / sum(sysmon_memory_total_bytes) * 100",
           "legendFormat": "Memory",
           "instant": true,
           "range": false
@@ -884,7 +884,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_memory_gb{type=\"swap_used\"} / ignoring(type) mactop_memory_gb{type=\"swap_total\"} * 100",
+          "expr": "sum(sysmon_swap_used_bytes) / sum(sysmon_swap_total_bytes) * 100",
           "legendFormat": "Swap",
           "instant": true,
           "range": false
@@ -895,7 +895,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_thermal_state / 3 * 100",
+          "expr": "sysmon_thermal_state / 3 * 100",
           "legendFormat": "Thermal headroom used",
           "instant": true,
           "range": false
@@ -972,7 +972,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_cpu_usage_percent",
+          "expr": "sum(rate(sysmon_cpu_seconds_total{mode!=\"idle\"}[$__rate_interval])) / sum(rate(sysmon_cpu_seconds_total{mode!=\"\"}[$__rate_interval])) * 100",
           "legendFormat": "CPU"
         },
         {
@@ -981,7 +981,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_gpu_usage_percent",
+          "expr": "rate(sysmon_gpu_active_seconds_total[$__rate_interval]) * 100",
           "legendFormat": "GPU"
         },
         {
@@ -990,7 +990,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "(mactop_power_watts{component=\"total\"} unless on() mactop_power_watts{component=\"system\"} == 0)",
+          "expr": "sysmon_system_power_watts",
           "legendFormat": "Power"
         },
         {
@@ -999,7 +999,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_soc_temp_celsius",
+          "expr": "avg(sysmon_temperature_celsius{part=\"soc\"})",
           "legendFormat": "SoC temperature"
         },
         {
@@ -1008,7 +1008,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "avg(mactop_fan_rpm)",
+          "expr": "avg(sysmon_fan_rpm)",
           "legendFormat": "Fans"
         }
       ],
@@ -1769,8 +1769,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_cpu_usage_percent * scalar(count(mactop_cpu_core_usage_percent))",
-          "legendFormat": "All CPU (mactop)"
+          "expr": "sum(rate(sysmon_cpu_seconds_total{mode!=\"idle\"}[$__rate_interval])) * 100",
+          "legendFormat": "All CPU"
         }
       ],
       "fieldConfig": {
@@ -1795,7 +1795,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "All CPU (mactop)"
+              "options": "All CPU"
             },
             "properties": [
               {
@@ -1856,7 +1856,7 @@
           "sort": "desc"
         }
       },
-      "description": "100% is one core fully busy, as in Activity Monitor. The dashed line is all CPU time mactop measured, and the gap above the stack is mostly the kernel. Apps outside the 8 busiest over the time range are summed as Other."
+      "description": "100% is one core fully busy, as in Activity Monitor. The dashed line is all CPU time the machine used, and the gap above the stack is mostly the kernel. Apps outside the 8 busiest over the time range are summed as Other."
     },
     {
       "id": 26,
@@ -1998,8 +1998,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "sum((mactop_network_kbytes_per_sec{direction=\"download\"} < 1e7) * 1024 + ignoring(direction) (mactop_network_kbytes_per_sec{direction=\"upload\"} < 1e7) * 1024)",
-          "legendFormat": "All traffic (mactop)"
+          "expr": "sum(rate(sysmon_network_received_bytes_total[$__rate_interval])) + sum(rate(sysmon_network_sent_bytes_total[$__rate_interval]))",
+          "legendFormat": "All traffic"
         }
       ],
       "fieldConfig": {
@@ -2024,7 +2024,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "All traffic (mactop)"
+              "options": "All traffic"
             },
             "properties": [
               {
@@ -2117,8 +2117,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_disk_kbytes_per_sec{operation=\"read\"} * 1024 + ignoring(operation) mactop_disk_kbytes_per_sec{operation=\"write\"} * 1024",
-          "legendFormat": "All disk I/O (mactop)"
+          "expr": "rate(sysmon_disk_read_bytes_total[$__rate_interval]) + rate(sysmon_disk_written_bytes_total[$__rate_interval])",
+          "legendFormat": "All disk I/O"
         }
       ],
       "fieldConfig": {
@@ -2143,7 +2143,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "All disk I/O (mactop)"
+              "options": "All disk I/O"
             },
             "properties": [
               {
@@ -2236,8 +2236,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_gpu_usage_percent",
-          "legendFormat": "GPU busy (mactop)"
+          "expr": "rate(sysmon_gpu_active_seconds_total[$__rate_interval]) * 100",
+          "legendFormat": "GPU busy"
         }
       ],
       "fieldConfig": {
@@ -2262,7 +2262,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "GPU busy (mactop)"
+              "options": "GPU busy"
             },
             "properties": [
               {
@@ -3608,7 +3608,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_cpu_usage_percent",
+          "expr": "sum(rate(sysmon_cpu_seconds_total{mode!=\"idle\"}[$__rate_interval])) / sum(rate(sysmon_cpu_seconds_total{mode!=\"\"}[$__rate_interval])) * 100",
           "legendFormat": "All cores"
         },
         {
@@ -3617,7 +3617,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_pcore_usage_percent",
+          "expr": "sum(rate(sysmon_cpu_seconds_total{mode!=\"idle\",cluster=\"performance\"}[$__rate_interval])) / sum(rate(sysmon_cpu_seconds_total{mode!=\"\",cluster=\"performance\"}[$__rate_interval])) * 100",
           "legendFormat": "Performance cores"
         },
         {
@@ -3626,7 +3626,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_score_usage_percent",
+          "expr": "sum(rate(sysmon_cpu_seconds_total{mode!=\"idle\",cluster=\"super\"}[$__rate_interval])) / sum(rate(sysmon_cpu_seconds_total{mode!=\"\",cluster=\"super\"}[$__rate_interval])) * 100",
           "legendFormat": "Super cores"
         }
       ],
@@ -3729,8 +3729,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "sort_by_label_numeric(mactop_cpu_core_usage_percent, \"core\")",
-          "legendFormat": "{{core}}",
+          "expr": "sort_by_label_numeric(sum by (cpu, cluster) (rate(sysmon_cpu_seconds_total{mode!=\"idle\"}[1m])) / sum by (cpu, cluster) (rate(sysmon_cpu_seconds_total[1m])) * 100, \"cpu\")",
+          "legendFormat": "{{cpu}}",
           "instant": true,
           "range": false
         }
@@ -3783,7 +3783,7 @@
           "values": false
         }
       },
-      "description": "Each core's usage in the latest sample. Cores 0 to 11 are performance cores, 12 to 17 super cores."
+      "description": "Each core's usage over the last minute. Cores 0 to 11 are performance cores, 12 to 17 super cores."
     },
     {
       "id": 48,
@@ -3806,8 +3806,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "sort_by_label_numeric(mactop_cpu_core_usage_percent, \"core\")",
-          "legendFormat": "{{type}}{{core}}"
+          "expr": "sort_by_label_numeric(sum by (cpu, cluster) (rate(sysmon_cpu_seconds_total{mode!=\"idle\"}[$__rate_interval])) / sum by (cpu, cluster) (rate(sysmon_cpu_seconds_total[$__rate_interval])) * 100, \"cpu\")",
+          "legendFormat": "{{cluster}} {{cpu}}"
         }
       ],
       "fieldConfig": {
@@ -3874,7 +3874,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_gpu_usage_percent",
+          "expr": "rate(sysmon_gpu_active_seconds_total[$__rate_interval]) * 100",
           "legendFormat": "Usage"
         },
         {
@@ -3883,7 +3883,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_gpu_freq_mhz",
+          "expr": "rate(sysmon_gpu_cycles_total[$__rate_interval]) / rate(sysmon_gpu_active_seconds_total[$__rate_interval]) / 1e6",
           "legendFormat": "Frequency"
         }
       ],
@@ -3973,7 +3973,8 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "description": "Frequency is the mean clock while the GPU ran, so it stays blank while the GPU is off."
     },
     {
       "id": 51,
@@ -3996,7 +3997,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "(mactop_power_watts{component=\"total\"} unless on() mactop_power_watts{component=\"system\"} == 0) - ignoring(component) (mactop_power_watts{component=\"gpu\"} unless on() mactop_power_watts{component=\"system\"} == 0)",
+          "expr": "sum(sysmon_system_power_watts) - sum(rate(sysmon_gpu_energy_joules_total[$__rate_interval]))",
           "legendFormat": "SoC and rest of system"
         },
         {
@@ -4005,7 +4006,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "(mactop_power_watts{component=\"gpu\"} unless on() mactop_power_watts{component=\"system\"} == 0)",
+          "expr": "rate(sysmon_gpu_energy_joules_total[$__rate_interval])",
           "legendFormat": "GPU"
         }
       ],
@@ -4071,7 +4072,7 @@
           "sort": "desc"
         }
       },
-      "description": "mactop 2.1.5 reads CPU, DRAM and Neural Engine power as zero on this M5 Pro, so the SoC's share cannot be split further. Samples where those readings spike past the whole-machine reading are left out."
+      "description": "The whole machine's power, as the SMC measures it, with the GPU's share split out. On this M5 Pro macOS reports the CPU, DRAM and Neural Engine energy as zero, so the rest cannot be split further."
     },
     {
       "id": 52,
@@ -4107,7 +4108,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_memory_gb{type=\"used\"} * 1073741824",
+          "expr": "sum(sysmon_memory_bytes{kind=~\"app|wired|compressed\"})",
           "legendFormat": "Used"
         },
         {
@@ -4116,7 +4117,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_memory_gb{type=\"total\"} * 1073741824",
+          "expr": "sysmon_memory_total_bytes",
           "legendFormat": "Installed"
         }
       ],
@@ -4193,7 +4194,8 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "description": "Used is app memory, wired memory and compressed memory, as Activity Monitor adds it up."
     },
     {
       "id": 54,
@@ -4216,7 +4218,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_memory_gb{type=\"swap_used\"} * 1073741824",
+          "expr": "sysmon_swap_used_bytes",
           "legendFormat": "Used"
         },
         {
@@ -4225,7 +4227,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_memory_gb{type=\"swap_total\"} * 1073741824",
+          "expr": "sysmon_swap_total_bytes",
           "legendFormat": "Allocated"
         }
       ],
@@ -4339,7 +4341,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "(mactop_network_kbytes_per_sec{direction=\"download\"} < 1e7) * 1024",
+          "expr": "sum(rate(sysmon_network_received_bytes_total[$__rate_interval]))",
           "legendFormat": "Download"
         },
         {
@@ -4348,7 +4350,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "(mactop_network_kbytes_per_sec{direction=\"upload\"} < 1e7) * 1024",
+          "expr": "sum(rate(sysmon_network_sent_bytes_total[$__rate_interval]))",
           "legendFormat": "Upload"
         }
       ],
@@ -4423,7 +4425,7 @@
           "sort": "desc"
         }
       },
-      "description": "Download above the line, upload below. Samples above 10 GB/s, faster than any link this Mac has, are mactop counter glitches and are left out."
+      "description": "Download above the line, upload below, on every interface but loopback."
     },
     {
       "id": 57,
@@ -4446,7 +4448,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_disk_kbytes_per_sec{operation=\"read\"} * 1024",
+          "expr": "rate(sysmon_disk_read_bytes_total[$__rate_interval])",
           "legendFormat": "Read"
         },
         {
@@ -4455,7 +4457,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_disk_kbytes_per_sec{operation=\"write\"} * 1024",
+          "expr": "rate(sysmon_disk_written_bytes_total[$__rate_interval])",
           "legendFormat": "Write"
         }
       ],
@@ -4553,7 +4555,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_disk_iops{operation=\"read\"}",
+          "expr": "rate(sysmon_disk_reads_total[$__rate_interval])",
           "legendFormat": "Read"
         },
         {
@@ -4562,7 +4564,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_disk_iops{operation=\"write\"}",
+          "expr": "rate(sysmon_disk_writes_total[$__rate_interval])",
           "legendFormat": "Write"
         }
       ],
@@ -4673,7 +4675,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(mactop_temp_sensor_celsius{name=~\"CPU.*\"})",
+          "expr": "max(sysmon_temperature_celsius{part=\"cpu\"})",
           "legendFormat": "CPU"
         },
         {
@@ -4682,7 +4684,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(mactop_temp_sensor_celsius{name=~\"GPU.*\"})",
+          "expr": "max(sysmon_temperature_celsius{part=\"gpu\"})",
           "legendFormat": "GPU"
         },
         {
@@ -4691,7 +4693,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(mactop_temp_sensor_celsius{name=~\"SoC Package.*\"})",
+          "expr": "max(sysmon_temperature_celsius{part=\"soc\"})",
           "legendFormat": "SoC package"
         },
         {
@@ -4700,7 +4702,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(mactop_temp_sensor_celsius{name=~\"Memory.*\"})",
+          "expr": "max(sysmon_temperature_celsius{part=\"memory\"})",
           "legendFormat": "Memory"
         },
         {
@@ -4709,7 +4711,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(mactop_temp_sensor_celsius{name=~\"NVMe.*|NAND.*|SSD.*\"})",
+          "expr": "max(sysmon_temperature_celsius{part=\"storage\"})",
           "legendFormat": "Storage"
         },
         {
@@ -4718,7 +4720,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(mactop_temp_sensor_celsius{name=~\"Ambient.*\"})",
+          "expr": "max(sysmon_temperature_celsius{part=\"ambient\"})",
           "legendFormat": "Ambient"
         }
       ],
@@ -4773,8 +4775,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_fan_rpm",
-          "legendFormat": "{{fan_name}}"
+          "expr": "sysmon_fan_rpm",
+          "legendFormat": "Fan {{fan}}"
         }
       ],
       "fieldConfig": {
@@ -4828,7 +4830,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_thermal_state",
+          "expr": "sysmon_thermal_state",
           "legendFormat": "Thermal state"
         }
       ],
@@ -4927,7 +4929,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_battery_percent",
+          "expr": "sysmon_battery_charge_percent",
           "legendFormat": "Charge"
         },
         {
@@ -4936,7 +4938,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "mactop_battery_charging * 100",
+          "expr": "sysmon_battery_charging * 100",
           "legendFormat": "Charging"
         }
       ],
