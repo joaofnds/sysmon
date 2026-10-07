@@ -88,7 +88,7 @@ MUTED = "#8E8E8E"
 IDLE = -1
 
 OK, SLOW = 0, 10
-THROTTLED, BACKLOG, LOW_DISK, TOO_MANY_PARTS, ERRORS = 22, 23, 24, 25, 26
+THROTTLED, BACKLOG, LOW_DISK, TOO_MANY_PARTS, ERRORS, MISSING_READINGS = 22, 23, 24, 25, 26, 27
 LOGIN_EXPIRED, NO_LOGIN, READ_FAILED, STALLED, REJECTING, DROPPING, DOWN = 33, 34, 35, 36, 37, 38, 39
 STATES = {
     OK: ("OK", "green"),
@@ -98,6 +98,7 @@ STATES = {
     LOW_DISK: ("Low disk", "orange"),
     TOO_MANY_PARTS: ("Too many parts", "orange"),
     ERRORS: ("Errors", "orange"),
+    MISSING_READINGS: ("Missing readings", "orange"),
     LOGIN_EXPIRED: ("Login expired", "red"),
     NO_LOGIN: ("No login", "red"),
     READ_FAILED: ("Read failed", "red"),
@@ -158,10 +159,12 @@ INSERT_AVG = ("sum(rate(ClickHouseProfileEvents_InsertQueryTimeMicroseconds[5m])
               "sum(rate(ClickHouseProfileEvents_InsertQuery[5m])) / 1e6")
 DS_QUERY_P95 = p95('grafana_http_request_duration_seconds_bucket{handler="/api/ds/query"}')
 VM_CPU = 'rate(process_cpu_seconds_total{job="victoria-metrics"}[5m]) / vm_available_cpu_cores'
+FAILED_READINGS = "count(sysmon_machine_reading_ok == 0) or vector(0)"
 
 COMPONENTS = [
     ("machine", status(
         (DOWN, down("machine")),
+        (MISSING_READINGS, "(%s) > bool 0" % FAILED_READINGS),
         (SLOW, above('sysmon_sample_duration_seconds{collector="machine"}', 1)),
         (SLOW, above('scrape_duration_seconds{job="machine"}', 1)))),
     ("apps", status(
@@ -447,12 +450,12 @@ panel("state-timeline", "Status over time", 0, 23, 24, 9, [prom(expr, name) for 
       defaults={"mappings": STATUS_MAPPINGS, "color": fixed("text"), "custom": {"fillOpacity": 85, "lineWidth": 0}},
       options={"showValue": "auto", "rowHeight": 0.85, "mergeValues": True, "alignValue": "left",
                "legend": {"showLegend": False}, "tooltip": {"mode": "single"}})
-panel("text", "What a status means and what to do", 0, 32, 24, 17, [], None, None,
+panel("text", "What a status means and what to do", 0, 32, 24, 20, [], None, None,
       options={"mode": "markdown", "content": """Start with `bin/sysmon status`, then the component's log in `logs/`.
 
 | Status | Means | Do |
 |---|---|---|
-| Down | VictoriaMetrics cannot scrape it: it stopped, or a collector of sysmon-procs failed its last sample. | Restart its group: `bin/sysmon metrics stop`, then `bin/sysmon metrics`. For the Collector or ClickHouse, the same with `telemetry`. |
+| Down | VictoriaMetrics cannot scrape it: it stopped, or a collector of sysmon-procs failed its last sample or has not finished one in two intervals. | Restart its group: `bin/sysmon metrics stop`, then `bin/sysmon metrics`. For the Collector or ClickHouse, the same with `telemetry`. |
 | Login expired | The usage API refused the Keychain login. | Open Claude Code, which renews it. |
 | No login | The Keychain holds no Claude.ai login. | Sign in to Claude Code. |
 | Read failed | The plan limits collector could not reach or understand the usage API. | Read `logs/sysmon-procs.log`. |
@@ -464,103 +467,112 @@ panel("text", "What a status means and what to do", 0, 32, 24, 17, [], None, Non
 | Low disk | Under 5% of the disk is free. | Free disk space before the store stops writing. |
 | Too many parts | A ClickHouse partition holds over 300 parts. It slows inserts at 1000. | Check the merges below. |
 | Errors | Requests failed in the last 5 minutes, or the usage API answered 5xx. | Read the component's log. |
+| Missing readings | The machine collector failed to read part of the Mac, such as the SMC's sensors, and leaves that part off its page. | `logs/sysmon-procs.log` names the reading. It retries every sample. |
 | Slow | Work takes longer than usual. | Watch the latency charts below. |
 """})
 
-row("Collection: what VictoriaMetrics scrapes every 10 seconds", 49)
-panel("state-timeline", "Targets answering", 0, 50, 12, 7, [prom("max by (job) (up)", "{{job}}")], None,
-      "Red is a scrape that failed. Each collector answers 503 while its last sample failed, so claude-limits goes "
+row("Collection: what VictoriaMetrics scrapes every 10 seconds", 52)
+panel("state-timeline", "Targets answering", 0, 53, 12, 7, [prom("max by (job) (up)", "{{job}}")], None,
+      "Red is a scrape that failed. Each collector answers 503 while its last sample failed or is two intervals old, so claude-limits goes "
       "red with a throttled or expired read. claude-limits-reads always answers while sysmon-procs runs.",
       defaults={"mappings": [{"type": "value", "options": {"0": {"text": "Down", "color": "red", "index": 0},
                                                             "1": {"text": "Up", "color": "green", "index": 1}}}],
                 "color": fixed("text"), "custom": {"fillOpacity": 85, "lineWidth": 0}},
       options={"showValue": "never", "rowHeight": 0.85, "mergeValues": True,
                "legend": {"showLegend": False}, "tooltip": {"mode": "single"}})
-chart("Scrape time by target", 12, 50, 12, [prom("max by (job) (scrape_duration_seconds)", "{{job}}")], "s",
+chart("Scrape time by target", 12, 53, 12, [prom("max by (job) (scrape_duration_seconds)", "{{job}}")], "s",
       "How long each target took to answer. A target near its 10-second timeout is about to fail its scrapes.",
       fill=0)
-chart("Samples per scrape", 0, 57, 8, [prom("max by (job) (scrape_samples_post_metric_relabeling)", "{{job}}")],
+chart("Samples per scrape", 0, 60, 8, [prom("max by (job) (scrape_samples_post_metric_relabeling)", "{{job}}")],
       "short", "Series each target exposes, after the keep lists for ClickHouse and Grafana. apps grows with "
                "the number of apps running.",
       defaults={"custom": {**series(fill=0), "scaleDistribution": {"type": "log", "log": 10}}})
-chart("Failed and timed-out scrapes", 8, 57, 8, [
+chart("Failed and timed-out scrapes", 8, 60, 8, [
     prom("sum(increase(vm_promscrape_scrapes_failed_total[5m]))", "Failed"),
     prom("sum(increase(vm_promscrape_scrapes_timed_out_total[5m]))", "Timed out")], "none",
     "Scrapes that failed over the last 5 minutes, across all targets. Targets answering shows which one.",
     overrides=[color_of("Failed", "red"), color_of("Timed out", "orange")])
-chart("Response size by target", 16, 57, 8, [prom("max by (job) (scrape_response_size_bytes)", "{{job}}")], "bytes",
+chart("Response size by target", 16, 60, 8, [prom("max by (job) (scrape_response_size_bytes)", "{{job}}")], "bytes",
       "Bytes each scrape read.", fill=0)
 
-row("The collectors of sysmon-procs", 64)
-chart("Apps sample time", 0, 65, 8, [
+row("The collectors of sysmon-procs", 67)
+chart("Apps sample time", 0, 68, 8, [
     prom('max(sysmon_sample_duration_seconds{collector="apps"})', "Sample"),
     prom("vector(10)", "Budget")], "s",
     "How long reading every process took. A sample that runs past the 10-second budget fails, and the scrape "
     "answers 503 until the next one succeeds.",
     overrides=[color_of("Sample", "green"), limit_line("Budget")])
-chart("Apps and processes sampled", 8, 65, 8, [
+chart("Apps and processes sampled", 8, 68, 8, [
     prom("sum(sysmon_process_count)", "Processes"),
     prom("count(count by (app) (sysmon_process_count))", "Apps")], "short",
     "What the apps collector sees. Its series and sample time grow with these.",
     overrides=[color_of("Processes", "blue"), color_of("Apps", "purple")])
-chart("Machine sample time", 16, 65, 8, [
-    prom('max(sysmon_sample_duration_seconds{collector="machine"})', "Sample")], "s",
-    "How long reading the whole machine took, most of it the SMC's temperature sensors.",
-    overrides=[color_of("Sample", "green")])
-chart("Plan limits reads by outcome", 0, 72, 10, [
+chart("Machine sample time", 16, 68, 8, [
+    prom('max(sysmon_sample_duration_seconds{collector="machine"})', "Sample"),
+    prom(FAILED_READINGS, "Failed readings")], "s",
+    "How long reading the whole machine took, most of it the SMC's temperature sensors, and how many of its "
+    "readings failed. A failed reading leaves only its own part of the machine off the page, and the "
+    "collector's log names it.",
+    overrides=[color_of("Sample", "green"),
+               {"matcher": {"id": "byName", "options": "Failed readings"},
+                "properties": [{"id": "unit", "value": "none"}, {"id": "decimals", "value": 0},
+                               {"id": "custom.axisSoftMax", "value": 1},
+                               {"id": "color", "value": fixed("red")}, {"id": "custom.axisPlacement", "value": "right"},
+                               {"id": "custom.fillOpacity", "value": 0}]}])
+chart("Plan limits reads by outcome", 0, 75, 10, [
     prom("sum by (outcome) (increase(claude_limits_reads_total[5m]))", "{{outcome}}")], "none",
     "One read every 5 minutes. ok is a good read, http_429 is throttling, http_401 is an expired login, no_login is "
     "a missing login and failed is anything else.",
     defaults={"custom": {**series(fill=80, stack=True, gradient="none", width=0, draw="bars")}, "decimals": 0},
     overrides=[color_of("ok", "green"), color_of("http_429", "orange"), color_of("http_401", "red"),
                color_of("no_login", "dark-red"), color_of("failed", "purple")], interval="5m")
-chart("Time since a good read", 10, 72, 7, [
+chart("Time since a good read", 10, 75, 7, [
     prom("time() - max(claude_limits_last_success_timestamp_seconds)", "Since a good read"),
     prom("vector(300)", "Read interval")], "s",
     "The plan limits on the Claude usage dashboard are this old. A sawtooth under the dashed line is healthy.",
     overrides=[color_of("Since a good read", "blue"), limit_line("Read interval")])
-chart("Read time", 17, 72, 7, [prom("max(claude_limits_last_read_duration_seconds)", "Last read")], "s",
+chart("Read time", 17, 75, 7, [prom("max(claude_limits_last_read_duration_seconds)", "Last read")], "s",
       "How long the last read of the usage API took.", overrides=[color_of("Last read", "green")])
 
-row("VictoriaMetrics", 79)
-chart("Samples stored", 0, 80, 8, [prom("sum by (type) (rate(vm_rows_inserted_total[5m])) > 0", "{{type}}")],
+row("VictoriaMetrics", 82)
+chart("Samples stored", 0, 83, 8, [prom("sum by (type) (rate(vm_rows_inserted_total[5m])) > 0", "{{type}}")],
       "count:/s", "Samples written per second. A drop means a target stopped answering.")
-chart("Active and new series", 8, 80, 8, [
+chart("Active and new series", 8, 83, 8, [
     prom('max(vm_cache_entries{type="storage/hour_metric_ids"})', "Active this hour"),
     prom("sum(rate(vm_new_timeseries_created_total[5m])) * 60", "New per minute")], "short",
     "New series come from processes starting, since each process is its own series. Steady churn is normal here.",
     overrides=[color_of("Active this hour", "blue"),
                {"matcher": {"id": "byName", "options": "New per minute"},
                 "properties": [{"id": "custom.axisPlacement", "value": "right"}, {"id": "color", "value": fixed("orange")}]}])
-chart("Stored data and free disk", 16, 80, 8, [
+chart("Stored data and free disk", 16, 83, 8, [
     prom("sum(vm_data_size_bytes)", "Stored"),
     prom("min(vm_free_disk_space_bytes)", "Free disk")], "bytes",
     "VictoriaMetrics goes read-only when free disk falls under its limit.",
     overrides=[color_of("Stored", "blue"),
                {"matcher": {"id": "byName", "options": "Free disk"},
                 "properties": [{"id": "custom.axisPlacement", "value": "right"}, {"id": "color", "value": fixed("green")}]}])
-chart("Queries by path", 0, 87, 8, [
+chart("Queries by path", 0, 90, 8, [
     prom('sum by (path) (rate(vm_http_requests_total{path=~"/api/v1/.*|/federate"}[5m])) * 60 > 0', "{{path}}")],
     "count:/min", "Requests per minute, mostly from Grafana.", fill=0)
-chart("Query time, 99th percentile", 8, 87, 8, [
+chart("Query time, 99th percentile", 8, 90, 8, [
     prom('max by (path) (vm_request_duration_seconds{quantile="0.99"}) >= 0', "{{path}}")], "s",
     "Over the last 5 minutes of each path. VictoriaMetrics logs any query over 5 seconds as slow.", fill=0)
-chart("Concurrent requests against the limit", 16, 87, 8, [
+chart("Concurrent requests against the limit", 16, 90, 8, [
     prom("max(vm_concurrent_select_current)", "Queries"),
     prom("max(vm_concurrent_select_capacity)", "Query limit"),
     prom("max(vm_concurrent_insert_current)", "Inserts")], "none",
     "Work beyond the limit waits, which shows as Throttled.",
     overrides=[color_of("Queries", "blue"), color_of("Inserts", "green"), limit_line("Query limit")])
-chart("CPU against its 2-core limit", 0, 94, 8, [
+chart("CPU against its 2-core limit", 0, 97, 8, [
     prom('rate(process_cpu_seconds_total{job="victoria-metrics"}[5m])', "Used"),
     prom("max(vm_available_cpu_cores)", "Limit")], "none",
     "Cores busy. GOMAXPROCS caps VictoriaMetrics at 2 cores, so heavy queries queue behind each other near the line.",
     overrides=[color_of("Used", "blue"), limit_line("Limit")])
-chart("Memory", 8, 94, 8, [
+chart("Memory", 8, 97, 8, [
     prom('sum(sysmon_process_resident_bytes{app="victoria-metrics"})', "Resident"),
     prom('go_memstats_heap_inuse_bytes{job="victoria-metrics"}', "Heap in use")], "bytes", None,
     overrides=[color_of("Resident", "green"), color_of("Heap in use", "blue")])
-chart("Problems", 16, 94, 8, [
+chart("Problems", 16, 97, 8, [
     prom("sum(increase(vm_slow_queries_total[5m]))", "Slow queries"),
     prom('sum(increase(vm_log_messages_total{level=~"error|fatal|panic"}[5m])) or vector(0)', "Errors logged"),
     prom('sum(increase(vm_log_messages_total{level="warn"}[5m])) or vector(0)', "Warnings logged"),
@@ -573,13 +585,13 @@ chart("Problems", 16, 94, 8, [
                color_of("Warnings logged", "orange"), color_of("Requests refused", "purple"),
                color_of("Timed out waiting", "dark-red")])
 
-row("Collector", 101)
-chart("Events in and out", 0, 102, 8, [
+row("Collector", 104)
+chart("Events in and out", 0, 105, 8, [
     prom("sum(rate(otelcol_receiver_accepted_log_records[5m])) * 60", "Accepted from Claude Code"),
     prom("sum(rate(otelcol_exporter_sent_log_records[5m])) * 60", "Written to ClickHouse")], "count:/min",
     "Events per minute. The lines should match within a batch of 10 seconds.",
     overrides=[color_of("Accepted from Claude Code", "purple"), color_of("Written to ClickHouse", "green")], fill=0)
-chart("Dropped and refused events", 8, 102, 8, [
+chart("Dropped and refused events", 8, 105, 8, [
     prom("sum(increase(otelcol_receiver_refused_log_records[5m])) or vector(0)", "Refused"),
     prom("sum(increase(otelcol_receiver_failed_log_records[5m])) or vector(0)", "Failed on receipt"),
     prom("sum(increase(otelcol_exporter_enqueue_failed_log_records[5m])) or vector(0)", "Queue full"),
@@ -587,17 +599,17 @@ chart("Dropped and refused events", 8, 102, 8, [
     "Events lost over the last 5 minutes. Anything above zero is Claude Code telemetry that never reached ClickHouse.",
     overrides=[color_of("Refused", "orange"), color_of("Failed on receipt", "red"),
                color_of("Queue full", "purple"), color_of("Lost after retries", "dark-red")])
-chart("Queue against capacity", 16, 102, 8, [
+chart("Queue against capacity", 16, 105, 8, [
     prom("max(otelcol_exporter_queue_size)", "Queued"),
     prom("max(otelcol_exporter_queue_capacity)", "Capacity")], "none",
     "Events wait here up to 10 seconds to form a batch. A queue that keeps growing means ClickHouse is not keeping up.",
     defaults={"custom": {**series(), "scaleDistribution": {"type": "log", "log": 10}}},
     overrides=[color_of("Queued", "purple"), limit_line("Capacity")])
-chart("Receive time", 0, 109, 8, [
+chart("Receive time", 0, 112, 8, [
     prom(p95('rpc_server_call_duration_bucket{job="otelcol"}').replace("0.95", q) + " >= 0", name)
     for q, name in (("0.5", "Median"), ("0.95", "95th percentile"), ("0.99", "99th percentile"))], "s",
     "How long Claude Code waits for the Collector to take a batch of events.", fill=0)
-chart("Batch size", 8, 109, 8, [
+chart("Batch size", 8, 112, 8, [
     prom("sum(rate(otelcol_exporter_queue_batch_send_size_sum[5m])) / sum(rate(otelcol_exporter_queue_batch_send_size_count[5m]))",
          "Events per batch"),
     prom("sum(rate(otelcol_exporter_queue_batch_send_size_bytes_sum[5m])) / "
@@ -607,7 +619,7 @@ chart("Batch size", 8, 109, 8, [
                {"matcher": {"id": "byName", "options": "Bytes per batch"},
                 "properties": [{"id": "unit", "value": "bytes"}, {"id": "custom.axisPlacement", "value": "right"},
                                {"id": "color", "value": fixed("text")}]}], fill=0)
-chart("CPU and memory", 16, 109, 8, [
+chart("CPU and memory", 16, 112, 8, [
     prom("rate(otelcol_process_cpu_seconds[5m]) * 100", "CPU"),
     prom("otelcol_process_memory_rss", "Resident"),
     prom("otelcol_process_runtime_heap_alloc_bytes", "Heap")], "percent", "100% is one core fully busy.",
@@ -617,8 +629,8 @@ chart("CPU and memory", 16, 109, 8, [
                         {"id": "color", "value": fixed(tint)}]} for name, tint in (("Resident", "green"), ("Heap", "purple"))],
     fill=0)
 
-row("ClickHouse", 116)
-chart("Inserts and rows", 0, 117, 8, [
+row("ClickHouse", 119)
+chart("Inserts and rows", 0, 120, 8, [
     prom("sum(rate(ClickHouseProfileEvents_InsertQuery[5m])) * 60", "Inserts"),
     prom("sum(rate(ClickHouseProfileEvents_InsertedRows[5m])) * 60", "Rows")], "count:/min",
     "Per minute. Each Collector batch is one insert.",
@@ -626,13 +638,13 @@ chart("Inserts and rows", 0, 117, 8, [
                {"matcher": {"id": "byName", "options": "Rows"},
                 "properties": [{"id": "custom.axisPlacement", "value": "right"}, {"id": "color", "value": fixed("green")}]}],
     fill=0)
-chart("Query time, average", 8, 117, 8, [
+chart("Query time, average", 8, 120, 8, [
     prom(known(INSERT_AVG), "Insert"),
     prom(known("sum(rate(ClickHouseProfileEvents_SelectQueryTimeMicroseconds[5m])) / "
                "sum(rate(ClickHouseProfileEvents_SelectQuery[5m])) / 1e6"), "Select")], "s",
     "Inserts come from the Collector, selects from the Claude usage dashboard.",
     overrides=[color_of("Insert", "purple"), color_of("Select", "blue")], fill=0)
-chart("Failed, delayed and rejected", 16, 117, 8, [
+chart("Failed, delayed and rejected", 16, 120, 8, [
     prom("sum(increase(ClickHouseProfileEvents_FailedInsertQuery[5m])) or vector(0)", "Failed inserts"),
     prom("sum(increase(ClickHouseProfileEvents_FailedSelectQuery[5m])) or vector(0)", "Failed selects"),
     prom("sum(increase(ClickHouseProfileEvents_DelayedInserts[5m])) or vector(0)", "Delayed inserts"),
@@ -640,7 +652,7 @@ chart("Failed, delayed and rejected", 16, 117, 8, [
     "Over the last 5 minutes. ClickHouse delays inserts when a partition has too many parts and rejects them past 3000.",
     overrides=[color_of("Failed inserts", "red"), color_of("Failed selects", "orange"),
                color_of("Delayed inserts", "yellow"), color_of("Rejected inserts", "dark-red")])
-chart("Parts and merges", 0, 124, 8, [
+chart("Parts and merges", 0, 127, 8, [
     prom("max(ClickHouseAsyncMetrics_MaxPartCountForPartition)", "Most parts in a partition"),
     prom("max(ClickHouseMetrics_PartsActive)", "Active parts"),
     prom("max(ClickHouseMetrics_Merge)", "Merges running")], "none",
@@ -648,28 +660,28 @@ chart("Parts and merges", 0, 124, 8, [
     "lead to delayed inserts at 1000 in a partition.",
     overrides=[color_of("Most parts in a partition", "purple"), color_of("Active parts", "blue"),
                color_of("Merges running", "green")], fill=0)
-chart("Memory", 8, 124, 8, [prom("max(ClickHouseMetrics_MemoryTracking)", "Tracked")], "bytes",
+chart("Memory", 8, 127, 8, [prom("max(ClickHouseMetrics_MemoryTracking)", "Tracked")], "bytes",
       "Memory ClickHouse accounts for across queries, merges and caches.", overrides=[color_of("Tracked", "purple")])
-chart("Stored data and free disk", 16, 124, 8, [
+chart("Stored data and free disk", 16, 127, 8, [
     prom("max(ClickHouseAsyncMetrics_TotalBytesOfMergeTreeTables)", "Stored"),
     prom("min(ClickHouseAsyncMetrics_FilesystemMainPathAvailableBytes)", "Free disk")], "bytes", None,
     overrides=[color_of("Stored", "purple"),
                {"matcher": {"id": "byName", "options": "Free disk"},
                 "properties": [{"id": "custom.axisPlacement", "value": "right"}, {"id": "color", "value": fixed("green")}]}])
-panel("timeseries", "Events stored", 0, 131, 12, 7, [sql(
+panel("timeseries", "Events stored", 0, 134, 12, 7, [sql(
     "SELECT $__timeInterval(Timestamp) AS time, count() AS events FROM otel.otel_logs "
     "WHERE $__timeFilter_ms(Timestamp) GROUP BY time ORDER BY time")], "short",
     "Claude Code events in ClickHouse by the time they happened, read from the table itself.",
     defaults={"custom": series(fill=60, gradient="none", width=0, draw="bars"), "min": 0,
               "color": fixed("purple"), "displayName": "Events"}, options=TS_OPTS, interval="1m")
-panel("stat", "Newest event stored", 12, 131, 4, 7, [sql(
+panel("stat", "Newest event stored", 12, 134, 4, 7, [sql(
     "SELECT dateDiff('second', max(Timestamp), now()) AS age FROM otel.otel_logs", table=True)], "s",
     "How long ago the newest Claude Code event happened. It grows while Claude Code is idle, and while events "
     "stop reaching ClickHouse.",
     defaults={"color": fixed("purple"), "decimals": 0},
     options={"reduceOptions": LAST, "graphMode": "none", "colorMode": "value", "textMode": "value",
              "justifyMode": "center", "text": {"valueSize": 48}})
-instant(panel("table", "Errors in the time range, by code", 16, 131, 8, 7, [
+instant(panel("table", "Errors in the time range, by code", 16, 134, 8, 7, [
     {**prom('sort_desc(label_replace(increase({__name__=~"ClickHouseErrorMetric_.+", __name__!="ClickHouseErrorMetric_ALL"}[$__range]) keep_metric_names > 0, '
             '"error", "$1", "__name__", "ClickHouseErrorMetric_(.+)"))'), "format": "table"}], "none",
     "Every error ClickHouse raised, by its name, including failed queries typed by hand and errors ClickHouse "
@@ -681,25 +693,25 @@ instant(panel("table", "Errors in the time range, by code", 16, 131, 8, 7, [
         "excludeByName": {"Time": True, "__name__": True, "job": True, "instance": True},
         "renameByName": {"error": "Error", "Value": "Count"}}}]))
 
-row("Grafana", 138)
-chart("Requests by status", 0, 139, 8, [
+row("Grafana", 141)
+chart("Requests by status", 0, 142, 8, [
     prom("sum by (status_code) (rate(grafana_http_request_duration_seconds_count[5m])) * 60", "{{status_code}}")],
     "count:/min", "Requests per minute from the browser.", fill=0,
     overrides=[{"matcher": {"id": "byRegexp", "options": "5.."}, "properties": [{"id": "color", "value": fixed("red")}]},
                {"matcher": {"id": "byRegexp", "options": "4.."}, "properties": [{"id": "color", "value": fixed("orange")}]}])
-chart("Request time by handler, 95th percentile", 8, 139, 8, [
+chart("Request time by handler, 95th percentile", 8, 142, 8, [
     prom(p95("grafana_http_request_duration_seconds_bucket", ", handler") + " > 0", "{{handler}}")], "s",
     "Panels load through /api/ds/query, so that line is what a dashboard feels like.", fill=0)
-chart("Data source queries by outcome", 16, 139, 8, [
+chart("Data source queries by outcome", 16, 142, 8, [
     prom('sum by (plugin_id, status) (rate(grafana_plugin_request_total{endpoint="queryData"}[5m])) * 60',
          "{{plugin_id}} {{status}}")], "count:/min",
     "prometheus is VictoriaMetrics. An error that ClickHouse or VictoriaMetrics caused is marked downstream in "
     "Grafana's own metrics.", fill=0,
     overrides=[{"matcher": {"id": "byRegexp", "options": ".* error"}, "properties": [{"id": "color", "value": fixed("red")}]}])
-chart("Data source query time, 95th percentile", 0, 146, 8, [
+chart("Data source query time, 95th percentile", 0, 149, 8, [
     prom(p95('grafana_plugin_request_duration_seconds_bucket{endpoint="queryData"}', ", plugin_id") + " >= 0",
          "{{plugin_id}}")], "s", "Time from Grafana asking a data source to its answer.", fill=0)
-chart("Goroutines and heap", 8, 146, 8, [
+chart("Goroutines and heap", 8, 149, 8, [
     prom('go_goroutines{job="grafana"}', "Goroutines"),
     prom('go_memstats_heap_inuse_bytes{job="grafana"}', "Heap in use")], "none",
     "Goroutines that only climb point at a leak.",
@@ -707,7 +719,7 @@ chart("Goroutines and heap", 8, 146, 8, [
                {"matcher": {"id": "byName", "options": "Heap in use"},
                 "properties": [{"id": "unit", "value": "bytes"}, {"id": "custom.axisPlacement", "value": "right"},
                                {"id": "color", "value": fixed("green")}]}], fill=0)
-chart("CPU and open files", 16, 146, 8, [
+chart("CPU and open files", 16, 149, 8, [
     prom('rate(process_cpu_seconds_total{job="grafana"}[5m]) * 100', "CPU"),
     prom('process_open_fds{job="grafana"}', "Open files")], "percent", "100% is one core fully busy.",
     overrides=[color_of("CPU", "blue"),
@@ -715,7 +727,7 @@ chart("CPU and open files", 16, 146, 8, [
                 "properties": [{"id": "unit", "value": "none"}, {"id": "custom.axisPlacement", "value": "right"},
                                {"id": "color", "value": fixed("text")}]}], fill=0)
 
-row("What sysmon costs the Mac", 153)
+row("What sysmon costs the Mac", 156)
 STACK = '{app=~"sysmon-procs|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*"}'
 
 
@@ -728,11 +740,11 @@ COST = " Grafana includes its data source plugins, which run as processes of the
 SERVICE_COLORS = [color_of(app, tint) for app, tint in (
     ("sysmon-procs", "blue"), ("victoria-metrics", "green"),
     ("otelcol-contrib", "purple"), ("clickhouse", "orange"), ("grafana", "text"))]
-chart("CPU by service", 0, 154, 8, [prom(by_service("sysmon_process_cpu_seconds_total") + " * 100", "{{app}}")],
+chart("CPU by service", 0, 157, 8, [prom(by_service("sysmon_process_cpu_seconds_total") + " * 100", "{{app}}")],
       "percent", "100% is one core fully busy." + COST, h=8, fill=45, stack=True, overrides=SERVICE_COLORS)
-chart("Memory by service", 8, 154, 8, [prom(by_service("sysmon_process_resident_bytes", rate=False), "{{app}}")],
+chart("Memory by service", 8, 157, 8, [prom(by_service("sysmon_process_resident_bytes", rate=False), "{{app}}")],
       "bytes", "Resident memory." + COST, h=8, fill=45, stack=True, overrides=SERVICE_COLORS)
-chart("Power by service", 16, 154, 8, [prom(by_service("sysmon_process_energy_joules_total"), "{{app}}")],
+chart("Power by service", 16, 157, 8, [prom(by_service("sysmon_process_energy_joules_total"), "{{app}}")],
       "watt", "macOS's estimate of each service's power draw." + COST, h=8, fill=45, stack=True, overrides=SERVICE_COLORS)
 
 dashboard = {

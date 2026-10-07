@@ -33,7 +33,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(max(((max(up{job=\"machine\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"machine\"}) or vector(0)) > bool 1) * 10, ((max(scrape_duration_seconds{job=\"machine\"}) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"apps\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"apps\"}) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"apps\"}) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"claude-limits-reads\"}) or vector(0)) == bool 0) * 39, ((max(claude_limits_last_read_outcome{outcome!~\"ok|no_login|http_401|http_429|http_5..\"}) or vector(0)) > bool 0) * 35, ((max(claude_limits_last_read_outcome{outcome=\"no_login\"}) or vector(0)) > bool 0) * 34, ((max(claude_limits_last_read_outcome{outcome=\"http_401\"}) or vector(0)) > bool 0) * 33, ((max(time() - claude_limits_last_success_timestamp_seconds) * max(claude_limits_last_read_outcome{outcome=\"ok\"}) or vector(0)) > bool 900) * 36, ((max(claude_limits_last_read_outcome{outcome=~\"http_5..\"}) or vector(0)) > bool 0) * 26, ((max(claude_limits_last_read_outcome{outcome=\"http_429\"}) or vector(0)) > bool 0) * 22, ((max(claude_limits_last_read_duration_seconds) or vector(0)) > bool 5) * 10, vector(0)), max(((max(up{job=\"victoria-metrics\"}) or vector(0)) == bool 0) * 39, ((max(vm_storage_is_read_only) or vector(0)) > bool 0) * 37, ((sum(increase(vm_log_messages_total{level=~\"error|fatal|panic\"}[5m])) or vector(0)) > bool 0) * 26, ((min(vm_free_disk_space_bytes / vm_total_disk_space_bytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(vm_concurrent_select_limit_timeout_total[5m])) or vector(0)) > bool 0) * 22, ((sum(increase(vm_concurrent_insert_limit_timeout_total[5m])) or vector(0)) > bool 0) * 22, ((sum(increase(vm_slow_queries_total[5m])) or vector(0)) > bool 0) * 10, ((max(rate(process_cpu_seconds_total{job=\"victoria-metrics\"}[5m]) / vm_available_cpu_cores) or vector(0)) > bool 0.8) * 10, vector(0)), max(((max(up{job=\"otelcol\"}) or vector(0)) == bool 0) * 39, ((sum(increase(otelcol_exporter_send_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_exporter_enqueue_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_receiver_refused_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_receiver_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((max(otelcol_exporter_queue_size / otelcol_exporter_queue_capacity) or vector(0)) > bool 0.05) * 23, ((max(histogram_quantile(0.95, sum by (le) (rate(rpc_server_call_duration_bucket{job=\"otelcol\"}[5m])))) or vector(0)) > bool 0.5) * 10, ((max(min_over_time(otelcol_exporter_in_flight_requests[1m])) or vector(0)) > bool 0) * 10, vector(0)), max(((max(up{job=\"clickhouse\"}) or vector(0)) == bool 0) * 39, ((sum(increase(ClickHouseProfileEvents_RejectedInserts[5m])) or vector(0)) > bool 0) * 37, ((sum(increase(ClickHouseProfileEvents_FailedQuery[5m])) or vector(0)) > bool 0) * 26, ((max(ClickHouseAsyncMetrics_MaxPartCountForPartition) or vector(0)) > bool 300) * 25, ((min(ClickHouseAsyncMetrics_FilesystemMainPathAvailableBytes / ClickHouseAsyncMetrics_FilesystemMainPathTotalBytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(ClickHouseProfileEvents_DelayedInserts[5m])) or vector(0)) > bool 0) * 22, ((max(sum(rate(ClickHouseProfileEvents_InsertQueryTimeMicroseconds[5m])) / sum(rate(ClickHouseProfileEvents_InsertQuery[5m])) / 1e6) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"grafana\"}) or vector(0)) == bool 0) * 39, ((sum(increase(grafana_http_request_duration_seconds_count{status_code=~\"5..\"}[5m])) or vector(0)) > bool 0) * 26, ((sum(increase(grafana_plugin_request_total{status=\"error\"}[5m])) or vector(0)) > bool 0) * 26, ((max(histogram_quantile(0.95, sum by (le) (rate(grafana_http_request_duration_seconds_bucket{handler=\"/api/ds/query\"}[5m])))) or vector(0)) > bool 2) * 10, vector(0)))",
+          "expr": "max(max(((max(up{job=\"machine\"}) or vector(0)) == bool 0) * 39, ((count(sysmon_machine_reading_ok == 0) or vector(0)) > bool 0) * 27, ((max(sysmon_sample_duration_seconds{collector=\"machine\"}) or vector(0)) > bool 1) * 10, ((max(scrape_duration_seconds{job=\"machine\"}) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"apps\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"apps\"}) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"apps\"}) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"claude-limits-reads\"}) or vector(0)) == bool 0) * 39, ((max(claude_limits_last_read_outcome{outcome!~\"ok|no_login|http_401|http_429|http_5..\"}) or vector(0)) > bool 0) * 35, ((max(claude_limits_last_read_outcome{outcome=\"no_login\"}) or vector(0)) > bool 0) * 34, ((max(claude_limits_last_read_outcome{outcome=\"http_401\"}) or vector(0)) > bool 0) * 33, ((max(time() - claude_limits_last_success_timestamp_seconds) * max(claude_limits_last_read_outcome{outcome=\"ok\"}) or vector(0)) > bool 900) * 36, ((max(claude_limits_last_read_outcome{outcome=~\"http_5..\"}) or vector(0)) > bool 0) * 26, ((max(claude_limits_last_read_outcome{outcome=\"http_429\"}) or vector(0)) > bool 0) * 22, ((max(claude_limits_last_read_duration_seconds) or vector(0)) > bool 5) * 10, vector(0)), max(((max(up{job=\"victoria-metrics\"}) or vector(0)) == bool 0) * 39, ((max(vm_storage_is_read_only) or vector(0)) > bool 0) * 37, ((sum(increase(vm_log_messages_total{level=~\"error|fatal|panic\"}[5m])) or vector(0)) > bool 0) * 26, ((min(vm_free_disk_space_bytes / vm_total_disk_space_bytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(vm_concurrent_select_limit_timeout_total[5m])) or vector(0)) > bool 0) * 22, ((sum(increase(vm_concurrent_insert_limit_timeout_total[5m])) or vector(0)) > bool 0) * 22, ((sum(increase(vm_slow_queries_total[5m])) or vector(0)) > bool 0) * 10, ((max(rate(process_cpu_seconds_total{job=\"victoria-metrics\"}[5m]) / vm_available_cpu_cores) or vector(0)) > bool 0.8) * 10, vector(0)), max(((max(up{job=\"otelcol\"}) or vector(0)) == bool 0) * 39, ((sum(increase(otelcol_exporter_send_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_exporter_enqueue_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_receiver_refused_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_receiver_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((max(otelcol_exporter_queue_size / otelcol_exporter_queue_capacity) or vector(0)) > bool 0.05) * 23, ((max(histogram_quantile(0.95, sum by (le) (rate(rpc_server_call_duration_bucket{job=\"otelcol\"}[5m])))) or vector(0)) > bool 0.5) * 10, ((max(min_over_time(otelcol_exporter_in_flight_requests[1m])) or vector(0)) > bool 0) * 10, vector(0)), max(((max(up{job=\"clickhouse\"}) or vector(0)) == bool 0) * 39, ((sum(increase(ClickHouseProfileEvents_RejectedInserts[5m])) or vector(0)) > bool 0) * 37, ((sum(increase(ClickHouseProfileEvents_FailedQuery[5m])) or vector(0)) > bool 0) * 26, ((max(ClickHouseAsyncMetrics_MaxPartCountForPartition) or vector(0)) > bool 300) * 25, ((min(ClickHouseAsyncMetrics_FilesystemMainPathAvailableBytes / ClickHouseAsyncMetrics_FilesystemMainPathTotalBytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(ClickHouseProfileEvents_DelayedInserts[5m])) or vector(0)) > bool 0) * 22, ((max(sum(rate(ClickHouseProfileEvents_InsertQueryTimeMicroseconds[5m])) / sum(rate(ClickHouseProfileEvents_InsertQuery[5m])) / 1e6) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"grafana\"}) or vector(0)) == bool 0) * 39, ((sum(increase(grafana_http_request_duration_seconds_count{status_code=~\"5..\"}[5m])) or vector(0)) > bool 0) * 26, ((sum(increase(grafana_plugin_request_total{status=\"error\"}[5m])) or vector(0)) > bool 0) * 26, ((max(histogram_quantile(0.95, sum by (le) (rate(grafana_http_request_duration_seconds_bucket{handler=\"/api/ds/query\"}[5m])))) or vector(0)) > bool 2) * 10, vector(0)))",
           "legendFormat": "Verdict"
         }
       ],
@@ -135,7 +135,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(((max(up{job=\"machine\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"machine\"}) or vector(0)) > bool 1) * 10, ((max(scrape_duration_seconds{job=\"machine\"}) or vector(0)) > bool 1) * 10, vector(0))",
+          "expr": "max(((max(up{job=\"machine\"}) or vector(0)) == bool 0) * 39, ((count(sysmon_machine_reading_ok == 0) or vector(0)) > bool 0) * 27, ((max(sysmon_sample_duration_seconds{collector=\"machine\"}) or vector(0)) > bool 1) * 10, ((max(scrape_duration_seconds{job=\"machine\"}) or vector(0)) > bool 1) * 10, vector(0))",
           "legendFormat": "machine"
         },
         {
@@ -234,40 +234,45 @@
                   "color": "orange",
                   "index": 6
                 },
+                "27": {
+                  "text": "Missing readings",
+                  "color": "orange",
+                  "index": 7
+                },
                 "33": {
                   "text": "Login expired",
                   "color": "red",
-                  "index": 7
+                  "index": 8
                 },
                 "34": {
                   "text": "No login",
                   "color": "red",
-                  "index": 8
+                  "index": 9
                 },
                 "35": {
                   "text": "Read failed",
                   "color": "red",
-                  "index": 9
+                  "index": 10
                 },
                 "36": {
                   "text": "Stalled",
                   "color": "red",
-                  "index": 10
+                  "index": 11
                 },
                 "37": {
                   "text": "Rejecting inserts",
                   "color": "red",
-                  "index": 11
+                  "index": 12
                 },
                 "38": {
                   "text": "Dropping events",
                   "color": "red",
-                  "index": 12
+                  "index": 13
                 },
                 "39": {
                   "text": "Down",
                   "color": "red",
-                  "index": 13
+                  "index": 14
                 }
               }
             }
@@ -329,7 +334,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(((max(up{job=\"machine\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"machine\"}) or vector(0)) > bool 1) * 10, ((max(scrape_duration_seconds{job=\"machine\"}) or vector(0)) > bool 1) * 10, vector(0))",
+          "expr": "max(((max(up{job=\"machine\"}) or vector(0)) == bool 0) * 39, ((count(sysmon_machine_reading_ok == 0) or vector(0)) > bool 0) * 27, ((max(sysmon_sample_duration_seconds{collector=\"machine\"}) or vector(0)) > bool 1) * 10, ((max(scrape_duration_seconds{job=\"machine\"}) or vector(0)) > bool 1) * 10, vector(0))",
           "legendFormat": "machine status",
           "instant": true,
           "range": false
@@ -751,40 +756,45 @@
                         "color": "orange",
                         "index": 6
                       },
+                      "27": {
+                        "text": "Missing readings",
+                        "color": "orange",
+                        "index": 7
+                      },
                       "33": {
                         "text": "Login expired",
                         "color": "red",
-                        "index": 7
+                        "index": 8
                       },
                       "34": {
                         "text": "No login",
                         "color": "red",
-                        "index": 8
+                        "index": 9
                       },
                       "35": {
                         "text": "Read failed",
                         "color": "red",
-                        "index": 9
+                        "index": 10
                       },
                       "36": {
                         "text": "Stalled",
                         "color": "red",
-                        "index": 10
+                        "index": 11
                       },
                       "37": {
                         "text": "Rejecting inserts",
                         "color": "red",
-                        "index": 11
+                        "index": 12
                       },
                       "38": {
                         "text": "Dropping events",
                         "color": "red",
-                        "index": 12
+                        "index": 13
                       },
                       "39": {
                         "text": "Down",
                         "color": "red",
-                        "index": 13
+                        "index": 14
                       }
                     }
                   }
@@ -4281,7 +4291,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(((max(up{job=\"machine\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"machine\"}) or vector(0)) > bool 1) * 10, ((max(scrape_duration_seconds{job=\"machine\"}) or vector(0)) > bool 1) * 10, vector(0))",
+          "expr": "max(((max(up{job=\"machine\"}) or vector(0)) == bool 0) * 39, ((count(sysmon_machine_reading_ok == 0) or vector(0)) > bool 0) * 27, ((max(sysmon_sample_duration_seconds{collector=\"machine\"}) or vector(0)) > bool 1) * 10, ((max(scrape_duration_seconds{job=\"machine\"}) or vector(0)) > bool 1) * 10, vector(0))",
           "legendFormat": "machine"
         },
         {
@@ -4380,40 +4390,45 @@
                   "color": "orange",
                   "index": 6
                 },
+                "27": {
+                  "text": "Missing readings",
+                  "color": "orange",
+                  "index": 7
+                },
                 "33": {
                   "text": "Login expired",
                   "color": "red",
-                  "index": 7
+                  "index": 8
                 },
                 "34": {
                   "text": "No login",
                   "color": "red",
-                  "index": 8
+                  "index": 9
                 },
                 "35": {
                   "text": "Read failed",
                   "color": "red",
-                  "index": 9
+                  "index": 10
                 },
                 "36": {
                   "text": "Stalled",
                   "color": "red",
-                  "index": 10
+                  "index": 11
                 },
                 "37": {
                   "text": "Rejecting inserts",
                   "color": "red",
-                  "index": 11
+                  "index": 12
                 },
                 "38": {
                   "text": "Dropping events",
                   "color": "red",
-                  "index": 12
+                  "index": 13
                 },
                 "39": {
                   "text": "Down",
                   "color": "red",
-                  "index": 13
+                  "index": 14
                 }
               }
             }
@@ -4455,7 +4470,7 @@
         "x": 0,
         "y": 32,
         "w": 24,
-        "h": 17
+        "h": 20
       },
       "targets": [],
       "fieldConfig": {
@@ -4464,7 +4479,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Start with `bin/sysmon status`, then the component's log in `logs/`.\n\n| Status | Means | Do |\n|---|---|---|\n| Down | VictoriaMetrics cannot scrape it: it stopped, or a collector of sysmon-procs failed its last sample. | Restart its group: `bin/sysmon metrics stop`, then `bin/sysmon metrics`. For the Collector or ClickHouse, the same with `telemetry`. |\n| Login expired | The usage API refused the Keychain login. | Open Claude Code, which renews it. |\n| No login | The Keychain holds no Claude.ai login. | Sign in to Claude Code. |\n| Read failed | The plan limits collector could not reach or understand the usage API. | Read `logs/sysmon-procs.log`. |\n| Stalled | The plan limits collector has not read for 15 minutes. | Restart the metrics group. |\n| Rejecting inserts | A store refuses new data: VictoriaMetrics went read-only, or ClickHouse rejected an insert. | Free disk space, then read the store's log. |\n| Dropping events | The Collector refused or lost Claude Code events. | Check ClickHouse, then `logs/otelcol.log`. |\n| Throttled | The usage API answered 429, VictoriaMetrics refused work that waited too long for a slot, or ClickHouse delayed an insert. | Wait. The plan limits collector reads again in 5 minutes. |\n| Backlog | Events wait in the Collector's queue for ClickHouse. | Check ClickHouse. |\n| Low disk | Under 5% of the disk is free. | Free disk space before the store stops writing. |\n| Too many parts | A ClickHouse partition holds over 300 parts. It slows inserts at 1000. | Check the merges below. |\n| Errors | Requests failed in the last 5 minutes, or the usage API answered 5xx. | Read the component's log. |\n| Slow | Work takes longer than usual. | Watch the latency charts below. |\n"
+        "content": "Start with `bin/sysmon status`, then the component's log in `logs/`.\n\n| Status | Means | Do |\n|---|---|---|\n| Down | VictoriaMetrics cannot scrape it: it stopped, or a collector of sysmon-procs failed its last sample or has not finished one in two intervals. | Restart its group: `bin/sysmon metrics stop`, then `bin/sysmon metrics`. For the Collector or ClickHouse, the same with `telemetry`. |\n| Login expired | The usage API refused the Keychain login. | Open Claude Code, which renews it. |\n| No login | The Keychain holds no Claude.ai login. | Sign in to Claude Code. |\n| Read failed | The plan limits collector could not reach or understand the usage API. | Read `logs/sysmon-procs.log`. |\n| Stalled | The plan limits collector has not read for 15 minutes. | Restart the metrics group. |\n| Rejecting inserts | A store refuses new data: VictoriaMetrics went read-only, or ClickHouse rejected an insert. | Free disk space, then read the store's log. |\n| Dropping events | The Collector refused or lost Claude Code events. | Check ClickHouse, then `logs/otelcol.log`. |\n| Throttled | The usage API answered 429, VictoriaMetrics refused work that waited too long for a slot, or ClickHouse delayed an insert. | Wait. The plan limits collector reads again in 5 minutes. |\n| Backlog | Events wait in the Collector's queue for ClickHouse. | Check ClickHouse. |\n| Low disk | Under 5% of the disk is free. | Free disk space before the store stops writing. |\n| Too many parts | A ClickHouse partition holds over 300 parts. It slows inserts at 1000. | Check the merges below. |\n| Errors | Requests failed in the last 5 minutes, or the usage API answered 5xx. | Read the component's log. |\n| Missing readings | The machine collector failed to read part of the Mac, such as the SMC's sensors, and leaves that part off its page. | `logs/sysmon-procs.log` names the reading. It retries every sample. |\n| Slow | Work takes longer than usual. | Watch the latency charts below. |\n"
       }
     },
     {
@@ -4474,7 +4489,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 49,
+        "y": 52,
         "w": 24,
         "h": 1
       },
@@ -4490,7 +4505,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 50,
+        "y": 53,
         "w": 12,
         "h": 7
       },
@@ -4546,7 +4561,7 @@
           "mode": "single"
         }
       },
-      "description": "Red is a scrape that failed. Each collector answers 503 while its last sample failed, so claude-limits goes red with a throttled or expired read. claude-limits-reads always answers while sysmon-procs runs."
+      "description": "Red is a scrape that failed. Each collector answers 503 while its last sample failed or is two intervals old, so claude-limits goes red with a throttled or expired read. claude-limits-reads always answers while sysmon-procs runs."
     },
     {
       "id": 8,
@@ -4558,7 +4573,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 50,
+        "y": 53,
         "w": 12,
         "h": 7
       },
@@ -4614,7 +4629,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 57,
+        "y": 60,
         "w": 8,
         "h": 7
       },
@@ -4674,7 +4689,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 57,
+        "y": 60,
         "w": 8,
         "h": 7
       },
@@ -4770,7 +4785,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 57,
+        "y": 60,
         "w": 8,
         "h": 7
       },
@@ -4823,7 +4838,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 64,
+        "y": 67,
         "w": 24,
         "h": 1
       },
@@ -4839,7 +4854,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 65,
+        "y": 68,
         "w": 8,
         "h": 7
       },
@@ -4949,7 +4964,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 65,
+        "y": 68,
         "w": 8,
         "h": 7
       },
@@ -5045,7 +5060,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 65,
+        "y": 68,
         "w": 8,
         "h": 7
       },
@@ -5058,6 +5073,15 @@
           },
           "expr": "max(sysmon_sample_duration_seconds{collector=\"machine\"})",
           "legendFormat": "Sample"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "count(sysmon_machine_reading_ok == 0) or vector(0)",
+          "legendFormat": "Failed readings"
         }
       ],
       "fieldConfig": {
@@ -5090,6 +5114,41 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed readings"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisSoftMax",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
           }
         ]
       },
@@ -5105,7 +5164,7 @@
           "sort": "desc"
         }
       },
-      "description": "How long reading the whole machine took, most of it the SMC's temperature sensors."
+      "description": "How long reading the whole machine took, most of it the SMC's temperature sensors, and how many of its readings failed. A failed reading leaves only its own part of the machine off the page, and the collector's log names it."
     },
     {
       "id": 16,
@@ -5117,7 +5176,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 72,
+        "y": 75,
         "w": 10,
         "h": 7
       },
@@ -5254,7 +5313,7 @@
       },
       "gridPos": {
         "x": 10,
-        "y": 72,
+        "y": 75,
         "w": 7,
         "h": 7
       },
@@ -5364,7 +5423,7 @@
       },
       "gridPos": {
         "x": 17,
-        "y": 72,
+        "y": 75,
         "w": 7,
         "h": 7
       },
@@ -5433,7 +5492,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 79,
+        "y": 82,
         "w": 24,
         "h": 1
       },
@@ -5449,7 +5508,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 80,
+        "y": 83,
         "w": 8,
         "h": 7
       },
@@ -5505,7 +5564,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 80,
+        "y": 83,
         "w": 8,
         "h": 7
       },
@@ -5605,7 +5664,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 80,
+        "y": 83,
         "w": 8,
         "h": 7
       },
@@ -5705,7 +5764,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 87,
+        "y": 90,
         "w": 8,
         "h": 7
       },
@@ -5761,7 +5820,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 87,
+        "y": 90,
         "w": 8,
         "h": 7
       },
@@ -5817,7 +5876,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 87,
+        "y": 90,
         "w": 8,
         "h": 7
       },
@@ -5951,7 +6010,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 94,
+        "y": 97,
         "w": 8,
         "h": 7
       },
@@ -6061,7 +6120,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 94,
+        "y": 97,
         "w": 8,
         "h": 7
       },
@@ -6156,7 +6215,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 94,
+        "y": 97,
         "w": 8,
         "h": 7
       },
@@ -6321,7 +6380,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 101,
+        "y": 104,
         "w": 24,
         "h": 1
       },
@@ -6337,7 +6396,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 102,
+        "y": 105,
         "w": 8,
         "h": 7
       },
@@ -6433,7 +6492,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 102,
+        "y": 105,
         "w": 8,
         "h": 7
       },
@@ -6577,7 +6636,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 102,
+        "y": 105,
         "w": 8,
         "h": 7
       },
@@ -6691,7 +6750,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 109,
+        "y": 112,
         "w": 8,
         "h": 7
       },
@@ -6765,7 +6824,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 109,
+        "y": 112,
         "w": 8,
         "h": 7
       },
@@ -6869,7 +6928,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 109,
+        "y": 112,
         "w": 8,
         "h": 7
       },
@@ -7002,7 +7061,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 116,
+        "y": 119,
         "w": 24,
         "h": 1
       },
@@ -7018,7 +7077,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 117,
+        "y": 120,
         "w": 8,
         "h": 7
       },
@@ -7118,7 +7177,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 117,
+        "y": 120,
         "w": 8,
         "h": 7
       },
@@ -7214,7 +7273,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 117,
+        "y": 120,
         "w": 8,
         "h": 7
       },
@@ -7358,7 +7417,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 124,
+        "y": 127,
         "w": 8,
         "h": 7
       },
@@ -7478,7 +7537,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 124,
+        "y": 127,
         "w": 8,
         "h": 7
       },
@@ -7550,7 +7609,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 124,
+        "y": 127,
         "w": 8,
         "h": 7
       },
@@ -7649,7 +7708,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 131,
+        "y": 134,
         "w": 12,
         "h": 7
       },
@@ -7712,7 +7771,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 131,
+        "y": 134,
         "w": 4,
         "h": 7
       },
@@ -7767,7 +7826,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 131,
+        "y": 134,
         "w": 8,
         "h": 7
       },
@@ -7829,7 +7888,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 138,
+        "y": 141,
         "w": 24,
         "h": 1
       },
@@ -7845,7 +7904,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 139,
+        "y": 142,
         "w": 8,
         "h": 7
       },
@@ -7932,7 +7991,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 139,
+        "y": 142,
         "w": 8,
         "h": 7
       },
@@ -7988,7 +8047,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 139,
+        "y": 142,
         "w": 8,
         "h": 7
       },
@@ -8060,7 +8119,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 146,
+        "y": 149,
         "w": 8,
         "h": 7
       },
@@ -8116,7 +8175,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 146,
+        "y": 149,
         "w": 8,
         "h": 7
       },
@@ -8220,7 +8279,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 146,
+        "y": 149,
         "w": 8,
         "h": 7
       },
@@ -8321,7 +8380,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 153,
+        "y": 156,
         "w": 24,
         "h": 1
       },
@@ -8337,7 +8396,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 154,
+        "y": 157,
         "w": 8,
         "h": 8
       },
@@ -8472,7 +8531,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 154,
+        "y": 157,
         "w": 8,
         "h": 8
       },
@@ -8607,7 +8666,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 154,
+        "y": 157,
         "w": 8,
         "h": 8
       },
