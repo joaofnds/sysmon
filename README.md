@@ -198,13 +198,14 @@ and the power adapter from the I/O Registry. Its counters run from boot, so the 
 their rate.
 
 Each of those readings succeeds or fails on its own. One that fails leaves only its own
-part off the page, sets `sysmon_machine_reading_ok{reading="smc"}` to 0, and is logged
-once when it starts failing and once when it works again. The services dashboard shows it
-as Missing readings. A temperature, fan or the whole-machine power the SMC has no value
-for is left off the page without failing the reading. When a call to the SMC or a sample
-of IOReport fails, the collector opens it again on the next sample, and waits twice as
-many samples after each further failure in a row, up to 32, so a part that stays broken
-costs little. A learning test checks that every reading comes back plausible on this Mac, and that IOReport lists the
+part off the page, sets its `sysmon_machine_reading_ok` series, such as
+`{reading="smc"}`, to 0, and is logged once when it starts failing and once when it works
+again. The services dashboard shows it as Missing readings. A temperature, a fan or the
+whole-machine power whose key this Mac's SMC does not have is left off the page without
+failing the reading. When a read of the SMC or a sample of IOReport fails, the collector
+opens it again on the next sample, and waits twice as many samples after each further
+failure in a row, up to 32, so a part that stays broken costs little. A learning test
+checks that every reading comes back plausible on this Mac, and that IOReport lists the
 cores in the order macOS numbers the CPUs:
 
     cd sysmon-exporter && nix shell nixpkgs#go -c env -u GOROOT go test -count=1 -tags learning -run TestMachineLearning ./machine
