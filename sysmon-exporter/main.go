@@ -1,4 +1,4 @@
-// Command sysmond serves, in the Prometheus text format, what this Mac and each app
+// Command sysmon-exporter serves, in the Prometheus text format, what this Mac and each app
 // on it use, and how much of the Claude plan's usage limits is used. Each collector
 // samples on its own schedule and serves its last sample at /metrics/<collector>, so one
 // failing leaves the others served.
@@ -21,8 +21,8 @@ import (
 	"syscall"
 	"time"
 
-	"sysmond/claude"
-	"sysmond/machine"
+	"sysmon-exporter/claude"
+	"sysmon-exporter/machine"
 )
 
 var allCollectors = []string{"apps", "machine", "claude"}

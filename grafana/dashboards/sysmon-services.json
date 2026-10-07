@@ -2894,7 +2894,7 @@
               "config": {
                 "text": {
                   "mode": "fixed",
-                  "fixed": "collectors of sysmond :2113"
+                  "fixed": "collectors of sysmon-exporter :2113"
                 },
                 "color": {
                   "fixed": "#8E8E8E"
@@ -4479,7 +4479,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Start with `bin/sysmon status`, then the component's log in `logs/`.\n\n| Status | Means | Do |\n|---|---|---|\n| Down | VictoriaMetrics cannot scrape it: it stopped, or a collector of sysmond failed its last sample or has not finished one in two intervals. | Restart its group: `bin/sysmon metrics stop`, then `bin/sysmon metrics`. For the Collector or ClickHouse, the same with `telemetry`. |\n| Login expired | The usage API refused the Keychain login. | Open Claude Code, which renews it. |\n| No login | The Keychain holds no Claude.ai login. | Sign in to Claude Code. |\n| Read failed | The plan limits collector could not reach or understand the usage API. | Read `logs/sysmond.log`. |\n| Stalled | The plan limits collector has not read for 15 minutes. | Restart the metrics group. |\n| Rejecting inserts | A store refuses new data: VictoriaMetrics went read-only, or ClickHouse rejected an insert. | Free disk space, then read the store's log. |\n| Dropping events | The Collector refused or lost Claude Code events. | Check ClickHouse, then `logs/otelcol.log`. |\n| Throttled | The usage API answered 429, VictoriaMetrics refused work that waited too long for a slot, or ClickHouse delayed an insert. | Wait. The plan limits collector reads again in 5 minutes. |\n| Backlog | Events wait in the Collector's queue for ClickHouse. | Check ClickHouse. |\n| Low disk | Under 5% of the disk is free. | Free disk space before the store stops writing. |\n| Too many parts | A ClickHouse partition holds over 300 parts. It slows inserts at 1000. | Check the merges below. |\n| Errors | Requests failed in the last 5 minutes, or the usage API answered 5xx. | Read the component's log. |\n| Missing readings | The machine collector failed to read part of the Mac, such as the SMC's sensors, and leaves that part off its page. | `logs/sysmond.log` names the reading. It retries every sample. |\n| Slow | Work takes longer than usual. | Watch the latency charts below. |\n"
+        "content": "Start with `bin/sysmon status`, then the component's log in `logs/`.\n\n| Status | Means | Do |\n|---|---|---|\n| Down | VictoriaMetrics cannot scrape it: it stopped, or a collector of sysmon-exporter failed its last sample or has not finished one in two intervals. | Restart its group: `bin/sysmon metrics stop`, then `bin/sysmon metrics`. For the Collector or ClickHouse, the same with `telemetry`. |\n| Login expired | The usage API refused the Keychain login. | Open Claude Code, which renews it. |\n| No login | The Keychain holds no Claude.ai login. | Sign in to Claude Code. |\n| Read failed | The plan limits collector could not reach or understand the usage API. | Read `logs/sysmon-exporter.log`. |\n| Stalled | The plan limits collector has not read for 15 minutes. | Restart the metrics group. |\n| Rejecting inserts | A store refuses new data: VictoriaMetrics went read-only, or ClickHouse rejected an insert. | Free disk space, then read the store's log. |\n| Dropping events | The Collector refused or lost Claude Code events. | Check ClickHouse, then `logs/otelcol.log`. |\n| Throttled | The usage API answered 429, VictoriaMetrics refused work that waited too long for a slot, or ClickHouse delayed an insert. | Wait. The plan limits collector reads again in 5 minutes. |\n| Backlog | Events wait in the Collector's queue for ClickHouse. | Check ClickHouse. |\n| Low disk | Under 5% of the disk is free. | Free disk space before the store stops writing. |\n| Too many parts | A ClickHouse partition holds over 300 parts. It slows inserts at 1000. | Check the merges below. |\n| Errors | Requests failed in the last 5 minutes, or the usage API answered 5xx. | Read the component's log. |\n| Missing readings | The machine collector failed to read part of the Mac, such as the SMC's sensors, and leaves that part off its page. | `logs/sysmon-exporter.log` names the reading. It retries every sample. |\n| Slow | Work takes longer than usual. | Watch the latency charts below. |\n"
       }
     },
     {
@@ -4561,7 +4561,7 @@
           "mode": "single"
         }
       },
-      "description": "Red is a scrape that failed. Each collector answers 503 while its last sample failed or is two intervals old, so claude goes red with a throttled or expired read. claude-reads always answers while sysmond runs."
+      "description": "Red is a scrape that failed. Each collector answers 503 while its last sample failed or is two intervals old, so claude goes red with a throttled or expired read. claude-reads always answers while sysmon-exporter runs."
     },
     {
       "id": 8,
@@ -4834,7 +4834,7 @@
     {
       "id": 12,
       "type": "row",
-      "title": "The collectors of sysmond",
+      "title": "The collectors of sysmon-exporter",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -8407,7 +8407,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "sum by (app) (label_replace(rate(sysmon_process_cpu_seconds_total{app=~\"sysmond|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*\"}[$__rate_interval]), \"app\", \"grafana\", \"app\", \"gpx_.*\")) * 100",
+          "expr": "sum by (app) (label_replace(rate(sysmon_process_cpu_seconds_total{app=~\"sysmon-exporter|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*\"}[$__rate_interval]), \"app\", \"grafana\", \"app\", \"gpx_.*\")) * 100",
           "legendFormat": "{{app}}"
         }
       ],
@@ -8433,7 +8433,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "sysmond"
+              "options": "sysmon-exporter"
             },
             "properties": [
               {
@@ -8542,7 +8542,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "sum by (app) (label_replace(sysmon_process_resident_bytes{app=~\"sysmond|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*\"}, \"app\", \"grafana\", \"app\", \"gpx_.*\"))",
+          "expr": "sum by (app) (label_replace(sysmon_process_resident_bytes{app=~\"sysmon-exporter|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*\"}, \"app\", \"grafana\", \"app\", \"gpx_.*\"))",
           "legendFormat": "{{app}}"
         }
       ],
@@ -8568,7 +8568,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "sysmond"
+              "options": "sysmon-exporter"
             },
             "properties": [
               {
@@ -8677,7 +8677,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "sum by (app) (label_replace(rate(sysmon_process_energy_joules_total{app=~\"sysmond|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*\"}[$__rate_interval]), \"app\", \"grafana\", \"app\", \"gpx_.*\"))",
+          "expr": "sum by (app) (label_replace(rate(sysmon_process_energy_joules_total{app=~\"sysmon-exporter|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*\"}[$__rate_interval]), \"app\", \"grafana\", \"app\", \"gpx_.*\"))",
           "legendFormat": "{{app}}"
         }
       ],
@@ -8703,7 +8703,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "sysmond"
+              "options": "sysmon-exporter"
             },
             "properties": [
               {

@@ -1,6 +1,6 @@
 # sysmon
 
-A local monitor for this Mac. `sysmond`, in `sysmond/`, samples the whole machine's CPU
+A local monitor for this Mac. `sysmon-exporter`, in `sysmon-exporter/`, samples the whole machine's CPU
 time and frequency, load, GPU, power, temperatures, fans, memory and its pressure, swap,
 network, disk and battery, measures the same resources for each app, and reads how much of
 each usage limit of the Claude plan is used.
@@ -65,8 +65,8 @@ flowchart LR
   claude("`**Claude Code**
   OTLP events`")
 
-  subgraph metrics["bin/sysmon metrics · runs until stopped"]
-    sysmond("`**sysmond**
+  subgraph metrics["bin/sysmon metrics · until stopped or logout"]
+    exporter("`**sysmon-exporter**
     each app, the machine
     and plan limits
     :2113`")
@@ -89,9 +89,9 @@ flowchart LR
   bin/sysmon grafana
   until logout`")
 
-  mac -.-> sysmond
-  anthropic -.-> sysmond
-  sysmond -.-> vm
+  mac -.-> exporter
+  anthropic -.-> exporter
+  exporter -.-> vm
   claude --> otelcol
   otelcol --> ch
   vm & ch -.-> grafana
@@ -101,7 +101,7 @@ flowchart LR
   classDef telem fill:#EDE7F8,stroke:#A990DC,color:#1A1C1E
   classDef view fill:#E6F1FB,stroke:#8AB4E0,color:#1A1C1E
   class mac,anthropic,claude source
-  class sysmond,vm metric
+  class exporter,vm metric
   class otelcol,ch telem
   class grafana view
   linkStyle default stroke-width:1.5px
@@ -112,7 +112,7 @@ flowchart LR
 `bin/sysmon` starts, stops and reports on every service, and run alone it prints its
 commands. It is not on PATH, and its help and messages call it `sysmon`.
 
-    bin/sysmon metrics start   # starts sysmond, waits for its first samples, then
+    bin/sysmon metrics start   # starts sysmon-exporter, waits for its first samples, then
                                # starts VictoriaMetrics
     bin/sysmon metrics stop    # stops both and removes their launchd agents
     bin/sysmon status          # running or not, PIDs, CPU% and RSS of every service, the
@@ -169,9 +169,9 @@ Brave Browser. Processes outside any bundle group by executable name. Its limits
 IOReport reads CPU power as zero on this M5 Pro, so the dashboard charts only
 whole-machine and GPU power.
 
-Both listen on 127.0.0.1 only: sysmond on port 2113, VictoriaMetrics on 8428.
+Both listen on 127.0.0.1 only: sysmon-exporter on port 2113, VictoriaMetrics on 8428.
 
-`sysmond` runs three collectors, each sampling on its own schedule and serving its
+`sysmon-exporter` runs three collectors, each sampling on its own schedule and serving its
 last sample on a path of its own: `apps` at `/metrics/apps`, `machine` at
 `/metrics/machine` and `claude` at `/metrics/claude`. Its `-collectors` flag picks which
 run, all three by default, and `bin/sysmon metrics start` passes it the collectors whose
@@ -179,13 +179,13 @@ path `scrape.yml` scrapes, so deleting a collector's job from `scrape.yml` turns
 collector off. VictoriaMetrics scrapes each path as a target of its own, so a failing
 collector marks only its own target down.
 
-launchd runs sysmond as `sysmon.sysmond` and VictoriaMetrics as `sysmon.victoria-metrics`,
+launchd runs sysmon-exporter as `sysmon.sysmon-exporter` and VictoriaMetrics as `sysmon.victoria-metrics`,
 from agents in `run/` rather than `~/Library/LaunchAgents`, so neither starts at login.
-They log to `logs/sysmond.log` and `logs/victoria-metrics.log`.
+They log to `logs/sysmon-exporter.log` and `logs/victoria-metrics.log`.
 
 When a sample of the processes fails, `/metrics/apps` answers 503 until the next one
 succeeds, so VictoriaMetrics marks it down, the charts leave a gap rather than repeat the
-sample before, and `logs/sysmond.log` says why. Every collector's page also answers
+sample before, and `logs/sysmon-exporter.log` says why. Every collector's page also answers
 503 once its last sample is older than two intervals and its timeout, so a sample that
 hangs shows as down rather than as the last good one.
 
@@ -205,30 +205,30 @@ The machine collector opens the SMC and IOReport again after a read of them fail
 checks that every reading comes back plausible on this Mac, and that IOReport lists the
 cores in the order macOS numbers the CPUs:
 
-    cd sysmond && nix shell nixpkgs#go -c env -u GOROOT go test -count=1 -tags learning -run TestMachineLearning ./machine
+    cd sysmon-exporter && nix shell nixpkgs#go -c env -u GOROOT go test -count=1 -tags learning -run TestMachineLearning ./machine
 
-`sysmond` keeps counting what an app's processes used after they exit, so the app's
+`sysmon-exporter` keeps counting what an app's processes used after they exit, so the app's
 rates stay right as they come and go. Each process drops off the page an hour after the
 last one of its name exits, even while the app runs on, and the app drops off with its last
 process. The hour counts only time the Mac is awake. A process that comes back after that
 starts its counters over, as a new one does.
 
 nettop takes five seconds to answer when it resolves addresses to names, so
-`sysmond` turns that off. A learning test checks that nettop still answers within a
+`sysmon-exporter` turns that off. A learning test checks that nettop still answers within a
 second:
 
-    cd sysmond && nix shell nixpkgs#go -c env -u GOROOT go test -count=1 -tags learning -run TestNettopLearning .
+    cd sysmon-exporter && nix shell nixpkgs#go -c env -u GOROOT go test -count=1 -tags learning -run TestNettopLearning .
 
 ## Claude plan limits
 
-The `claude` collector of `sysmond` reads how much of the Claude plan's five-hour session limit, its weekly
+The `claude` collector of `sysmon-exporter` reads how much of the Claude plan's five-hour session limit, its weekly
 limit, and the weekly limits that cover one model or one surface is used, and when each
 resets. It asks every five minutes, from the same endpoint Claude Code's `/usage` reads,
 `https://api.anthropic.com/api/oauth/usage`. Anthropic does not document that endpoint, so
 it can change or go away without notice. A learning test checks how the `claude` collector reads it
 against the real endpoint, signed in with this Mac's login:
 
-    cd sysmond && nix shell nixpkgs#go -c env -u GOROOT go test -count=1 -tags learning -run TestUsageAPILearning ./claude
+    cd sysmon-exporter && nix shell nixpkgs#go -c env -u GOROOT go test -count=1 -tags learning -run TestUsageAPILearning ./claude
 
 The Plan limits row of the Claude usage dashboard, http://localhost:3030/d/claude-usage,
 charts them. It reads VictoriaMetrics, so that row is blank while the metrics services are
@@ -239,13 +239,13 @@ keeps its average rate so far.
 It signs in with the Claude.ai login that Claude Code keeps in the Keychain item
 `Claude Code-credentials`, read again before every request, and it never refreshes that
 login. That item is in the login Keychain of the user signed in at the Mac, so
-`sysmond` has to run as that user, with that Keychain unlocked as it is after they
+`sysmon-exporter` has to run as that user, with that Keychain unlocked as it is after they
 sign in. When a read fails, for example because the login expired and Claude Code has not
 refreshed it yet, `/metrics/claude` answers 503 until a read succeeds again, five minutes later at
 the earliest. VictoriaMetrics then marks the target down, `bin/sysmon status` shows it, the
-charts leave a gap rather than repeat an old reading, and `logs/sysmond.log` says why.
+charts leave a gap rather than repeat an old reading, and `logs/sysmon-exporter.log` says why.
 
-`/metrics/claude/reads` answers even then. It counts the reads since `sysmond`
+`/metrics/claude/reads` answers even then. It counts the reads since `sysmon-exporter`
 started by how each ended: `ok`, `http_429` when the endpoint throttles them, `http_401`
 when the login expired, another `http_` code for any other refusal, `no_login` when the
 Keychain holds no Claude.ai login, and `failed` for anything else. It also gives how the
@@ -275,7 +275,7 @@ On this Mac chezmoi renders that file from `dot_claude/private_settings.json` in
                                  # starts the collector under launchd
     bin/sysmon telemetry stop    # stops both and removes their launchd agents
 
-Unlike sysmond and VictoriaMetrics, the collector and ClickHouse start again at login:
+Unlike sysmon-exporter and VictoriaMetrics, the collector and ClickHouse start again at login:
 launchd restarts either one when it exits and starts both at login, until
 `bin/sysmon telemetry stop`. Their agents are `sysmon.clickhouse` and `sysmon.otelcol` in
 `~/Library/LaunchAgents`, and they log to `logs/clickhouse.log` and `logs/otelcol.log`. At
@@ -355,7 +355,7 @@ status, the rate along each arrow, and the figures that show whether each part k
 Status over time shows when each status began, and the table under it says what each
 status means and what to do.
 
-A row per part follows: what VictoriaMetrics scrapes, the collectors of sysmond,
+A row per part follows: what VictoriaMetrics scrapes, the collectors of sysmon-exporter,
 VictoriaMetrics, the collector, ClickHouse, Grafana, and what each service
 costs the Mac in CPU, memory and power.
 
@@ -377,13 +377,13 @@ the JSON, then run it:
 | `data/` | VictoriaMetrics storage |
 | `clickhouse-data/` | ClickHouse storage, holding the Claude telemetry events |
 | `grafana-data/` | Grafana's own database |
-| `logs/` | The output of sysmond, VictoriaMetrics, ClickHouse, the collector and Grafana |
-| `run/` | The launchd agents of sysmond and VictoriaMetrics while the metrics run, and of Grafana while it runs |
+| `logs/` | The output of sysmon-exporter, VictoriaMetrics, ClickHouse, the collector and Grafana |
+| `run/` | The launchd agents of sysmon-exporter and VictoriaMetrics while the metrics run, and of Grafana while it runs |
 | `secrets/` | The generated passwords of the `otel` and `grafana` ClickHouse users |
-| `result-sysmond`, `result-victoriametrics` | Links to the Nix store paths `bin/sysmon metrics` runs |
+| `result-sysmon-exporter`, `result-victoriametrics` | Links to the Nix store paths `bin/sysmon metrics` runs |
 | `result-clickhouse`, `result-otelcol-contrib` | Links to the Nix store paths `bin/sysmon telemetry` runs |
 | `result-grafana`, `result-grafana-plugins` | Links to the Grafana build and its ClickHouse plugin, which `bin/sysmon grafana` runs |
-| `sysmond/` | Source of `sysmond`, with its collectors of each app in `sysmond/` itself, of the machine in `sysmond/machine/` and of the Claude plan limits in `sysmond/claude/` |
+| `sysmon-exporter/` | Source of `sysmon-exporter`, with its collectors of each app in `sysmon-exporter/` itself, of the machine in `sysmon-exporter/machine/` and of the Claude plan limits in `sysmon-exporter/claude/` |
 | `scrape.yml` | Scrape configuration |
 | `flake.nix`, `flake.lock` | The pinned packages |
 | `otelcol.yaml` | OpenTelemetry collector pipeline into ClickHouse |
@@ -418,7 +418,7 @@ samples.
 
     bin/sysmon uninstall
 
-It asks for confirmation, stops every service, removes the launchd agents of sysmond,
+It asks for confirmation, stops every service, removes the launchd agents of sysmon-exporter,
 VictoriaMetrics, ClickHouse, the collector and Grafana, and prints the commands that finish the job, without running them.
 For a clone at `/path/to/sysmon` they are:
 

@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"sysmond/prom"
+	"sysmon-exporter/prom"
 )
 
 // writer samples what a collector reads and writes it in the Prometheus text format.

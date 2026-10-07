@@ -3,7 +3,7 @@ set -u
 . "$(dirname "$0")/../lib.sh"
 
 RETENTION=90d
-SYSMOND_ADDR=127.0.0.1:2113
+EXPORTER_ADDR=127.0.0.1:2113
 VM_ADDR=127.0.0.1:8428
 CLICKHOUSE=$ROOT/result-clickhouse/bin/clickhouse
 GRAFANA_PORT=3030
@@ -13,9 +13,9 @@ usage() {
   cat <<EOF
 usage: sysmon <command> [<subcommand>]
 
-  sysmon metrics [start]     starts sysmond and VictoriaMetrics under launchd, which
+  sysmon metrics [start]     starts sysmon-exporter and VictoriaMetrics under launchd, which
                              restarts either if it exits, and runs the collectors
-                             of sysmond that scrape.yml scrapes
+                             of sysmon-exporter that scrape.yml scrapes
   sysmon metrics stop        stops them
   sysmon telemetry [start]   starts ClickHouse and the OpenTelemetry collector under
                              launchd, which starts them again at login
@@ -53,16 +53,16 @@ metrics_wait() (
   done
 )
 
-sysmond_collectors() {
+exporter_collectors() {
   awk '$1 == "metrics_path:" { print $2 }' scrape.yml | sed -n 's#^/metrics/\([a-z]*\)$#\1#p' | paste -sd , -
 }
 
-sysmond_has_sample() (
+exporter_has_sample() (
   for collector in $(echo "$1" | tr , ' '); do
     # A throttled or expired plan limits read leaves its page answering 503, which is no
     # reason to keep the rest from starting.
     [ "$collector" = claude ] && continue
-    curl -sf --max-time 2 "http://$SYSMOND_ADDR/metrics/$collector" >/dev/null || return 1
+    curl -sf --max-time 2 "http://$EXPORTER_ADDR/metrics/$collector" >/dev/null || return 1
   done
 )
 
@@ -73,7 +73,7 @@ vm_healthy() {
 metrics_start() (
   set -e
 
-  for svc in sysmond victoria-metrics; do
+  for svc in sysmon-exporter victoria-metrics; do
     if pid=$(agent_pid "$svc"); then
       echo "metrics: $svc is already running (pid $pid)" >&2
       return 1
@@ -88,22 +88,22 @@ metrics_start() (
     "" | s | *[!s] | *[!0-9]*s) echo "metrics: scrape_interval must be whole seconds like 10s, got '$interval'" >&2; return 1 ;;
   esac
   interval_seconds=${interval%s}
-  collectors=$(sysmond_collectors)
+  collectors=$(exporter_collectors)
   if [ -z "$collectors" ]; then
-    echo "metrics: scrape.yml scrapes no /metrics/<collector> of sysmond" >&2
+    echo "metrics: scrape.yml scrapes no /metrics/<collector> of sysmon-exporter" >&2
     return 1
   fi
 
-  nix build .#sysmond --out-link result-sysmond
+  nix build .#sysmon-exporter --out-link result-sysmon-exporter
   nix build .#victoriametrics --out-link result-victoriametrics
   private_dir data logs run
 
-  write_agent "$ROOT/run" sysmond Standard "$ROOT/result-sysmond/bin/sysmond" \
-    -listen "$SYSMOND_ADDR" -interval "$interval" -collectors "$collectors"
-  launchctl bootstrap "$LAUNCHD_DOMAIN" "$ROOT/run/sysmon.sysmond.plist" ||
-    { echo "metrics: launchd refused sysmon.sysmond" >&2; metrics_abort; }
-  echo "sysmond started with $collectors, waiting for its first sample"
-  metrics_wait sysmond $((interval_seconds + 30)) sysmond_has_sample "$collectors" || metrics_abort
+  write_agent "$ROOT/run" sysmon-exporter Standard "$ROOT/result-sysmon-exporter/bin/sysmon-exporter" \
+    -listen "$EXPORTER_ADDR" -interval "$interval" -collectors "$collectors"
+  launchctl bootstrap "$LAUNCHD_DOMAIN" "$ROOT/run/sysmon.sysmon-exporter.plist" ||
+    { echo "metrics: launchd refused sysmon.sysmon-exporter" >&2; metrics_abort; }
+  echo "sysmon-exporter started with $collectors, waiting for its first sample"
+  metrics_wait sysmon-exporter $((interval_seconds + 30)) exporter_has_sample "$collectors" || metrics_abort
 
   write_agent "$ROOT/run" victoria-metrics Standard /usr/bin/env GOMAXPROCS=2 \
     "$ROOT/result-victoriametrics/bin/victoria-metrics" \
@@ -121,7 +121,7 @@ metrics_stop() (
   set +e
 
   status=0
-  for svc in victoria-metrics sysmond; do
+  for svc in victoria-metrics sysmon-exporter; do
     stop_agent "$ROOT/run" "$svc" || status=1
   done
   return "$status"
@@ -263,7 +263,7 @@ grafana_stop() (
 )
 
 show_status() (
-  for svc in sysmond victoria-metrics $TELEMETRY_AGENTS grafana; do
+  for svc in sysmon-exporter victoria-metrics $TELEMETRY_AGENTS grafana; do
     if pid=$(agent_pid "$svc"); then
       ps -p "$pid" -o %cpu=,rss= |
         awk -v svc="$svc" -v pid="$pid" '{ printf "%-20s running  pid %-6s cpu %5s%%  rss %4d MB\n", svc, pid, $1, $2 / 1024 }'

@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"sysmond/prom"
+	"sysmon-exporter/prom"
 )
 
 // readsPage serves how the collector's reads of the usage API went. It answers even while
