@@ -11,14 +11,16 @@ import (
 
 var errUsageAPI = errors.New("the usage API answered with an error status")
 
+// statusError is an endpoint's answer other than 200.
 type statusError struct {
-	code   int
-	status string
+	endpoint error
+	code     int
+	status   string
 }
 
-func (e statusError) Error() string { return fmt.Sprintf("%v: %s", errUsageAPI, e.status) }
+func (e statusError) Error() string { return fmt.Sprintf("%v: %s", e.endpoint, e.status) }
 
-func (e statusError) Unwrap() error { return errUsageAPI }
+func (e statusError) Unwrap() error { return e.endpoint }
 
 // usageAPI is the endpoint Claude Code's /usage reads. Anthropic does not document it.
 type usageAPI struct {
@@ -48,7 +50,7 @@ func (a usageAPI) limits(ctx context.Context, token string) ([]limit, error) {
 
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		return nil, statusError{code: resp.StatusCode, status: resp.Status}
+		return nil, statusError{endpoint: errUsageAPI, code: resp.StatusCode, status: resp.Status}
 	}
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))

@@ -32,6 +32,7 @@ func main() {
 	collectors := flag.String("collectors", strings.Join(allCollectors, ","), "comma-separated collectors to run")
 	interval := flag.Duration("interval", 10*time.Second, "time between samples of the apps and of the machine")
 	claudeInterval := flag.Duration("claude-interval", 5*time.Minute, "time between reads of the Claude plan's usage limits")
+	claudeLogin := flag.String("claude-login", "secrets/claude-login", "file holding the Claude.ai login claude-sign-in saves, which the claude collector renews")
 	flag.Parse()
 
 	enabled, err := parseCollectors(*collectors)
@@ -55,7 +56,7 @@ func main() {
 		c.run("machine", *interval, *interval, func(_ context.Context, w io.Writer) error { return m.Write(w) })
 	}
 	if slices.Contains(enabled, "claude") {
-		limits := claude.New()
+		limits := claude.New(*claudeLogin)
 		c.mux.Handle("GET /metrics/claude/reads", limits.Reads())
 		c.run("claude", *claudeInterval, 30*time.Second, limits.Write)
 	}

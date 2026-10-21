@@ -14,21 +14,27 @@ func readOnce(t *testing.T, reads *readsPage, read func(t *testing.T) error) {
 	reads.record(read(t), time.Second, readAt)
 }
 
-func succeeding(t *testing.T) error {
-	_, err := readLimits(t.Context(), keychainHolding("access"), stubUsageAPI(t, http.StatusOK, oneSessionLimit))
+func readWith(t *testing.T, file loginFile, oauth oauthAPI, api usageAPI) error {
+	_, err := newTestCollector(file, oauth, api).readLimits(t.Context(), readAt)
 	return err
+}
+
+func succeeding(t *testing.T) error {
+	return readWith(t, fileHolding(t, freshLogin), renewing(t), stubUsageAPI(t, http.StatusOK, oneSessionLimit))
 }
 
 func answeredWith(status int, body string) func(t *testing.T) error {
 	return func(t *testing.T) error {
-		_, err := readLimits(t.Context(), keychainHolding("access"), stubUsageAPI(t, status, body))
-		return err
+		return readWith(t, fileHolding(t, freshLogin), renewing(t), stubUsageAPI(t, status, body))
 	}
 }
 
 func withoutLogin(t *testing.T) error {
-	_, err := readLimits(t.Context(), lockedKeychain, stubUsageAPI(t, http.StatusOK, oneSessionLimit))
-	return err
+	return readWith(t, noLoginFile(t), renewing(t), stubUsageAPI(t, http.StatusOK, oneSessionLimit))
+}
+
+func withExpiredLogin(t *testing.T) error {
+	return readWith(t, fileHolding(t, expiringLogin), refusingRenewal(t), stubUsageAPI(t, http.StatusOK, oneSessionLimit))
 }
 
 func assertServes(t *testing.T, reads http.Handler, want string) {
@@ -66,6 +72,14 @@ func TestReadsPage(t *testing.T) {
 		readOnce(t, &reads, withoutLogin)
 
 		assertServes(t, &reads, `claude_limits_reads_total{outcome="no_login"} 1`+"\n")
+	})
+
+	t.Run("counts a read whose login can no longer be renewed as login_expired", func(t *testing.T) {
+		var reads readsPage
+
+		readOnce(t, &reads, withExpiredLogin)
+
+		assertServes(t, &reads, `claude_limits_reads_total{outcome="login_expired"} 1`+"\n")
 	})
 
 	t.Run("counts any other failed read as failed", func(t *testing.T) {

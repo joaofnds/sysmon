@@ -61,7 +61,7 @@ flowchart LR
   the machine and each process`")
   anthropic("`**Anthropic API**
   every 5 minutes
-  Keychain sign-in`")
+  its own sign-in`")
   claude("`**Claude Code**
   OTLP events`")
 
@@ -122,8 +122,8 @@ commands. It is not on PATH, and its help and messages call it `sysmon`.
     bin/sysmon grafana stop    # stops Grafana
 
 A service named without `start` or `stop`, as in `bin/sysmon grafana`, starts.
-`bin/sysmon telemetry` is under Claude telemetry below, and `bin/sysmon uninstall` under
-Uninstall.
+`bin/sysmon claude sign-in` is under Claude plan limits below, `bin/sysmon telemetry` under
+Claude telemetry, and `bin/sysmon uninstall` under Uninstall.
 
 Dashboard: http://localhost:3030/d/mac-system, while Grafana runs. It reads
 VictoriaMetrics, so it shows data only while the metrics services run. Hover any chart and
@@ -228,10 +228,11 @@ The `claude` collector of `sysmon-exporter` reads how much of the Claude plan's 
 limit, and the weekly limits that cover one model or one surface is used, and when each
 resets. It asks every five minutes, from the same endpoint Claude Code's `/usage` reads,
 `https://api.anthropic.com/api/oauth/usage`. Anthropic does not document that endpoint, so
-it can change or go away without notice. A learning test checks how the `claude` collector reads it
-against the real endpoint, signed in with this Mac's login:
+it can change or go away without notice. Learning tests check that the endpoint still answers a
+read with the saved login, and that the token endpoint still refuses an unknown refresh token as
+an expired login. They never renew the saved login, since a renewal spends its refresh token:
 
-    cd sysmon-exporter && nix shell nixpkgs#go -c env -u GOROOT go test -count=1 -tags learning -run TestUsageAPILearning ./claude
+    cd sysmon-exporter && nix shell nixpkgs#go -c env -u GOROOT go test -count=1 -tags learning -run 'TestUsageAPILearning|TestOAuthAPILearning' ./claude
 
 The Plan limits row of the Claude usage dashboard, http://localhost:3030/d/claude-usage,
 charts them. It reads VictoriaMetrics, so that row is blank while the metrics services are
@@ -239,19 +240,31 @@ stopped. Its even pace line is how much of a limit would be used by now if the w
 were spread evenly up to the reset, so use above that line runs out before the reset if it
 keeps its average rate so far.
 
-It signs in with the Claude.ai login that Claude Code keeps in the Keychain item
-`Claude Code-credentials`, read again before every request, and it never refreshes that
-login. That item is in the login Keychain of the user signed in at the Mac, so
-`sysmon-exporter` has to run as that user, with that Keychain unlocked as it is after they
-sign in. When a read fails, for example because the login expired and Claude Code has not
-refreshed it yet, `/metrics/claude` answers 503 until a read succeeds again, five minutes later at
-the earliest. VictoriaMetrics then marks the target down, `bin/sysmon status` shows it, the
-charts leave a gap rather than repeat an old reading, and `logs/sysmon-exporter.log` says why.
+It reads with a Claude.ai login of its own, which this saves in `secrets/claude-login`:
+
+    bin/sysmon claude sign-in   # opens the Claude.ai sign-in in the browser and waits for it
+
+The sign-in asks only for the `user:profile` scope, which reads the account and its usage
+but cannot send prompts or spend any of the plan. It signs in as Claude Code's OAuth
+client, because the endpoint takes logins only from Claude's own clients. Claude Code's
+`claude setup-token` is no substitute: its token has only the `user:inference` scope, which
+the endpoint refuses with 403.
+
+Its access token lasts eight hours. The `claude` collector renews it ten minutes before it
+expires and saves the renewed login in place, since renewing spends the old refresh token.
+Renewal does not extend the login itself, which lasts about a month from the sign-in, so
+run `bin/sysmon claude sign-in` again when the dashboard reports the login expired. The
+running `sysmon-exporter` reads the file before every request and needs no restart.
+
+When a read fails, `/metrics/claude` answers 503 until a read succeeds again, five minutes
+later at the earliest. VictoriaMetrics then marks the target down, `bin/sysmon status`
+shows it, the charts leave a gap rather than repeat an old reading, and
+`logs/sysmon-exporter.log` says why.
 
 `/metrics/claude/reads` answers even then. It counts the reads since `sysmon-exporter`
-started by how each ended: `ok`, `http_429` when the endpoint throttles them, `http_401`
-when the login expired, another `http_` code for any other refusal, `no_login` when the
-Keychain holds no Claude.ai login, and `failed` for anything else. It also gives how the
+started by how each ended: `ok`, `http_429` when an endpoint throttles them, another
+`http_` code for any other refusal, `no_login` when no login is saved, `login_expired` when
+the login can no longer be renewed, and `failed` for anything else. It also gives how the
 last read ended, how long it took and when a read last succeeded. VictoriaMetrics scrapes
 it as the `claude-reads` target.
 
@@ -335,8 +348,8 @@ Both users log in with a password generated into `secrets/` the first time a scr
 it. ClickHouse gets only a SHA-256 hash of each, which `clickhouse/server` computes from
 those files every time launchd starts ClickHouse, so no config file or launchd agent holds a
 password. The scripts refuse a password file that ends in a newline, because the collector
-would read the newline as part of the password. To change the passwords, delete `secrets/`,
-rerun `bin/sysmon telemetry start`, and restart Grafana with
+would read the newline as part of the password. To change the passwords, delete
+`secrets/clickhouse-*`, rerun `bin/sysmon telemetry start`, and restart Grafana with
 `bin/sysmon grafana stop && bin/sysmon grafana start`.
 
 Grafana, the collector and ClickHouse listen on 127.0.0.1 only. The collector listens on
@@ -382,7 +395,7 @@ the JSON, then run it:
 | `grafana-data/` | Grafana's own database |
 | `logs/` | The output of sysmon-exporter, VictoriaMetrics, ClickHouse, the collector and Grafana |
 | `run/` | The launchd agents of sysmon-exporter and VictoriaMetrics while the metrics run, and of Grafana while it runs |
-| `secrets/` | The generated passwords of the `otel` and `grafana` ClickHouse users |
+| `secrets/` | The generated passwords of the `otel` and `grafana` ClickHouse users, and the Claude.ai login of the plan limits collector |
 | `result-sysmon-exporter`, `result-victoriametrics` | Links to the Nix store paths `bin/sysmon metrics` runs |
 | `result-clickhouse`, `result-otelcol-contrib` | Links to the Nix store paths `bin/sysmon telemetry` runs |
 | `result-grafana`, `result-grafana-plugins` | Links to the Grafana build and its ClickHouse plugin, which `bin/sysmon grafana` runs |

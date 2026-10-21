@@ -46,8 +46,12 @@ func outcomeOf(err error) string {
 		return "http_" + strconv.Itoa(refused.code)
 	}
 
-	if errors.Is(err, errNoAccessToken) {
+	if errors.Is(err, errNoLogin) {
 		return "no_login"
+	}
+
+	if errors.Is(err, errLoginExpired) {
+		return "login_expired"
 	}
 
 	return "failed"

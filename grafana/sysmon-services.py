@@ -173,9 +173,9 @@ COMPONENTS = [
         (SLOW, above('scrape_duration_seconds{job="apps"}', 1)))),
     ("plan limits", status(
         (DOWN, down("claude-reads")),
-        (READ_FAILED, present(LAST_READ % '!~"ok|no_login|http_401|http_429|http_5.."')),
+        (READ_FAILED, present(LAST_READ % '!~"ok|no_login|login_expired|http_401|http_429|http_5.."')),
         (NO_LOGIN, present(LAST_READ % '="no_login"')),
-        (LOGIN_EXPIRED, present(LAST_READ % '="http_401"')),
+        (LOGIN_EXPIRED, present(LAST_READ % '=~"login_expired|http_401"')),
         (STALLED, "(max(time() - claude_limits_last_success_timestamp_seconds) * max(%s) or vector(0)) > bool 900"
          % (LAST_READ % '="ok"')),
         (ERRORS, present(LAST_READ % '=~"http_5.."')),
@@ -372,7 +372,7 @@ FIGURES = [
 group((20, 1, 52, 67), "bin/sysmon metrics · runs until stopped")
 group((20, 71, 52, 28), "bin/sysmon telemetry · starts at login")
 node("macOS", BOXES["macOS"], "source", "macOS", "the machine and each process", [("processes", "processes")], False)
-node("Anthropic API", BOXES["Anthropic API"], "source", "Anthropic API", "Keychain sign-in",
+node("Anthropic API", BOXES["Anthropic API"], "source", "Anthropic API", "its own sign-in",
      [("last good read", "last good read")], False)
 node("Claude Code", BOXES["Claude Code"], "source", "Claude Code", "OTLP events", [("last event", "last event")], False)
 node("machine", BOXES["machine"], "metric", "machine", "whole machine",
@@ -456,17 +456,17 @@ panel("text", "What a status means and what to do", 0, 32, 24, 20, [], None, Non
 | Status | Means | Do |
 |---|---|---|
 | Down | VictoriaMetrics cannot scrape it: it stopped, or a collector of sysmon-exporter failed its last sample or has not finished one in two intervals. | Restart its group: `bin/sysmon metrics stop`, then `bin/sysmon metrics`. For the Collector or ClickHouse, the same with `telemetry`. |
-| Login expired | The usage API refused the Keychain login. | Open Claude Code, which renews it. |
-| No login | The Keychain holds no Claude.ai login. | Sign in to Claude Code. |
+| Login expired | The plan limits collector's Claude.ai login can no longer be renewed, which happens about a month after the sign-in, or the usage API refused it. | Sign in again: `bin/sysmon claude sign-in`. |
+| No login | The plan limits collector has no Claude.ai login saved. | Sign in: `bin/sysmon claude sign-in`. |
 | Read failed | The plan limits collector could not reach or understand the usage API. | Read `logs/sysmon-exporter.log`. |
 | Stalled | The plan limits collector has not read for 15 minutes. | Restart the metrics group. |
 | Rejecting inserts | A store refuses new data: VictoriaMetrics went read-only, or ClickHouse rejected an insert. | Free disk space, then read the store's log. |
 | Dropping events | The Collector refused or lost Claude Code events. | Check ClickHouse, then `logs/otelcol.log`. |
-| Throttled | The usage API answered 429, VictoriaMetrics refused work that waited too long for a slot, or ClickHouse delayed an insert. | Wait. The plan limits collector reads again in 5 minutes. |
+| Throttled | The usage API or its token endpoint answered 429, VictoriaMetrics refused work that waited too long for a slot, or ClickHouse delayed an insert. | Wait. The plan limits collector reads again in 5 minutes. |
 | Backlog | Events wait in the Collector's queue for ClickHouse. | Check ClickHouse. |
 | Low disk | Under 5% of the disk is free. | Free disk space before the store stops writing. |
 | Too many parts | A ClickHouse partition holds over 300 parts. It slows inserts at 1000. | Check the merges below. |
-| Errors | Requests failed in the last 5 minutes, or the usage API answered 5xx. | Read the component's log. |
+| Errors | Requests failed in the last 5 minutes, or the usage API or its token endpoint answered 5xx. | Read the component's log. |
 | Missing readings | The machine collector failed to read part of the Mac, such as the SMC's sensors, and leaves that part off its page. | `logs/sysmon-exporter.log` names the reading. It retries every sample. |
 | Slow | Work takes longer than usual. | Watch the latency charts below. |
 """})
@@ -521,11 +521,11 @@ chart("Machine sample time", 16, 68, 8, [
                                {"id": "custom.fillOpacity", "value": 0}]}])
 chart("Plan limits reads by outcome", 0, 75, 10, [
     prom("sum by (outcome) (increase(claude_limits_reads_total[5m]))", "{{outcome}}")], "none",
-    "One read every 5 minutes. ok is a good read, http_429 is throttling, http_401 is an expired login, no_login is "
-    "a missing login and failed is anything else.",
+    "One read every 5 minutes. ok is a good read, http_429 is throttling, login_expired and http_401 are a login "
+    "to sign in again, no_login is a missing login and failed is anything else.",
     defaults={"custom": {**series(fill=80, stack=True, gradient="none", width=0, draw="bars")}, "decimals": 0},
     overrides=[color_of("ok", "green"), color_of("http_429", "orange"), color_of("http_401", "red"),
-               color_of("no_login", "dark-red"), color_of("failed", "purple")], interval="5m")
+               color_of("login_expired", "red"), color_of("no_login", "dark-red"), color_of("failed", "purple")], interval="5m")
 chart("Time since a good read", 10, 75, 7, [
     prom("time() - max(claude_limits_last_success_timestamp_seconds)", "Since a good read"),
     prom("vector(300)", "Read interval")], "s",

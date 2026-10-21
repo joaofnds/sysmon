@@ -4,6 +4,7 @@ set -u
 
 RETENTION=90d
 EXPORTER_ADDR=127.0.0.1:2113
+CLAUDE_LOGIN=$ROOT/secrets/claude-login
 VM_ADDR=127.0.0.1:8428
 CLICKHOUSE=$ROOT/result-clickhouse/bin/clickhouse
 GRAFANA_PORT=3030
@@ -22,6 +23,9 @@ usage: sysmon <command> [<subcommand>]
   sysmon telemetry stop      stops both and removes their launchd agents
   sysmon grafana [start]     starts Grafana in the background and opens the dashboards
   sysmon grafana stop        stops Grafana
+  sysmon claude sign-in      signs sysmon-exporter in to Claude.ai in the browser, asking
+                             only to read the profile and its usage, so it can read the
+                             plan limits. The login lasts about a month, then sign in again
   sysmon status              shows every service, the health of each scrape target and
                              the size of the stored data
   sysmon uninstall           stops everything and prints the commands that remove sysmon
@@ -99,10 +103,13 @@ metrics_start() (
   private_dir data logs run
 
   write_agent "$ROOT/run" sysmon-exporter Standard "$ROOT/result-sysmon-exporter/bin/sysmon-exporter" \
-    -listen "$EXPORTER_ADDR" -interval "$interval" -collectors "$collectors"
+    -listen "$EXPORTER_ADDR" -interval "$interval" -collectors "$collectors" -claude-login "$CLAUDE_LOGIN"
   launchctl bootstrap "$LAUNCHD_DOMAIN" "$ROOT/run/sysmon.sysmon-exporter.plist" ||
     { echo "metrics: launchd refused sysmon.sysmon-exporter" >&2; metrics_abort; }
   echo "sysmon-exporter started with $collectors, waiting for its first sample"
+  case ,$collectors, in
+    *,claude,*) [ -f "$CLAUDE_LOGIN" ] || echo "metrics: no Claude.ai login yet, so the plan limits stay empty until you run sysmon claude sign-in" >&2 ;;
+  esac
   metrics_wait sysmon-exporter $((interval_seconds + 30)) exporter_has_sample "$collectors" || metrics_abort
 
   write_agent "$ROOT/run" victoria-metrics Standard /usr/bin/env GOMAXPROCS=2 \
@@ -262,6 +269,14 @@ grafana_stop() (
   stop_agent "$ROOT/run" grafana
 )
 
+claude_sign_in() (
+  set -e
+
+  nix build .#sysmon-exporter --out-link result-sysmon-exporter
+  private_dir secrets
+  "$ROOT/result-sysmon-exporter/bin/claude-sign-in" -login "$CLAUDE_LOGIN"
+)
+
 show_status() (
   for svc in sysmon-exporter victoria-metrics $TELEMETRY_AGENTS grafana; do
     if pid=$(agent_pid "$svc"); then
@@ -333,6 +348,7 @@ case $* in
   "telemetry stop") telemetry_stop ;;
   grafana | "grafana start") grafana_start ;;
   "grafana stop") grafana_stop ;;
+  "claude sign-in") claude_sign_in ;;
   status) show_status ;;
   uninstall) uninstall ;;
   *)

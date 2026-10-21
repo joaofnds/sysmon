@@ -12,7 +12,12 @@ func TestUsageAPILearning(t *testing.T) {
 	api := anthropicUsageAPI()
 
 	t.Run("reads the session and weekly limits of this Mac's plan", func(t *testing.T) {
-		limits, err := readLimits(t.Context(), keychainCredentials, api)
+		saved, err := loginFile{path: "../../secrets/claude-login"}.load()
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		limits, err := api.limits(t.Context(), saved.AccessToken)
 
 		if err != nil {
 			t.Fatal(err)
@@ -31,6 +36,18 @@ func TestUsageAPILearning(t *testing.T) {
 
 			if !errors.Is(err, errUsageAPI) {
 				t.Fatalf("got %v, want %v", err, errUsageAPI)
+			}
+		})
+	})
+}
+
+func TestOAuthAPILearning(t *testing.T) {
+	t.Run("when the refresh token is unknown", func(t *testing.T) {
+		t.Run("reports the login expired", func(t *testing.T) {
+			_, err := anthropicOAuth().refresh(t.Context(), "unknown")
+
+			if !errors.Is(err, errLoginExpired) {
+				t.Fatalf("got %v, want %v", err, errLoginExpired)
 			}
 		})
 	})
