@@ -2,7 +2,7 @@
   "uid": "claude-usage",
   "title": "Claude usage",
   "time": {
-    "from": "now-7d",
+    "from": "now-5h",
     "to": "now"
   },
   "refresh": "1m",
