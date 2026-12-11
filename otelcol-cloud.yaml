@@ -96,7 +96,11 @@ service:
     metrics:
       receivers: [prometheus]
       exporters: [prometheus_remote_write]
+    metrics/claude:
+      receivers: [sum/claude-prompt, sum/claude-prompt-main, sum/claude-session, count/claude]
+      processors: [transform/claude-gauges]
+      exporters: [prometheus_remote_write]
     logs:
       receivers: [otlp]
-      processors: [attributes/identity, transform/fit-loki]
-      exporters: [otlp_http/logs]
+      processors: [attributes/identity, transform/claude, transform/fit-loki]
+      exporters: [otlp_http/logs, sum/claude-prompt, sum/claude-prompt-main, sum/claude-session, count/claude]

@@ -271,7 +271,7 @@ cloud_start() (
     GRAFANA_CLOUD_METRICS_USER="$metrics_user" \
     GRAFANA_CLOUD_LOGS_URL="$logs_url" \
     GRAFANA_CLOUD_LOGS_USER="$logs_user" \
-    "$ROOT/result-otelcol-contrib/bin/otelcol-contrib" --config="$ROOT/otelcol-cloud.yaml"
+    "$ROOT/result-otelcol-contrib/bin/otelcol-contrib" --config="$ROOT/otelcol-cloud.yaml" --config="$ROOT/otelcol-claude.yaml"
   write_agent "$LAUNCH_AGENTS" cloud-codex Background /usr/bin/python3 -B "$ROOT/codex_metrics.py" \
     --otlp http://127.0.0.1:4328/v1/logs
 

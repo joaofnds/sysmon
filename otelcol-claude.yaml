@@ -1,0 +1,103 @@
+processors:
+  transform/claude:
+    error_mode: ignore
+    log_statements:
+      - set(log.attributes["repo"], log.attributes["vcs.repository.name"]) where log.attributes["vcs.repository.name"] != nil and log.attributes["vcs.repository.name"] != ""
+      - set(log.attributes["repo"], "(no repo)") where log.attributes["event.name"] != nil and log.attributes["repo"] == nil
+
+      - set(log.attributes["agent"], log.attributes["agent.name"]) where log.attributes["event.name"] == "api_request" and log.attributes["agent.name"] != nil and log.attributes["agent.name"] != ""
+      - set(log.cache["agent"], log.attributes["query_source"]) where log.attributes["event.name"] == "api_request" and log.attributes["agent"] == nil and IsMatch(log.attributes["query_source"], "^agent:")
+      - replace_pattern(log.cache["agent"], "^agent:", "") where log.cache["agent"] != nil
+      - set(log.attributes["agent"], log.cache["agent"]) where log.cache["agent"] != nil
+
+      - set(log.attributes["activity"], log.attributes["query_source"]) where log.attributes["event.name"] == "api_request"
+      - set(log.attributes["activity"], "Auxiliary") where log.attributes["event.name"] == "api_request" and (log.attributes["query_source"] == "auxiliary" or IsMatch(log.attributes["query_source"], "^generate_"))
+      - set(log.attributes["activity"], "Main conversation") where log.attributes["event.name"] == "api_request" and (log.attributes["query_source"] == "sdk" or IsMatch(log.attributes["query_source"], "^repl_main_thread"))
+      - set(log.attributes["activity"], "Subagent") where log.attributes["event.name"] == "api_request" and log.attributes["agent"] != nil
+      - set(log.attributes["activity"], "Compaction") where log.attributes["event.name"] == "api_request" and log.attributes["query_source"] == "compact"
+
+      - set(log.attributes["model_name"], log.attributes["model"]) where log.attributes["event.name"] == "api_request"
+      - replace_pattern(log.attributes["model_name"], "^claude-|-[0-9]{8}$", "") where log.attributes["event.name"] == "api_request"
+      - set(log.attributes["context_tokens"], Int(log.attributes["input_tokens"]) + Int(log.attributes["cache_read_tokens"]) + Int(log.attributes["cache_creation_tokens"])) where log.attributes["event.name"] == "api_request"
+      - set(log.attributes["cost_usd"], Double(log.attributes["cost_usd"])) where log.attributes["event.name"] == "api_request"
+
+      # USD per million tokens. Keep in step with otel.model_prices in schema.sql, which the collector tests compare against.
+      - 'set(log.cache["price"], {"input": 4.0, "cache_read": 0.2, "cache_write": 8.0, "output": 20.0}) where log.attributes["model"] == "claude-opus-5-5"'
+      - 'set(log.cache["price"], {"input": 2.0, "cache_read": 0.2, "cache_write": 4.0, "output": 10.0}) where log.attributes["model"] == "claude-sonnet-5"'
+      - 'set(log.cache["price"], {"input": 10.0, "cache_read": 0.25, "cache_write": 20.0, "output": 50.0}) where log.attributes["model"] == "claude-fable-5-1"'
+      - 'set(log.cache["price"], {"input": 1.0, "cache_read": 0.1, "cache_write": 2.0, "output": 5.0}) where log.attributes["model"] == "claude-haiku-4-5-20251001"'
+      - delete_key(log.cache, "price") where log.attributes["speed"] != "normal"
+
+      - set(log.attributes["input_cost"], 0.0) where log.attributes["event.name"] == "api_request"
+      - set(log.attributes["cache_read_cost"], 0.0) where log.attributes["event.name"] == "api_request"
+      - set(log.attributes["output_cost"], 0.0) where log.attributes["event.name"] == "api_request"
+      - set(log.attributes["cache_write_cost"], 0.0) where log.attributes["event.name"] == "api_request"
+      - set(log.attributes["input_cost"], Double(log.attributes["input_tokens"]) * log.cache["price"]["input"] / 1000000.0) where log.attributes["event.name"] == "api_request" and log.cache["price"] != nil
+      - set(log.attributes["cache_read_cost"], Double(log.attributes["cache_read_tokens"]) * log.cache["price"]["cache_read"] / 1000000.0) where log.attributes["event.name"] == "api_request" and log.cache["price"] != nil
+      - set(log.attributes["output_cost"], Double(log.attributes["output_tokens"]) * log.cache["price"]["output"] / 1000000.0) where log.attributes["event.name"] == "api_request" and log.cache["price"] != nil
+      - set(log.cache["rest"], log.attributes["cost_usd"] - log.attributes["input_cost"] - log.attributes["cache_read_cost"] - log.attributes["output_cost"]) where log.attributes["event.name"] == "api_request" and log.cache["price"] != nil
+      - set(log.cache["cache_write_cap"], Double(log.attributes["cache_creation_tokens"]) * log.cache["price"]["cache_write"] / 1000000.0) where log.attributes["event.name"] == "api_request" and log.cache["price"] != nil
+      - set(log.attributes["cache_write_cost"], log.cache["rest"]) where log.attributes["event.name"] == "api_request" and log.cache["price"] != nil and log.cache["rest"] > 0.0
+      - set(log.attributes["cache_write_cost"], log.cache["cache_write_cap"]) where log.attributes["event.name"] == "api_request" and log.cache["price"] != nil and log.cache["rest"] > log.cache["cache_write_cap"]
+      - set(log.attributes["other_cost"], log.attributes["cost_usd"] - log.attributes["input_cost"] - log.attributes["cache_read_cost"] - log.attributes["output_cost"] - log.attributes["cache_write_cost"]) where log.attributes["event.name"] == "api_request"
+
+      - set(log.attributes["origin"], "Typed prompt") where log.attributes["event.name"] == "user_prompt"
+      - set(log.attributes["origin"], "Automated message") where log.attributes["event.name"] == "user_prompt" and (IsMatch(log.attributes["prompt"], "^<local-command") or IsMatch(log.attributes["prompt"], "^<system-reminder"))
+      - set(log.attributes["origin"], "Background task finished") where log.attributes["event.name"] == "user_prompt" and IsMatch(log.attributes["prompt"], "^<task-notification")
+      - set(log.attributes["origin"], Concat(["/", log.attributes["command_name"]], "")) where log.attributes["event.name"] == "user_prompt" and log.attributes["command_name"] != nil and log.attributes["command_name"] != ""
+
+      - set(log.cache["parameters"], ParseJSON(log.attributes["tool_parameters"])) where log.attributes["event.name"] == "tool_result" and log.attributes["tool_parameters"] != nil
+      - set(log.attributes["mcp_server"], log.cache["parameters"]["mcp_server_name"]) where log.attributes["event.name"] == "tool_result" and log.cache["parameters"]["mcp_server_name"] != nil
+      - set(log.cache["read"], Concat([log.attributes["tool_input"], log.attributes["tool_parameters"]], " ")) where log.attributes["event.name"] == "tool_result"
+      - merge_maps(log.cache, ExtractPatterns(log.cache["read"], "/skills/(?P<skill>[A-Za-z0-9_-]+)"), "upsert") where log.attributes["event.name"] == "tool_result"
+      - 'set(log.attributes["rule_file"], Concat(["skill: ", log.cache["skill"]], "")) where log.cache["skill"] != nil'
+      - merge_maps(log.cache, ExtractPatterns(log.cache["read"], "\\.agents/rulebook/(?P<rulebook>[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)?)"), "upsert") where log.attributes["event.name"] == "tool_result"
+      - set(log.attributes["rule_file"], Concat(["rulebook/", log.cache["rulebook"]], "")) where log.cache["rulebook"] != nil
+
+      - set(log.attributes["agent"], log.attributes["agent_type"]) where log.attributes["event.name"] == "subagent_completed"
+      - set(log.attributes["model"], log.attributes["final_model"]) where log.attributes["event.name"] == "subagent_completed"
+      - replace_pattern(log.attributes["model"], "\\[1m\\]", "") where log.attributes["event.name"] == "subagent_completed"
+
+  transform/claude-gauges:
+    error_mode: ignore
+    metric_statements:
+      - convert_sum_to_gauge() where IsMatch(metric.name, "^claude\\.(prompt|session)\\.")
+
+connectors:
+  # The sum connector in collector 0.155 multiplies each sum by the number of attribute keys, so each sum keeps one key.
+  sum/claude-prompt:
+    logs:
+      claude.prompt.spend:
+        source_attribute: cost_usd
+        conditions: ['log.attributes["event.name"] == "api_request"']
+        attributes:
+          - key: prompt.id
+
+  sum/claude-prompt-main:
+    logs:
+      claude.prompt.main_conversation_spend:
+        source_attribute: cost_usd
+        conditions: ['log.attributes["event.name"] == "api_request" and log.attributes["activity"] == "Main conversation"']
+        attributes:
+          - key: prompt.id
+
+  sum/claude-session:
+    logs:
+      claude.session.spend:
+        source_attribute: cost_usd
+        conditions: ['log.attributes["event.name"] == "api_request"']
+        attributes:
+          - key: session.id
+
+  count/claude:
+    logs:
+      claude.prompt.requests:
+        conditions: ['log.attributes["event.name"] == "api_request"']
+        attributes:
+          - key: prompt.id
+          - key: activity
+      claude.session.requests:
+        conditions: ['log.attributes["event.name"] == "api_request"']
+        attributes:
+          - key: session.id
+          - key: activity
