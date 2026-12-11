@@ -33,7 +33,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "max(max(((max(up{job=\"machine\"}) or vector(0)) == bool 0) * 39, ((count(sysmon_machine_reading_ok == 0) or vector(0)) > bool 0) * 27, ((max(sysmon_sample_duration_seconds{collector=\"machine\"}) or vector(0)) > bool 1) * 10, ((max(scrape_duration_seconds{job=\"machine\"}) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"apps\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"apps\"}) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"apps\"}) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"claude-reads\"}) or vector(0)) == bool 0) * 39, ((max(claude_limits_last_read_outcome{outcome!~\"ok|no_login|login_expired|http_401|http_429|http_5..\"}) or vector(0)) > bool 0) * 35, ((max(claude_limits_last_read_outcome{outcome=\"no_login\"}) or vector(0)) > bool 0) * 34, ((max(claude_limits_last_read_outcome{outcome=~\"login_expired|http_401\"}) or vector(0)) > bool 0) * 33, ((max(time() - claude_limits_last_success_timestamp_seconds) * max(claude_limits_last_read_outcome{outcome=\"ok\"}) or vector(0)) > bool 900) * 36, ((max(claude_limits_last_read_outcome{outcome=~\"http_5..\"}) or vector(0)) > bool 0) * 26, ((max(claude_limits_last_read_outcome{outcome=\"http_429\"}) or vector(0)) > bool 0) * 22, ((max(claude_limits_last_read_duration_seconds) or vector(0)) > bool 5) * 10, vector(0)), max(((max(up{job=\"victoria-metrics\"}) or vector(0)) == bool 0) * 39, ((max(vm_storage_is_read_only) or vector(0)) > bool 0) * 37, ((sum(increase(vm_log_messages_total{level=~\"error|fatal|panic\"}[5m])) or vector(0)) > bool 0) * 26, ((min(vm_free_disk_space_bytes / vm_total_disk_space_bytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(vm_concurrent_select_limit_timeout_total[5m])) or vector(0)) > bool 0) * 22, ((sum(increase(vm_concurrent_insert_limit_timeout_total[5m])) or vector(0)) > bool 0) * 22, ((sum(increase(vm_slow_queries_total[5m])) or vector(0)) > bool 0) * 10, ((max(rate(process_cpu_seconds_total{job=\"victoria-metrics\"}[5m]) / vm_available_cpu_cores) or vector(0)) > bool 0.8) * 10, vector(0)), max(((max(up{job=\"otelcol\"}) or vector(0)) == bool 0) * 39, ((sum(increase(otelcol_exporter_send_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_exporter_enqueue_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_receiver_refused_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_receiver_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((max(otelcol_exporter_queue_size / otelcol_exporter_queue_capacity) or vector(0)) > bool 0.05) * 23, ((max(histogram_quantile(0.95, sum by (le) (rate(rpc_server_call_duration_bucket{job=\"otelcol\"}[5m])))) or vector(0)) > bool 0.5) * 10, ((max(min_over_time(otelcol_exporter_in_flight_requests[1m])) or vector(0)) > bool 0) * 10, vector(0)), max(((max(up{job=\"clickhouse\"}) or vector(0)) == bool 0) * 39, ((sum(increase(ClickHouseProfileEvents_RejectedInserts[5m])) or vector(0)) > bool 0) * 37, ((sum(increase(ClickHouseProfileEvents_FailedQuery[5m])) or vector(0)) > bool 0) * 26, ((max(ClickHouseAsyncMetrics_MaxPartCountForPartition) or vector(0)) > bool 300) * 25, ((min(ClickHouseAsyncMetrics_FilesystemMainPathAvailableBytes / ClickHouseAsyncMetrics_FilesystemMainPathTotalBytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(ClickHouseProfileEvents_DelayedInserts[5m])) or vector(0)) > bool 0) * 22, ((max(sum(rate(ClickHouseProfileEvents_InsertQueryTimeMicroseconds[5m])) / sum(rate(ClickHouseProfileEvents_InsertQuery[5m])) / 1e6) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"grafana\"}) or vector(0)) == bool 0) * 39, ((sum(increase(grafana_http_request_duration_seconds_count{status_code=~\"5..\"}[5m])) or vector(0)) > bool 0) * 26, ((sum(increase(grafana_plugin_request_total{status=\"error\"}[5m])) or vector(0)) > bool 0) * 26, ((max(histogram_quantile(0.95, sum by (le) (rate(grafana_http_request_duration_seconds_bucket{handler=\"/api/ds/query\"}[5m])))) or vector(0)) > bool 2) * 10, vector(0)))",
+          "expr": "max(max(((max(up{job=\"machine\"}) or vector(0)) == bool 0) * 39, ((count(sysmon_machine_reading_ok == 0) or vector(0)) > bool 0) * 27, ((max(sysmon_sample_duration_seconds{collector=\"machine\"}) or vector(0)) > bool 1) * 10, ((max(scrape_duration_seconds{job=\"machine\"}) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"apps\"}) or vector(0)) == bool 0) * 39, ((max(sysmon_sample_duration_seconds{collector=\"apps\"}) or vector(0)) > bool 5) * 10, ((max(scrape_duration_seconds{job=\"apps\"}) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"claude-reads\"}) or vector(0)) == bool 0) * 39, ((max(claude_limits_last_read_outcome{outcome!~\"ok|no_login|login_expired|http_401|http_429|http_5..\"}) or vector(0)) > bool 0) * 35, ((max(claude_limits_last_read_outcome{outcome=\"no_login\"}) or vector(0)) > bool 0) * 34, ((max(claude_limits_last_read_outcome{outcome=~\"login_expired|http_401\"}) or vector(0)) > bool 0) * 33, ((max(time() - claude_limits_last_success_timestamp_seconds) * max(claude_limits_last_read_outcome{outcome=\"ok\"}) or vector(0)) > bool 900) * 36, ((max(claude_limits_last_read_outcome{outcome=~\"http_5..\"}) or vector(0)) > bool 0) * 26, ((max(claude_limits_last_read_outcome{outcome=\"http_429\"}) or vector(0)) > bool 0) * 22, ((max(claude_limits_last_read_duration_seconds) or vector(0)) > bool 5) * 10, vector(0)), max(((max(up{job=\"victoria-metrics\"}) or vector(0)) == bool 0) * 39, ((max(vm_storage_is_read_only) or vector(0)) > bool 0) * 37, ((sum(increase(vm_log_messages_total{level=~\"error|fatal|panic\"}[5m])) or vector(0)) > bool 0) * 26, ((min(vm_free_disk_space_bytes / vm_total_disk_space_bytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(vm_concurrent_select_limit_timeout_total[5m])) or vector(0)) > bool 0) * 22, ((sum(increase(vm_concurrent_insert_limit_timeout_total[5m])) or vector(0)) > bool 0) * 22, ((sum(increase(vm_slow_queries_total[5m])) or vector(0)) > bool 0) * 10, ((max(rate(process_cpu_seconds_total{job=\"victoria-metrics\"}[5m]) / vm_available_cpu_cores) or vector(0)) > bool 0.8) * 10, vector(0)), max(((max(up{job=\"otelcol\"}) or vector(0)) == bool 0) * 39, ((sum(increase(otelcol_exporter_send_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_exporter_enqueue_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_receiver_refused_log_records[5m])) or vector(0)) > bool 0) * 38, ((sum(increase(otelcol_receiver_failed_log_records[5m])) or vector(0)) > bool 0) * 38, ((max(otelcol_exporter_queue_size / otelcol_exporter_queue_capacity) or vector(0)) > bool 0.05) * 23, ((max(histogram_quantile(0.95, sum by (le) (rate(rpc_server_call_duration_bucket{job=\"otelcol\"}[5m])))) or vector(0)) > bool 0.5) * 10, ((max(min_over_time(otelcol_exporter_in_flight_requests[1m])) or vector(0)) > bool 0) * 10, vector(0)), max(((max(up{job=\"codex\"}) or vector(0)) == bool 0) * 39, (absent(codex_reader_start_timestamp_seconds) or vector(0)) * 39, ((max(time() - max(codex_reader_last_success_timestamp_seconds, codex_reader_start_timestamp_seconds)) or vector(0)) > bool 90) * 36, ((max(codex_reader_consecutive_failures) or vector(0)) > bool 0) * 26, ((sum(increase(codex_reader_parse_errors_total[5m])) or vector(0)) > bool 0) * 26, ((sum(increase(codex_reader_read_errors_total[5m])) or vector(0)) > bool 0) * 26, ((sum(increase(codex_reader_insert_errors_total[5m])) or vector(0)) > bool 0) * 26, ((max(codex_reader_scan_duration_seconds) or vector(0)) > bool 30) * 10, vector(0)), max(((max(up{job=\"clickhouse\"}) or vector(0)) == bool 0) * 39, ((sum(increase(ClickHouseProfileEvents_RejectedInserts[5m])) or vector(0)) > bool 0) * 37, ((sum(increase(ClickHouseProfileEvents_FailedQuery[5m])) or vector(0)) > bool 0) * 26, ((max(ClickHouseAsyncMetrics_MaxPartCountForPartition) or vector(0)) > bool 300) * 25, ((min(ClickHouseAsyncMetrics_FilesystemMainPathAvailableBytes / ClickHouseAsyncMetrics_FilesystemMainPathTotalBytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(ClickHouseProfileEvents_DelayedInserts[5m])) or vector(0)) > bool 0) * 22, ((max(sum(rate(ClickHouseProfileEvents_InsertQueryTimeMicroseconds[5m])) / sum(rate(ClickHouseProfileEvents_InsertQuery[5m])) / 1e6) or vector(0)) > bool 1) * 10, vector(0)), max(((max(up{job=\"grafana\"}) or vector(0)) == bool 0) * 39, ((sum(increase(grafana_http_request_duration_seconds_count{status_code=~\"5..\"}[5m])) or vector(0)) > bool 0) * 26, ((sum(increase(grafana_plugin_request_total{status=\"error\"}[5m])) or vector(0)) > bool 0) * 26, ((max(histogram_quantile(0.95, sum by (le) (rate(grafana_http_request_duration_seconds_bucket{handler=\"/api/ds/query\"}[5m])))) or vector(0)) > bool 2) * 10, vector(0)))",
           "legendFormat": "Verdict"
         }
       ],
@@ -180,11 +180,20 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
+          "expr": "max(((max(up{job=\"codex\"}) or vector(0)) == bool 0) * 39, (absent(codex_reader_start_timestamp_seconds) or vector(0)) * 39, ((max(time() - max(codex_reader_last_success_timestamp_seconds, codex_reader_start_timestamp_seconds)) or vector(0)) > bool 90) * 36, ((max(codex_reader_consecutive_failures) or vector(0)) > bool 0) * 26, ((sum(increase(codex_reader_parse_errors_total[5m])) or vector(0)) > bool 0) * 26, ((sum(increase(codex_reader_read_errors_total[5m])) or vector(0)) > bool 0) * 26, ((sum(increase(codex_reader_insert_errors_total[5m])) or vector(0)) > bool 0) * 26, ((max(codex_reader_scan_duration_seconds) or vector(0)) > bool 30) * 10, vector(0))",
+          "legendFormat": "Codex reader"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
           "expr": "max(((max(up{job=\"clickhouse\"}) or vector(0)) == bool 0) * 39, ((sum(increase(ClickHouseProfileEvents_RejectedInserts[5m])) or vector(0)) > bool 0) * 37, ((sum(increase(ClickHouseProfileEvents_FailedQuery[5m])) or vector(0)) > bool 0) * 26, ((max(ClickHouseAsyncMetrics_MaxPartCountForPartition) or vector(0)) > bool 300) * 25, ((min(ClickHouseAsyncMetrics_FilesystemMainPathAvailableBytes / ClickHouseAsyncMetrics_FilesystemMainPathTotalBytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(ClickHouseProfileEvents_DelayedInserts[5m])) or vector(0)) > bool 0) * 22, ((max(sum(rate(ClickHouseProfileEvents_InsertQueryTimeMicroseconds[5m])) / sum(rate(ClickHouseProfileEvents_InsertQuery[5m])) / 1e6) or vector(0)) > bool 1) * 10, vector(0))",
           "legendFormat": "ClickHouse"
         },
         {
-          "refId": "G",
+          "refId": "H",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -325,7 +334,7 @@
         "x": 0,
         "y": 4,
         "w": 24,
-        "h": 19
+        "h": 23
       },
       "targets": [
         {
@@ -389,13 +398,24 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
+          "expr": "max(((max(up{job=\"codex\"}) or vector(0)) == bool 0) * 39, (absent(codex_reader_start_timestamp_seconds) or vector(0)) * 39, ((max(time() - max(codex_reader_last_success_timestamp_seconds, codex_reader_start_timestamp_seconds)) or vector(0)) > bool 90) * 36, ((max(codex_reader_consecutive_failures) or vector(0)) > bool 0) * 26, ((sum(increase(codex_reader_parse_errors_total[5m])) or vector(0)) > bool 0) * 26, ((sum(increase(codex_reader_read_errors_total[5m])) or vector(0)) > bool 0) * 26, ((sum(increase(codex_reader_insert_errors_total[5m])) or vector(0)) > bool 0) * 26, ((max(codex_reader_scan_duration_seconds) or vector(0)) > bool 30) * 10, vector(0))",
+          "legendFormat": "Codex reader status",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
           "expr": "max(((max(up{job=\"clickhouse\"}) or vector(0)) == bool 0) * 39, ((sum(increase(ClickHouseProfileEvents_RejectedInserts[5m])) or vector(0)) > bool 0) * 37, ((sum(increase(ClickHouseProfileEvents_FailedQuery[5m])) or vector(0)) > bool 0) * 26, ((max(ClickHouseAsyncMetrics_MaxPartCountForPartition) or vector(0)) > bool 300) * 25, ((min(ClickHouseAsyncMetrics_FilesystemMainPathAvailableBytes / ClickHouseAsyncMetrics_FilesystemMainPathTotalBytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(ClickHouseProfileEvents_DelayedInserts[5m])) or vector(0)) > bool 0) * 22, ((max(sum(rate(ClickHouseProfileEvents_InsertQueryTimeMicroseconds[5m])) / sum(rate(ClickHouseProfileEvents_InsertQuery[5m])) / 1e6) or vector(0)) > bool 1) * 10, vector(0))",
           "legendFormat": "ClickHouse status",
           "instant": true,
           "range": false
         },
         {
-          "refId": "G",
+          "refId": "H",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -406,7 +426,7 @@
           "range": false
         },
         {
-          "refId": "H",
+          "refId": "I",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -417,7 +437,7 @@
           "range": false
         },
         {
-          "refId": "I",
+          "refId": "J",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -428,7 +448,7 @@
           "range": false
         },
         {
-          "refId": "J",
+          "refId": "K",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -439,7 +459,7 @@
           "range": false
         },
         {
-          "refId": "K",
+          "refId": "L",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -450,7 +470,7 @@
           "range": false
         },
         {
-          "refId": "L",
+          "refId": "M",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -461,7 +481,7 @@
           "range": false
         },
         {
-          "refId": "M",
+          "refId": "N",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -472,7 +492,7 @@
           "range": false
         },
         {
-          "refId": "N",
+          "refId": "O",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -483,7 +503,7 @@
           "range": false
         },
         {
-          "refId": "O",
+          "refId": "P",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -494,7 +514,7 @@
           "range": false
         },
         {
-          "refId": "P",
+          "refId": "Q",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -505,7 +525,7 @@
           "range": false
         },
         {
-          "refId": "Q",
+          "refId": "R",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -516,7 +536,7 @@
           "range": false
         },
         {
-          "refId": "R",
+          "refId": "S",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -527,7 +547,7 @@
           "range": false
         },
         {
-          "refId": "S",
+          "refId": "T",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -538,7 +558,7 @@
           "range": false
         },
         {
-          "refId": "T",
+          "refId": "U",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -549,7 +569,7 @@
           "range": false
         },
         {
-          "refId": "U",
+          "refId": "V",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -560,7 +580,7 @@
           "range": false
         },
         {
-          "refId": "V",
+          "refId": "W",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -571,7 +591,7 @@
           "range": false
         },
         {
-          "refId": "W",
+          "refId": "X",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -582,7 +602,7 @@
           "range": false
         },
         {
-          "refId": "X",
+          "refId": "Y",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -593,7 +613,7 @@
           "range": false
         },
         {
-          "refId": "Y",
+          "refId": "Z",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -604,7 +624,7 @@
           "range": false
         },
         {
-          "refId": "Z",
+          "refId": "AA",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -615,7 +635,7 @@
           "range": false
         },
         {
-          "refId": "AA",
+          "refId": "AB",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -626,7 +646,7 @@
           "range": false
         },
         {
-          "refId": "AB",
+          "refId": "AC",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -637,7 +657,7 @@
           "range": false
         },
         {
-          "refId": "AC",
+          "refId": "AD",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -648,7 +668,7 @@
           "range": false
         },
         {
-          "refId": "AD",
+          "refId": "AE",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -659,7 +679,7 @@
           "range": false
         },
         {
-          "refId": "AE",
+          "refId": "AF",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -670,7 +690,62 @@
           "range": false
         },
         {
-          "refId": "AF",
+          "refId": "AG",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(codex_reader_scan_duration_seconds)",
+          "legendFormat": "reader scan",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "AH",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "time() - max(codex_reader_last_success_timestamp_seconds > 0)",
+          "legendFormat": "reader age",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "AI",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(codex_reader_backlog_bytes)",
+          "legendFormat": "reader backlog",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "AJ",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum(rate(codex_reader_bytes_total[5m]))",
+          "legendFormat": "reader flow",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "AK",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum(rate(codex_reader_events_total[5m])) * 60",
+          "legendFormat": "reader inserts",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "AL",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -681,7 +756,7 @@
           "range": false
         },
         {
-          "refId": "AG",
+          "refId": "AM",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -1453,6 +1528,136 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "reader scan"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "idle",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "reader age"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "idle",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "reader backlog"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "idle",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "reader flow"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "Bps"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "idle",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "reader inserts"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "count:events/min"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "idle",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "vm queries"
             },
             "properties": [
@@ -1534,7 +1739,7 @@
                 "left": 20,
                 "top": 1,
                 "right": 28,
-                "bottom": 32
+                "bottom": 44
               },
               "background": {
                 "color": {
@@ -1572,7 +1777,7 @@
                 "left": 20.8,
                 "top": 1.5,
                 "right": 28.8,
-                "bottom": 95.3
+                "bottom": 95.9
               }
             },
             {
@@ -1590,7 +1795,7 @@
               },
               "placement": {
                 "left": 20,
-                "top": 71,
+                "top": 58,
                 "right": 28,
                 "bottom": 1
               },
@@ -1628,9 +1833,9 @@
               },
               "placement": {
                 "left": 20.8,
-                "top": 71.5,
+                "top": 58.5,
                 "right": 28.8,
-                "bottom": 25.3
+                "bottom": 38.9
               }
             },
             {
@@ -1648,9 +1853,9 @@
               },
               "placement": {
                 "left": 1,
-                "top": 19,
+                "top": 15,
                 "right": 84,
-                "bottom": 68
+                "bottom": 74
               },
               "background": {
                 "color": {
@@ -1668,7 +1873,7 @@
                 {
                   "source": {
                     "x": 1.0,
-                    "y": 0.538
+                    "y": 0.636
                   },
                   "target": {
                     "x": -1.0,
@@ -1693,7 +1898,7 @@
                 {
                   "source": {
                     "x": 1.0,
-                    "y": -0.538
+                    "y": -0.636
                   },
                   "target": {
                     "x": -1.0,
@@ -1738,9 +1943,9 @@
               },
               "placement": {
                 "left": 1.8,
-                "top": 20,
+                "top": 16,
                 "right": 84.8,
-                "bottom": 76.8
+                "bottom": 81.4
               }
             },
             {
@@ -1764,9 +1969,9 @@
               },
               "placement": {
                 "left": 1.8,
-                "top": 23.2,
+                "top": 18.6,
                 "right": 84.8,
-                "bottom": 73.6
+                "bottom": 78.8
               }
             },
             {
@@ -1790,9 +1995,9 @@
               },
               "placement": {
                 "left": 1.8,
-                "top": 26.4,
+                "top": 21.200000000000003,
                 "right": 89.95,
-                "bottom": 70.4
+                "bottom": 76.2
               }
             },
             {
@@ -1817,9 +2022,9 @@
               },
               "placement": {
                 "left": 7.75,
-                "top": 26.4,
+                "top": 21.200000000000003,
                 "right": 84.8,
-                "bottom": 70.4
+                "bottom": 76.2
               }
             },
             {
@@ -1837,9 +2042,9 @@
               },
               "placement": {
                 "left": 1,
-                "top": 50.5,
+                "top": 41,
                 "right": 84,
-                "bottom": 36.5
+                "bottom": 48
               },
               "background": {
                 "color": {
@@ -1902,9 +2107,9 @@
               },
               "placement": {
                 "left": 1.8,
-                "top": 51.5,
+                "top": 42,
                 "right": 84.8,
-                "bottom": 45.3
+                "bottom": 55.4
               }
             },
             {
@@ -1928,9 +2133,9 @@
               },
               "placement": {
                 "left": 1.8,
-                "top": 54.7,
+                "top": 44.6,
                 "right": 84.8,
-                "bottom": 42.1
+                "bottom": 52.8
               }
             },
             {
@@ -1954,9 +2159,9 @@
               },
               "placement": {
                 "left": 1.8,
-                "top": 57.900000000000006,
+                "top": 47.2,
                 "right": 89.95,
-                "bottom": 38.9
+                "bottom": 50.2
               }
             },
             {
@@ -1981,9 +2186,9 @@
               },
               "placement": {
                 "left": 7.75,
-                "top": 57.900000000000006,
+                "top": 47.2,
                 "right": 84.8,
-                "bottom": 38.9
+                "bottom": 50.2
               }
             },
             {
@@ -2001,9 +2206,9 @@
               },
               "placement": {
                 "left": 1,
-                "top": 79.5,
+                "top": 64,
                 "right": 84,
-                "bottom": 7.5
+                "bottom": 25
               },
               "background": {
                 "color": {
@@ -2066,9 +2271,9 @@
               },
               "placement": {
                 "left": 1.8,
-                "top": 80.5,
+                "top": 65,
                 "right": 84.8,
-                "bottom": 16.3
+                "bottom": 32.4
               }
             },
             {
@@ -2092,9 +2297,9 @@
               },
               "placement": {
                 "left": 1.8,
-                "top": 83.7,
+                "top": 67.6,
                 "right": 84.8,
-                "bottom": 13.1
+                "bottom": 29.8
               }
             },
             {
@@ -2118,9 +2323,9 @@
               },
               "placement": {
                 "left": 1.8,
-                "top": 86.9,
+                "top": 70.19999999999999,
                 "right": 89.95,
-                "bottom": 9.9
+                "bottom": 27.2
               }
             },
             {
@@ -2145,9 +2350,173 @@
               },
               "placement": {
                 "left": 7.75,
-                "top": 86.9,
+                "top": 70.19999999999999,
                 "right": 84.8,
-                "bottom": 9.9
+                "bottom": 27.2
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "Codex files",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                }
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 1,
+                "top": 84,
+                "right": 84,
+                "bottom": 5
+              },
+              "background": {
+                "color": {
+                  "fixed": "rgba(189,193,198,0.14)"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#BDC1C6"
+                },
+                "width": 1,
+                "radius": 6
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 1.0,
+                    "y": -0.0
+                  },
+                  "target": {
+                    "x": -1.0,
+                    "y": -0.0
+                  },
+                  "targetName": "Codex reader",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#8E8E8E",
+                    "field": "Codex reader status"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "lineStyle": {
+                    "style": "dashed",
+                    "animate": false
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "name": "text 21",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Codex files"
+                },
+                "color": {
+                  "fixed": "text"
+                },
+                "size": 14,
+                "align": "left",
+                "valign": "middle"
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 1.8,
+                "top": 85,
+                "right": 84.8,
+                "bottom": 12.4
+              }
+            },
+            {
+              "type": "text",
+              "name": "text 22",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "sessions and archives"
+                },
+                "color": {
+                  "fixed": "#8E8E8E"
+                },
+                "size": 11,
+                "align": "left",
+                "valign": "middle"
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 1.8,
+                "top": 87.6,
+                "right": 84.8,
+                "bottom": 9.8
+              }
+            },
+            {
+              "type": "text",
+              "name": "text 23",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "backlog"
+                },
+                "color": {
+                  "fixed": "#8E8E8E"
+                },
+                "size": 12,
+                "align": "left",
+                "valign": "middle"
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 1.8,
+                "top": 90.19999999999999,
+                "right": 89.95,
+                "bottom": 7.2
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "metric-value 24",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "reader backlog",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "text"
+                },
+                "size": 12,
+                "align": "right",
+                "valign": "middle"
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 7.75,
+                "top": 90.19999999999999,
+                "right": 84.8,
+                "bottom": 7.2
               }
             },
             {
@@ -2165,9 +2534,9 @@
               },
               "placement": {
                 "left": 23,
-                "top": 6,
+                "top": 5,
                 "right": 61,
-                "bottom": 76
+                "bottom": 80
               },
               "background": {
                 "color": {
@@ -2190,7 +2559,7 @@
                   },
                   "target": {
                     "x": -1.0,
-                    "y": 0.64
+                    "y": 0.619
                   },
                   "targetName": "VictoriaMetrics",
                   "path": "straight",
@@ -2212,7 +2581,7 @@
             },
             {
               "type": "text",
-              "name": "text 21",
+              "name": "text 26",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2231,14 +2600,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 7,
+                "top": 6,
                 "right": 61.8,
-                "bottom": 89.8
+                "bottom": 91.4
               }
             },
             {
               "type": "text",
-              "name": "text 22",
+              "name": "text 27",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2257,14 +2626,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 10.2,
+                "top": 8.6,
                 "right": 61.8,
-                "bottom": 86.6
+                "bottom": 88.8
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 23",
+              "name": "metric-value 28",
               "config": {
                 "text": {
                   "mode": "field",
@@ -2285,14 +2654,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 13.399999999999999,
+                "top": 11.2,
                 "right": 61.8,
-                "bottom": 83.4
+                "bottom": 86.2
               }
             },
             {
               "type": "text",
-              "name": "text 24",
+              "name": "text 29",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2311,14 +2680,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 16.599999999999998,
+                "top": 13.799999999999999,
                 "right": 67.4,
-                "bottom": 80.2
+                "bottom": 83.6
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 25",
+              "name": "metric-value 30",
               "config": {
                 "text": {
                   "mode": "field",
@@ -2338,14 +2707,14 @@
               },
               "placement": {
                 "left": 30.2,
-                "top": 16.599999999999998,
+                "top": 13.799999999999999,
                 "right": 61.8,
-                "bottom": 80.2
+                "bottom": 83.6
               }
             },
             {
               "type": "text",
-              "name": "text 26",
+              "name": "text 31",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2364,14 +2733,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 19.799999999999997,
+                "top": 16.4,
                 "right": 67.4,
-                "bottom": 77.0
+                "bottom": 81.0
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 27",
+              "name": "metric-value 32",
               "config": {
                 "text": {
                   "mode": "field",
@@ -2391,9 +2760,9 @@
               },
               "placement": {
                 "left": 30.2,
-                "top": 19.799999999999997,
+                "top": 16.4,
                 "right": 61.8,
-                "bottom": 77.0
+                "bottom": 81.0
               }
             },
             {
@@ -2411,9 +2780,9 @@
               },
               "placement": {
                 "left": 23,
-                "top": 27,
+                "top": 22,
                 "right": 61,
-                "bottom": 55
+                "bottom": 63
               },
               "background": {
                 "color": {
@@ -2458,7 +2827,7 @@
             },
             {
               "type": "text",
-              "name": "text 29",
+              "name": "text 34",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2477,14 +2846,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 28,
+                "top": 23,
                 "right": 61.8,
-                "bottom": 68.8
+                "bottom": 74.4
               }
             },
             {
               "type": "text",
-              "name": "text 30",
+              "name": "text 35",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2503,14 +2872,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 31.2,
+                "top": 25.6,
                 "right": 61.8,
-                "bottom": 65.6
+                "bottom": 71.8
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 31",
+              "name": "metric-value 36",
               "config": {
                 "text": {
                   "mode": "field",
@@ -2531,14 +2900,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 34.4,
+                "top": 28.200000000000003,
                 "right": 61.8,
-                "bottom": 62.4
+                "bottom": 69.2
               }
             },
             {
               "type": "text",
-              "name": "text 32",
+              "name": "text 37",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2557,14 +2926,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 37.6,
+                "top": 30.800000000000004,
                 "right": 67.4,
-                "bottom": 59.2
+                "bottom": 66.6
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 33",
+              "name": "metric-value 38",
               "config": {
                 "text": {
                   "mode": "field",
@@ -2584,14 +2953,14 @@
               },
               "placement": {
                 "left": 30.2,
-                "top": 37.6,
+                "top": 30.800000000000004,
                 "right": 61.8,
-                "bottom": 59.2
+                "bottom": 66.6
               }
             },
             {
               "type": "text",
-              "name": "text 34",
+              "name": "text 39",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2610,14 +2979,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 40.800000000000004,
+                "top": 33.400000000000006,
                 "right": 67.4,
-                "bottom": 56.0
+                "bottom": 64.0
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 35",
+              "name": "metric-value 40",
               "config": {
                 "text": {
                   "mode": "field",
@@ -2637,9 +3006,9 @@
               },
               "placement": {
                 "left": 30.2,
-                "top": 40.800000000000004,
+                "top": 33.400000000000006,
                 "right": 61.8,
-                "bottom": 56.0
+                "bottom": 64.0
               }
             },
             {
@@ -2657,9 +3026,9 @@
               },
               "placement": {
                 "left": 23,
-                "top": 48,
+                "top": 39,
                 "right": 61,
-                "bottom": 34
+                "bottom": 46
               },
               "background": {
                 "color": {
@@ -2682,7 +3051,7 @@
                   },
                   "target": {
                     "x": -1.0,
-                    "y": -0.64
+                    "y": -0.619
                   },
                   "targetName": "VictoriaMetrics",
                   "path": "straight",
@@ -2704,7 +3073,7 @@
             },
             {
               "type": "text",
-              "name": "text 37",
+              "name": "text 42",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2723,14 +3092,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 49,
+                "top": 40,
                 "right": 61.8,
-                "bottom": 47.8
+                "bottom": 57.4
               }
             },
             {
               "type": "text",
-              "name": "text 38",
+              "name": "text 43",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2749,14 +3118,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 52.2,
+                "top": 42.6,
                 "right": 61.8,
-                "bottom": 44.6
+                "bottom": 54.8
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 39",
+              "name": "metric-value 44",
               "config": {
                 "text": {
                   "mode": "field",
@@ -2777,14 +3146,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 55.400000000000006,
+                "top": 45.2,
                 "right": 61.8,
-                "bottom": 41.4
+                "bottom": 52.2
               }
             },
             {
               "type": "text",
-              "name": "text 40",
+              "name": "text 45",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2803,14 +3172,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 58.60000000000001,
+                "top": 47.800000000000004,
                 "right": 67.4,
-                "bottom": 38.2
+                "bottom": 49.6
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 41",
+              "name": "metric-value 46",
               "config": {
                 "text": {
                   "mode": "field",
@@ -2830,14 +3199,14 @@
               },
               "placement": {
                 "left": 30.2,
-                "top": 58.60000000000001,
+                "top": 47.800000000000004,
                 "right": 61.8,
-                "bottom": 38.2
+                "bottom": 49.6
               }
             },
             {
               "type": "text",
-              "name": "text 42",
+              "name": "text 47",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2856,14 +3225,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 61.80000000000001,
+                "top": 50.400000000000006,
                 "right": 67.4,
-                "bottom": 35.0
+                "bottom": 47.0
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 43",
+              "name": "metric-value 48",
               "config": {
                 "text": {
                   "mode": "field",
@@ -2883,14 +3252,14 @@
               },
               "placement": {
                 "left": 30.2,
-                "top": 61.80000000000001,
+                "top": 50.400000000000006,
                 "right": 61.8,
-                "bottom": 35.0
+                "bottom": 47.0
               }
             },
             {
               "type": "text",
-              "name": "text 44",
+              "name": "text 49",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2909,9 +3278,9 @@
               },
               "placement": {
                 "left": 20,
-                "top": 66.5,
-                "right": 60,
-                "bottom": 30.3
+                "top": 54,
+                "right": 58,
+                "bottom": 43.4
               }
             },
             {
@@ -2929,9 +3298,9 @@
               },
               "placement": {
                 "left": 52,
-                "top": 23.5,
+                "top": 19,
                 "right": 30,
-                "bottom": 51.5
+                "bottom": 60
               },
               "background": {
                 "color": {
@@ -2954,7 +3323,7 @@
                   },
                   "target": {
                     "x": -1.0,
-                    "y": 0.444
+                    "y": 0.467
                   },
                   "targetName": "Grafana",
                   "path": "straight",
@@ -2976,7 +3345,7 @@
             },
             {
               "type": "text",
-              "name": "text 46",
+              "name": "text 51",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -2995,14 +3364,14 @@
               },
               "placement": {
                 "left": 52.8,
-                "top": 24.5,
+                "top": 20,
                 "right": 30.8,
-                "bottom": 72.3
+                "bottom": 77.4
               }
             },
             {
               "type": "text",
-              "name": "text 47",
+              "name": "text 52",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3021,14 +3390,14 @@
               },
               "placement": {
                 "left": 52.8,
-                "top": 27.7,
+                "top": 22.6,
                 "right": 30.8,
-                "bottom": 69.1
+                "bottom": 74.8
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 48",
+              "name": "metric-value 53",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3049,14 +3418,14 @@
               },
               "placement": {
                 "left": 52.8,
-                "top": 30.9,
+                "top": 25.200000000000003,
                 "right": 30.8,
-                "bottom": 65.9
+                "bottom": 72.2
               }
             },
             {
               "type": "text",
-              "name": "text 49",
+              "name": "text 54",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3075,14 +3444,14 @@
               },
               "placement": {
                 "left": 52.8,
-                "top": 34.1,
+                "top": 27.800000000000004,
                 "right": 37.3,
-                "bottom": 62.7
+                "bottom": 69.6
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 50",
+              "name": "metric-value 55",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3102,14 +3471,14 @@
               },
               "placement": {
                 "left": 60.1,
-                "top": 34.1,
+                "top": 27.800000000000004,
                 "right": 30.8,
-                "bottom": 62.7
+                "bottom": 69.6
               }
             },
             {
               "type": "text",
-              "name": "text 51",
+              "name": "text 56",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3128,14 +3497,14 @@
               },
               "placement": {
                 "left": 52.8,
-                "top": 37.300000000000004,
+                "top": 30.400000000000006,
                 "right": 37.3,
-                "bottom": 59.5
+                "bottom": 67.0
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 52",
+              "name": "metric-value 57",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3155,14 +3524,14 @@
               },
               "placement": {
                 "left": 60.1,
-                "top": 37.300000000000004,
+                "top": 30.400000000000006,
                 "right": 30.8,
-                "bottom": 59.5
+                "bottom": 67.0
               }
             },
             {
               "type": "text",
-              "name": "text 53",
+              "name": "text 58",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3181,14 +3550,14 @@
               },
               "placement": {
                 "left": 52.8,
-                "top": 40.50000000000001,
+                "top": 33.00000000000001,
                 "right": 37.3,
-                "bottom": 56.3
+                "bottom": 64.4
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 54",
+              "name": "metric-value 59",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3208,14 +3577,14 @@
               },
               "placement": {
                 "left": 60.1,
-                "top": 40.50000000000001,
+                "top": 33.00000000000001,
                 "right": 30.8,
-                "bottom": 56.3
+                "bottom": 64.4
               }
             },
             {
               "type": "text",
-              "name": "text 55",
+              "name": "text 60",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3234,14 +3603,14 @@
               },
               "placement": {
                 "left": 52.8,
-                "top": 43.70000000000001,
+                "top": 35.60000000000001,
                 "right": 37.3,
-                "bottom": 53.1
+                "bottom": 61.8
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 56",
+              "name": "metric-value 61",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3261,18 +3630,18 @@
               },
               "placement": {
                 "left": 60.1,
-                "top": 43.70000000000001,
+                "top": 35.60000000000001,
                 "right": 30.8,
-                "bottom": 53.1
+                "bottom": 61.8
               }
             },
             {
               "type": "text",
-              "name": "text 57",
+              "name": "text 62",
               "config": {
                 "text": {
                   "mode": "fixed",
-                  "fixed": "also scrapes the Collector, ClickHouse, Grafana and itself"
+                  "fixed": "also scrapes the Collector, Codex reader, ClickHouse, Grafana and itself"
                 },
                 "color": {
                   "fixed": "#8E8E8E"
@@ -3287,9 +3656,9 @@
               },
               "placement": {
                 "left": 52,
-                "top": 49.5,
+                "top": 41,
                 "right": 29,
-                "bottom": 44.1
+                "bottom": 53.8
               }
             },
             {
@@ -3307,9 +3676,9 @@
               },
               "placement": {
                 "left": 23,
-                "top": 77,
+                "top": 62,
                 "right": 61,
-                "bottom": 5
+                "bottom": 23
               },
               "background": {
                 "color": {
@@ -3332,7 +3701,7 @@
                   },
                   "target": {
                     "x": -1.0,
-                    "y": -0.0
+                    "y": 0.467
                   },
                   "targetName": "ClickHouse",
                   "path": "straight",
@@ -3354,7 +3723,7 @@
             },
             {
               "type": "text",
-              "name": "text 59",
+              "name": "text 64",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3373,14 +3742,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 78,
+                "top": 63,
                 "right": 61.8,
-                "bottom": 18.8
+                "bottom": 34.4
               }
             },
             {
               "type": "text",
-              "name": "text 60",
+              "name": "text 65",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3399,14 +3768,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 81.2,
+                "top": 65.6,
                 "right": 61.8,
-                "bottom": 15.6
+                "bottom": 31.8
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 61",
+              "name": "metric-value 66",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3427,14 +3796,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 84.4,
+                "top": 68.19999999999999,
                 "right": 61.8,
-                "bottom": 12.4
+                "bottom": 29.2
               }
             },
             {
               "type": "text",
-              "name": "text 62",
+              "name": "text 67",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3453,14 +3822,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 87.60000000000001,
+                "top": 70.79999999999998,
                 "right": 67.4,
-                "bottom": 9.2
+                "bottom": 26.6
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 63",
+              "name": "metric-value 68",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3480,14 +3849,14 @@
               },
               "placement": {
                 "left": 30.2,
-                "top": 87.60000000000001,
+                "top": 70.79999999999998,
                 "right": 61.8,
-                "bottom": 9.2
+                "bottom": 26.6
               }
             },
             {
               "type": "text",
-              "name": "text 64",
+              "name": "text 69",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3506,14 +3875,14 @@
               },
               "placement": {
                 "left": 23.8,
-                "top": 90.80000000000001,
+                "top": 73.39999999999998,
                 "right": 67.4,
-                "bottom": 6.0
+                "bottom": 24.0
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 65",
+              "name": "metric-value 70",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3533,9 +3902,255 @@
               },
               "placement": {
                 "left": 30.2,
-                "top": 90.80000000000001,
+                "top": 73.39999999999998,
                 "right": 61.8,
-                "bottom": 6.0
+                "bottom": 24.0
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "Codex reader",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                }
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 23,
+                "top": 82,
+                "right": 61,
+                "bottom": 3
+              },
+              "background": {
+                "color": {
+                  "fixed": "rgba(169,144,220,0.16)"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#A990DC",
+                  "field": "Codex reader status"
+                },
+                "width": 3,
+                "radius": 6
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 1.0,
+                    "y": -0.0
+                  },
+                  "target": {
+                    "x": -1.0,
+                    "y": -0.467
+                  },
+                  "targetName": "ClickHouse",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#8E8E8E",
+                    "field": "Codex reader status"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "lineStyle": {
+                    "style": "solid",
+                    "animate": false
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "name": "text 72",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Codex reader"
+                },
+                "color": {
+                  "fixed": "text"
+                },
+                "size": 14,
+                "align": "left",
+                "valign": "middle"
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 23.8,
+                "top": 83,
+                "right": 61.8,
+                "bottom": 14.4
+              }
+            },
+            {
+              "type": "text",
+              "name": "text 73",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "every 30 seconds \u00b7 :2117"
+                },
+                "color": {
+                  "fixed": "#8E8E8E"
+                },
+                "size": 11,
+                "align": "left",
+                "valign": "middle"
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 23.8,
+                "top": 85.6,
+                "right": 61.8,
+                "bottom": 11.8
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "metric-value 74",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "Codex reader status",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "text",
+                  "field": "Codex reader status"
+                },
+                "size": 13,
+                "align": "left",
+                "valign": "middle"
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 23.8,
+                "top": 88.19999999999999,
+                "right": 61.8,
+                "bottom": 9.2
+              }
+            },
+            {
+              "type": "text",
+              "name": "text 75",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "scan"
+                },
+                "color": {
+                  "fixed": "#8E8E8E"
+                },
+                "size": 12,
+                "align": "left",
+                "valign": "middle"
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 23.8,
+                "top": 90.79999999999998,
+                "right": 67.4,
+                "bottom": 6.6
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "metric-value 76",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "reader scan",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "text"
+                },
+                "size": 12,
+                "align": "right",
+                "valign": "middle"
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 30.2,
+                "top": 90.79999999999998,
+                "right": 61.8,
+                "bottom": 6.6
+              }
+            },
+            {
+              "type": "text",
+              "name": "text 77",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "since OK"
+                },
+                "color": {
+                  "fixed": "#8E8E8E"
+                },
+                "size": 12,
+                "align": "left",
+                "valign": "middle"
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 23.8,
+                "top": 93.39999999999998,
+                "right": 67.4,
+                "bottom": 4.0
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "metric-value 78",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "reader age",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "text"
+                },
+                "size": 12,
+                "align": "right",
+                "valign": "middle"
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 30.2,
+                "top": 93.39999999999998,
+                "right": 61.8,
+                "bottom": 4.0
               }
             },
             {
@@ -3553,9 +4168,9 @@
               },
               "placement": {
                 "left": 52,
-                "top": 77,
+                "top": 72,
                 "right": 30,
-                "bottom": 5
+                "bottom": 13
               },
               "background": {
                 "color": {
@@ -3578,7 +4193,7 @@
                   },
                   "target": {
                     "x": -1.0,
-                    "y": -0.778
+                    "y": -0.467
                   },
                   "targetName": "Grafana",
                   "path": "straight",
@@ -3600,7 +4215,7 @@
             },
             {
               "type": "text",
-              "name": "text 67",
+              "name": "text 80",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3619,14 +4234,14 @@
               },
               "placement": {
                 "left": 52.8,
-                "top": 78,
+                "top": 73,
                 "right": 30.8,
-                "bottom": 18.8
+                "bottom": 24.4
               }
             },
             {
               "type": "text",
-              "name": "text 68",
+              "name": "text 81",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3645,14 +4260,14 @@
               },
               "placement": {
                 "left": 52.8,
-                "top": 81.2,
+                "top": 75.6,
                 "right": 30.8,
-                "bottom": 15.6
+                "bottom": 21.8
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 69",
+              "name": "metric-value 82",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3673,14 +4288,14 @@
               },
               "placement": {
                 "left": 52.8,
-                "top": 84.4,
+                "top": 78.19999999999999,
                 "right": 30.8,
-                "bottom": 12.4
+                "bottom": 19.2
               }
             },
             {
               "type": "text",
-              "name": "text 70",
+              "name": "text 83",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3699,14 +4314,14 @@
               },
               "placement": {
                 "left": 52.8,
-                "top": 87.60000000000001,
+                "top": 80.79999999999998,
                 "right": 37.3,
-                "bottom": 9.2
+                "bottom": 16.6
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 71",
+              "name": "metric-value 84",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3726,14 +4341,14 @@
               },
               "placement": {
                 "left": 60.1,
-                "top": 87.60000000000001,
+                "top": 80.79999999999998,
                 "right": 30.8,
-                "bottom": 9.2
+                "bottom": 16.6
               }
             },
             {
               "type": "text",
-              "name": "text 72",
+              "name": "text 85",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3752,14 +4367,14 @@
               },
               "placement": {
                 "left": 52.8,
-                "top": 90.80000000000001,
+                "top": 83.39999999999998,
                 "right": 37.3,
-                "bottom": 6.0
+                "bottom": 14.0
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 73",
+              "name": "metric-value 86",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3779,9 +4394,9 @@
               },
               "placement": {
                 "left": 60.1,
-                "top": 90.80000000000001,
+                "top": 83.39999999999998,
                 "right": 30.8,
-                "bottom": 6.0
+                "bottom": 14.0
               }
             },
             {
@@ -3799,9 +4414,9 @@
               },
               "placement": {
                 "left": 84,
-                "top": 50,
+                "top": 47,
                 "right": 1,
-                "bottom": 32
+                "bottom": 38
               },
               "background": {
                 "color": {
@@ -3820,7 +4435,7 @@
             },
             {
               "type": "text",
-              "name": "text 75",
+              "name": "text 88",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3839,14 +4454,14 @@
               },
               "placement": {
                 "left": 84.8,
-                "top": 51,
+                "top": 48,
                 "right": 1.8,
-                "bottom": 45.8
+                "bottom": 49.4
               }
             },
             {
               "type": "text",
-              "name": "text 76",
+              "name": "text 89",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3865,14 +4480,14 @@
               },
               "placement": {
                 "left": 84.8,
-                "top": 54.2,
+                "top": 50.6,
                 "right": 1.8,
-                "bottom": 42.6
+                "bottom": 46.8
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 77",
+              "name": "metric-value 90",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3893,14 +4508,14 @@
               },
               "placement": {
                 "left": 84.8,
-                "top": 57.400000000000006,
+                "top": 53.2,
                 "right": 1.8,
-                "bottom": 39.4
+                "bottom": 44.2
               }
             },
             {
               "type": "text",
-              "name": "text 78",
+              "name": "text 91",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3919,14 +4534,14 @@
               },
               "placement": {
                 "left": 84.8,
-                "top": 60.60000000000001,
+                "top": 55.800000000000004,
                 "right": 6.95,
-                "bottom": 36.2
+                "bottom": 41.6
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 79",
+              "name": "metric-value 92",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3946,14 +4561,14 @@
               },
               "placement": {
                 "left": 90.75,
-                "top": 60.60000000000001,
+                "top": 55.800000000000004,
                 "right": 1.8,
-                "bottom": 36.2
+                "bottom": 41.6
               }
             },
             {
               "type": "text",
-              "name": "text 80",
+              "name": "text 93",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -3972,14 +4587,14 @@
               },
               "placement": {
                 "left": 84.8,
-                "top": 63.80000000000001,
+                "top": 58.400000000000006,
                 "right": 6.95,
-                "bottom": 33.0
+                "bottom": 39.0
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 81",
+              "name": "metric-value 94",
               "config": {
                 "text": {
                   "mode": "field",
@@ -3999,14 +4614,14 @@
               },
               "placement": {
                 "left": 90.75,
-                "top": 63.80000000000001,
+                "top": 58.400000000000006,
                 "right": 1.8,
-                "bottom": 33.0
+                "bottom": 39.0
               }
             },
             {
               "type": "text",
-              "name": "text 82",
+              "name": "text 95",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -4025,14 +4640,14 @@
               },
               "placement": {
                 "left": 84,
-                "top": 68.5,
+                "top": 62.5,
                 "right": 1,
-                "bottom": 28.3
+                "bottom": 34.9
               }
             },
             {
               "type": "text",
-              "name": "text 83",
+              "name": "text 96",
               "config": {
                 "text": {
                   "mode": "fixed",
@@ -4051,14 +4666,14 @@
               },
               "placement": {
                 "left": 16.0,
-                "top": 53.4,
+                "top": 42.9,
                 "right": 77.0,
-                "bottom": 43.4
+                "bottom": 54.5
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 84",
+              "name": "metric-value 97",
               "config": {
                 "text": {
                   "mode": "field",
@@ -4078,14 +4693,14 @@
               },
               "placement": {
                 "left": 39.5,
-                "top": 16.5,
+                "top": 12.75,
                 "right": 48.5,
-                "bottom": 80.3
+                "bottom": 84.65
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 85",
+              "name": "metric-value 98",
               "config": {
                 "text": {
                   "mode": "field",
@@ -4105,14 +4720,14 @@
               },
               "placement": {
                 "left": 39.5,
-                "top": 32.4,
+                "top": 25.9,
                 "right": 48.5,
-                "bottom": 64.4
+                "bottom": 71.5
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 86",
+              "name": "metric-value 99",
               "config": {
                 "text": {
                   "mode": "field",
@@ -4132,14 +4747,14 @@
               },
               "placement": {
                 "left": 39.5,
-                "top": 52.0,
+                "top": 42.75,
                 "right": 48.5,
-                "bottom": 44.8
+                "bottom": 54.65
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 87",
+              "name": "metric-value 100",
               "config": {
                 "text": {
                   "mode": "field",
@@ -4159,14 +4774,14 @@
               },
               "placement": {
                 "left": 15.5,
-                "top": 82.4,
+                "top": 65.9,
                 "right": 76.5,
-                "bottom": 14.4
+                "bottom": 31.5
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 88",
+              "name": "metric-value 101",
               "config": {
                 "text": {
                   "mode": "field",
@@ -4186,14 +4801,68 @@
               },
               "placement": {
                 "left": 39.5,
-                "top": 82.4,
+                "top": 69.15,
                 "right": 48.5,
-                "bottom": 14.4
+                "bottom": 28.25
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 89",
+              "name": "metric-value 102",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "reader flow",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#8E8E8E"
+                },
+                "size": 11,
+                "align": "center",
+                "valign": "middle"
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 16.0,
+                "top": 85.9,
+                "right": 77.0,
+                "bottom": 11.5
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "metric-value 103",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "reader inserts",
+                  "fixed": ""
+                },
+                "color": {
+                  "fixed": "#8E8E8E"
+                },
+                "size": 11,
+                "align": "center",
+                "valign": "middle"
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 39.5,
+                "top": 87.75,
+                "right": 48.5,
+                "bottom": 9.65
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "metric-value 104",
               "config": {
                 "text": {
                   "mode": "field",
@@ -4213,14 +4882,14 @@
               },
               "placement": {
                 "left": 71.0,
-                "top": 41.0,
+                "top": 35.75,
                 "right": 17.0,
-                "bottom": 55.8
+                "bottom": 61.65
               }
             },
             {
               "type": "metric-value",
-              "name": "metric-value 90",
+              "name": "metric-value 105",
               "config": {
                 "text": {
                   "mode": "field",
@@ -4240,9 +4909,9 @@
               },
               "placement": {
                 "left": 71.0,
-                "top": 77.5,
+                "top": 70.25,
                 "right": 17.0,
-                "bottom": 19.3
+                "bottom": 27.15
               }
             }
           ],
@@ -4280,7 +4949,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 27,
         "w": 24,
         "h": 9
       },
@@ -4336,11 +5005,20 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
+          "expr": "max(((max(up{job=\"codex\"}) or vector(0)) == bool 0) * 39, (absent(codex_reader_start_timestamp_seconds) or vector(0)) * 39, ((max(time() - max(codex_reader_last_success_timestamp_seconds, codex_reader_start_timestamp_seconds)) or vector(0)) > bool 90) * 36, ((max(codex_reader_consecutive_failures) or vector(0)) > bool 0) * 26, ((sum(increase(codex_reader_parse_errors_total[5m])) or vector(0)) > bool 0) * 26, ((sum(increase(codex_reader_read_errors_total[5m])) or vector(0)) > bool 0) * 26, ((sum(increase(codex_reader_insert_errors_total[5m])) or vector(0)) > bool 0) * 26, ((max(codex_reader_scan_duration_seconds) or vector(0)) > bool 30) * 10, vector(0))",
+          "legendFormat": "Codex reader"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
           "expr": "max(((max(up{job=\"clickhouse\"}) or vector(0)) == bool 0) * 39, ((sum(increase(ClickHouseProfileEvents_RejectedInserts[5m])) or vector(0)) > bool 0) * 37, ((sum(increase(ClickHouseProfileEvents_FailedQuery[5m])) or vector(0)) > bool 0) * 26, ((max(ClickHouseAsyncMetrics_MaxPartCountForPartition) or vector(0)) > bool 300) * 25, ((min(ClickHouseAsyncMetrics_FilesystemMainPathAvailableBytes / ClickHouseAsyncMetrics_FilesystemMainPathTotalBytes) or vector(1)) < bool 0.05) * 24, ((sum(increase(ClickHouseProfileEvents_DelayedInserts[5m])) or vector(0)) > bool 0) * 22, ((max(sum(rate(ClickHouseProfileEvents_InsertQueryTimeMicroseconds[5m])) / sum(rate(ClickHouseProfileEvents_InsertQuery[5m])) / 1e6) or vector(0)) > bool 1) * 10, vector(0))",
           "legendFormat": "ClickHouse"
         },
         {
-          "refId": "G",
+          "refId": "H",
           "datasource": {
             "type": "prometheus",
             "uid": "victoriametrics"
@@ -4456,7 +5134,7 @@
           "mode": "single"
         }
       },
-      "description": "One lane per component. Hover a band to see its status. Short orange bands come from a single failed request, which the component retries, so look for bands that last or repeat."
+      "description": "One lane per component. Hover a band to see its status. Check orange bands against the error charts. The Codex reader retries failed inserts and skips malformed records."
     },
     {
       "id": 5,
@@ -4468,7 +5146,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 36,
         "w": 24,
         "h": 20
       },
@@ -4479,7 +5157,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Start with `bin/sysmon status`, then the component's log in `logs/`.\n\n| Status | Means | Do |\n|---|---|---|\n| Down | VictoriaMetrics cannot scrape it: it stopped, or a collector of sysmon-exporter failed its last sample or has not finished one in two intervals. | Restart its group: `bin/sysmon metrics stop`, then `bin/sysmon metrics`. For the Collector or ClickHouse, the same with `telemetry`. |\n| Login expired | The plan limits collector's Claude.ai login can no longer be renewed, which happens about a month after the sign-in, or the usage API refused it. | Sign in again: `bin/sysmon claude sign-in`. |\n| No login | The plan limits collector has no Claude.ai login saved. | Sign in: `bin/sysmon claude sign-in`. |\n| Read failed | The plan limits collector could not reach or understand the usage API. | Read `logs/sysmon-exporter.log`. |\n| Stalled | The plan limits collector has not read for 15 minutes. | Restart the metrics group. |\n| Rejecting inserts | A store refuses new data: VictoriaMetrics went read-only, or ClickHouse rejected an insert. | Free disk space, then read the store's log. |\n| Dropping events | The Collector refused or lost Claude Code events. | Check ClickHouse, then `logs/otelcol.log`. |\n| Throttled | The usage API or its token endpoint answered 429, VictoriaMetrics refused work that waited too long for a slot, or ClickHouse delayed an insert. | Wait. The plan limits collector reads again in 5 minutes. |\n| Backlog | Events wait in the Collector's queue for ClickHouse. | Check ClickHouse. |\n| Low disk | Under 5% of the disk is free. | Free disk space before the store stops writing. |\n| Too many parts | A ClickHouse partition holds over 300 parts. It slows inserts at 1000. | Check the merges below. |\n| Errors | Requests failed in the last 5 minutes, or the usage API or its token endpoint answered 5xx. | Read the component's log. |\n| Missing readings | The machine collector failed to read part of the Mac, such as the SMC's sensors, and leaves that part off its page. | `logs/sysmon-exporter.log` names the reading. It retries every sample. |\n| Slow | Work takes longer than usual. | Watch the latency charts below. |\n"
+        "content": "Start with `bin/sysmon status`, then the component's log in `logs/`.\n\n| Status | Means | Do |\n|---|---|---|\n| Down | VictoriaMetrics cannot scrape it: it stopped, or a collector of sysmon-exporter failed its last sample or has not finished one in two intervals. | Restart its group: `bin/sysmon metrics stop`, then `bin/sysmon metrics`. For the Collector, Codex reader or ClickHouse, the same with `telemetry`. If the Codex scrape row is missing from `bin/sysmon status`, reload `scrape.yml` as described in the README. |\n| Login expired | The plan limits collector's Claude.ai login can no longer be renewed, which happens about a month after the sign-in, or the usage API refused it. | Sign in again: `bin/sysmon claude sign-in`. |\n| No login | The plan limits collector has no Claude.ai login saved. | Sign in: `bin/sysmon claude sign-in`. |\n| Read failed | The plan limits collector could not reach or understand the usage API. | Read `logs/sysmon-exporter.log`. |\n| Stalled | The Codex reader has gone over 90 seconds without a successful scan, or the plan limits collector has not read for 15 minutes. | Check `logs/codex-reader.log` and ClickHouse for Codex. For plan limits restart the metrics group. |\n| Rejecting inserts | A store refuses new data: VictoriaMetrics went read-only, or ClickHouse rejected an insert. | Free disk space, then read the store's log. |\n| Dropping events | The Collector refused or lost Claude Code events. | Check ClickHouse, then `logs/otelcol.log`. |\n| Throttled | The usage API or its token endpoint answered 429, VictoriaMetrics refused work that waited too long for a slot, or ClickHouse delayed an insert. | Wait. The plan limits collector reads again in 5 minutes. |\n| Backlog | Events wait in the Collector's queue for ClickHouse. | Check ClickHouse. |\n| Low disk | Under 5% of the disk is free. | Free disk space before the store stops writing. |\n| Too many parts | A ClickHouse partition holds over 300 parts. It slows inserts at 1000. | Check the merges below. |\n| Errors | Codex scans failed, a read, parse or insert failed in the last 5 minutes, or other requests failed. | Check `logs/codex-reader.log` for retries or invalid records. Check ClickHouse for insert failures. For other services read their log. |\n| Missing readings | The machine collector failed to read part of the Mac, such as the SMC's sensors, and leaves that part off its page. | `logs/sysmon-exporter.log` names the reading. It retries every sample. |\n| Slow | A Codex scan took over 30 seconds, or another service was slower than usual. | Watch the latency charts below. |\n"
       }
     },
     {
@@ -4489,7 +5167,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 52,
+        "y": 56,
         "w": 24,
         "h": 1
       },
@@ -4505,7 +5183,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 53,
+        "y": 57,
         "w": 12,
         "h": 7
       },
@@ -4561,7 +5239,7 @@
           "mode": "single"
         }
       },
-      "description": "Red is a scrape that failed. Each collector answers 503 while its last sample failed or is two intervals old, so claude goes red with a throttled or expired read. claude-reads always answers while sysmon-exporter runs."
+      "description": "Red is a scrape that failed. Each sysmon-exporter collector answers 503 while its last sample failed or is two intervals old, so claude goes red with a throttled or expired read. claude-reads always answers while sysmon-exporter runs."
     },
     {
       "id": 8,
@@ -4573,7 +5251,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 53,
+        "y": 57,
         "w": 12,
         "h": 7
       },
@@ -4629,7 +5307,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 60,
+        "y": 64,
         "w": 8,
         "h": 7
       },
@@ -4689,7 +5367,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 60,
+        "y": 64,
         "w": 8,
         "h": 7
       },
@@ -4785,7 +5463,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 60,
+        "y": 64,
         "w": 8,
         "h": 7
       },
@@ -4838,7 +5516,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 67,
+        "y": 71,
         "w": 24,
         "h": 1
       },
@@ -4854,7 +5532,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 68,
+        "y": 72,
         "w": 8,
         "h": 7
       },
@@ -4964,7 +5642,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 68,
+        "y": 72,
         "w": 8,
         "h": 7
       },
@@ -5060,7 +5738,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 68,
+        "y": 72,
         "w": 8,
         "h": 7
       },
@@ -5176,7 +5854,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 75,
+        "y": 79,
         "w": 10,
         "h": 7
       },
@@ -5328,7 +6006,7 @@
       },
       "gridPos": {
         "x": 10,
-        "y": 75,
+        "y": 79,
         "w": 7,
         "h": 7
       },
@@ -5438,7 +6116,7 @@
       },
       "gridPos": {
         "x": 17,
-        "y": 75,
+        "y": 79,
         "w": 7,
         "h": 7
       },
@@ -5507,7 +6185,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 82,
+        "y": 86,
         "w": 24,
         "h": 1
       },
@@ -5523,7 +6201,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 83,
+        "y": 87,
         "w": 8,
         "h": 7
       },
@@ -5579,7 +6257,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 83,
+        "y": 87,
         "w": 8,
         "h": 7
       },
@@ -5679,7 +6357,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 83,
+        "y": 87,
         "w": 8,
         "h": 7
       },
@@ -5779,7 +6457,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 90,
+        "y": 94,
         "w": 8,
         "h": 7
       },
@@ -5835,7 +6513,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 90,
+        "y": 94,
         "w": 8,
         "h": 7
       },
@@ -5891,7 +6569,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 90,
+        "y": 94,
         "w": 8,
         "h": 7
       },
@@ -6025,7 +6703,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 97,
+        "y": 101,
         "w": 8,
         "h": 7
       },
@@ -6135,7 +6813,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 97,
+        "y": 101,
         "w": 8,
         "h": 7
       },
@@ -6230,7 +6908,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 97,
+        "y": 101,
         "w": 8,
         "h": 7
       },
@@ -6395,7 +7073,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 104,
+        "y": 108,
         "w": 24,
         "h": 1
       },
@@ -6411,7 +7089,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 105,
+        "y": 109,
         "w": 8,
         "h": 7
       },
@@ -6507,7 +7185,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 105,
+        "y": 109,
         "w": 8,
         "h": 7
       },
@@ -6651,7 +7329,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 105,
+        "y": 109,
         "w": 8,
         "h": 7
       },
@@ -6765,7 +7443,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 112,
+        "y": 116,
         "w": 8,
         "h": 7
       },
@@ -6839,7 +7517,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 112,
+        "y": 116,
         "w": 8,
         "h": 7
       },
@@ -6943,7 +7621,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 112,
+        "y": 116,
         "w": 8,
         "h": 7
       },
@@ -7072,11 +7750,11 @@
     {
       "id": 36,
       "type": "row",
-      "title": "ClickHouse",
+      "title": "Codex reader",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 119,
+        "y": 123,
         "w": 24,
         "h": 1
       },
@@ -7085,6 +7763,499 @@
     {
       "id": 37,
       "type": "timeseries",
+      "title": "Time since last successful scan",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 124,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "time() - max(codex_reader_last_success_timestamp_seconds > 0)",
+          "legendFormat": "Since success"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "vector(90)",
+          "legendFormat": "Stalled"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 18,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": 30000,
+            "axisSoftMin": 0,
+            "lineInterpolation": "smooth"
+          },
+          "min": 0,
+          "unit": "s"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Since success"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stalled"
+            },
+            "properties": [
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    4
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "A scan can succeed with no new events. The first scan has 90 seconds from startup to succeed. Until then only the threshold appears."
+    },
+    {
+      "id": 38,
+      "type": "timeseries",
+      "title": "Scan duration",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 124,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(codex_reader_scan_duration_seconds)",
+          "legendFormat": "Last scan"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 18,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": 30000,
+            "axisSoftMin": 0,
+            "lineInterpolation": "smooth"
+          },
+          "min": 0,
+          "unit": "s"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last scan"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Time spent reading sessions and writing batches. A scan over 30 seconds counts as slow."
+    },
+    {
+      "id": 39,
+      "type": "timeseries",
+      "title": "Uncommitted session data",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 124,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(codex_reader_backlog_bytes)",
+          "legendFormat": "Backlog"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 18,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": 30000,
+            "axisSoftMin": 0,
+            "lineInterpolation": "smooth"
+          },
+          "min": 0,
+          "unit": "bytes"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Backlog"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Bytes waiting for a checkpoint. A partial line waits for its newline. A growing backlog can indicate a slow backfill or a failed insert."
+    },
+    {
+      "id": 40,
+      "type": "timeseries",
+      "title": "Session data read",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 131,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum(rate(codex_reader_bytes_total[5m]))",
+          "legendFormat": "Read"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 18,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": 30000,
+            "axisSoftMin": 0,
+            "lineInterpolation": "smooth"
+          },
+          "min": 0,
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Source bytes processed per second over the last 5 minutes. An idle reader can show zero."
+    },
+    {
+      "id": 41,
+      "type": "timeseries",
+      "title": "Scan failures and retries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 131,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max(codex_reader_consecutive_failures)",
+          "legendFormat": "Consecutive failures"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum(increase(codex_reader_retries_total[5m]))",
+          "legendFormat": "Retries in 5 min"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": 30000,
+            "axisSoftMin": 0,
+            "lineInterpolation": "smooth"
+          },
+          "min": 0,
+          "unit": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Consecutive failures"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Retries in 5 min"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Check the reader log and ClickHouse when scans repeatedly fail."
+    },
+    {
+      "id": 42,
+      "type": "timeseries",
+      "title": "Errors by stage",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 131,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum(increase(codex_reader_read_errors_total[5m]))",
+          "legendFormat": "Read"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum(increase(codex_reader_parse_errors_total[5m]))",
+          "legendFormat": "Parse"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum(increase(codex_reader_insert_errors_total[5m]))",
+          "legendFormat": "Insert"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": 30000,
+            "axisSoftMin": 0,
+            "lineInterpolation": "smooth"
+          },
+          "min": 0,
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Errors in the last 5 minutes. Inspect logs/codex-reader.log for unreadable files, invalid records and failed inserts."
+    },
+    {
+      "id": 43,
+      "type": "row",
+      "title": "ClickHouse",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 138,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 44,
+      "type": "timeseries",
       "title": "Inserts and rows",
       "datasource": {
         "type": "prometheus",
@@ -7092,7 +8263,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 120,
+        "y": 139,
         "w": 8,
         "h": 7
       },
@@ -7180,10 +8351,10 @@
           "sort": "desc"
         }
       },
-      "description": "Per minute. Each Collector batch is one insert."
+      "description": "Per minute across all clients, including the Collector and Codex reader."
     },
     {
-      "id": 38,
+      "id": 45,
       "type": "timeseries",
       "title": "Query time, average",
       "datasource": {
@@ -7192,7 +8363,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 120,
+        "y": 139,
         "w": 8,
         "h": 7
       },
@@ -7276,10 +8447,10 @@
           "sort": "desc"
         }
       },
-      "description": "Inserts come from the Collector, selects from the Claude usage dashboard."
+      "description": "Includes inserts from both telemetry sources and queries from every dashboard."
     },
     {
-      "id": 39,
+      "id": 46,
       "type": "timeseries",
       "title": "Failed, delayed and rejected",
       "datasource": {
@@ -7288,7 +8459,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 120,
+        "y": 139,
         "w": 8,
         "h": 7
       },
@@ -7423,7 +8594,7 @@
       "description": "Over the last 5 minutes. ClickHouse delays inserts when a partition has too many parts and rejects them past 3000."
     },
     {
-      "id": 40,
+      "id": 47,
       "type": "timeseries",
       "title": "Parts and merges",
       "datasource": {
@@ -7432,7 +8603,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 127,
+        "y": 146,
         "w": 8,
         "h": 7
       },
@@ -7543,7 +8714,7 @@
       "description": "Every insert writes a part, and merges fold them together. Parts that climb faster than merges fold them lead to delayed inserts at 1000 in a partition."
     },
     {
-      "id": 41,
+      "id": 48,
       "type": "timeseries",
       "title": "Memory",
       "datasource": {
@@ -7552,7 +8723,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 127,
+        "y": 146,
         "w": 8,
         "h": 7
       },
@@ -7615,7 +8786,7 @@
       "description": "Memory ClickHouse accounts for across queries, merges and caches."
     },
     {
-      "id": 42,
+      "id": 49,
       "type": "timeseries",
       "title": "Stored data and free disk",
       "datasource": {
@@ -7624,7 +8795,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 127,
+        "y": 146,
         "w": 8,
         "h": 7
       },
@@ -7714,17 +8885,17 @@
       }
     },
     {
-      "id": 43,
+      "id": 50,
       "type": "timeseries",
-      "title": "Events stored",
+      "title": "Events stored by source",
       "datasource": {
         "type": "grafana-clickhouse-datasource",
         "uid": "clickhouse"
       },
       "gridPos": {
         "x": 0,
-        "y": 134,
-        "w": 12,
+        "y": 153,
+        "w": 10,
         "h": 7
       },
       "targets": [
@@ -7736,7 +8907,7 @@
           },
           "editorType": "sql",
           "format": 0,
-          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, count() AS events FROM otel.otel_logs WHERE $__timeFilter_ms(Timestamp) GROUP BY time ORDER BY time"
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, source_name, count() AS events FROM (SELECT Timestamp, 'Claude' AS source_name FROM otel.otel_logs WHERE $__timeFilter_ms(Timestamp) UNION ALL SELECT Timestamp, 'Codex' AS source_name FROM otel.codex_events WHERE $__timeFilter_ms(Timestamp)) GROUP BY time, source_name ORDER BY time, source_name"
         }
       ],
       "fieldConfig": {
@@ -7744,19 +8915,21 @@
           "custom": {
             "drawStyle": "bars",
             "lineWidth": 0,
-            "fillOpacity": 60,
+            "fillOpacity": 70,
             "gradientMode": "none",
             "showPoints": "never",
             "spanNulls": 30000,
             "axisSoftMin": 0,
-            "lineInterpolation": "smooth"
+            "lineInterpolation": "smooth",
+            "stacking": {
+              "mode": "normal"
+            }
           },
           "min": 0,
           "color": {
-            "mode": "fixed",
-            "fixedColor": "purple"
+            "mode": "palette-classic"
           },
-          "displayName": "Events",
+          "displayName": "${__field.labels.source_name}",
           "unit": "short"
         },
         "overrides": []
@@ -7774,20 +8947,20 @@
         }
       },
       "interval": "1m",
-      "description": "Claude Code events in ClickHouse by the time they happened, read from the table itself."
+      "description": "Events by the time they happened. Codex retries count once. The sources record different kinds of events."
     },
     {
-      "id": 44,
+      "id": 51,
       "type": "stat",
-      "title": "Newest event stored",
+      "title": "Age of newest event",
       "datasource": {
         "type": "grafana-clickhouse-datasource",
         "uid": "clickhouse"
       },
       "gridPos": {
-        "x": 12,
-        "y": 134,
-        "w": 4,
+        "x": 10,
+        "y": 153,
+        "w": 6,
         "h": 7
       },
       "targets": [
@@ -7799,7 +8972,7 @@
           },
           "editorType": "sql",
           "format": 1,
-          "rawSql": "SELECT dateDiff('second', max(Timestamp), now()) AS age FROM otel.otel_logs"
+          "rawSql": "SELECT (SELECT dateDiff('second', maxOrNull(Timestamp), now()) FROM otel.otel_logs) AS Claude, (SELECT dateDiff('second', maxOrNull(Timestamp), now()) FROM otel.codex_events) AS Codex"
         }
       ],
       "fieldConfig": {
@@ -7823,16 +8996,16 @@
         },
         "graphMode": "none",
         "colorMode": "value",
-        "textMode": "value",
+        "textMode": "value_and_name",
         "justifyMode": "center",
         "text": {
-          "valueSize": 48
+          "valueSize": 30
         }
       },
-      "description": "How long ago the newest Claude Code event happened. It grows while Claude Code is idle, and while events stop reaching ClickHouse."
+      "description": "Age increases when the client is idle. Use scan health and the Collector queue to diagnose delays."
     },
     {
-      "id": 45,
+      "id": 52,
       "type": "table",
       "title": "Errors in the time range, by code",
       "datasource": {
@@ -7841,7 +9014,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 134,
+        "y": 153,
         "w": 8,
         "h": 7
       },
@@ -7897,20 +9070,203 @@
       "description": "Every error ClickHouse raised, by its name, including failed queries typed by hand and errors ClickHouse recovered from on its own. A query that bounds the time with toDateTime on both sides raises TYPE_MISMATCH and still succeeds, so read Failed, delayed and rejected for queries that failed."
     },
     {
-      "id": 46,
+      "id": 53,
+      "type": "timeseries",
+      "title": "Events written to ClickHouse",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 160,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum(rate(otelcol_exporter_sent_log_records[5m])) * 60",
+          "legendFormat": "Claude"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum(rate(codex_reader_events_total[5m])) * 60",
+          "legendFormat": "Codex"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": 30000,
+            "axisSoftMin": 0,
+            "lineInterpolation": "smooth"
+          },
+          "min": 0,
+          "unit": "count:events/min"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Claude"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Codex"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Rows acknowledged per minute over the last 5 minutes, including retries and backfills. Compare with stored events by event time above."
+    },
+    {
+      "id": 54,
+      "type": "timeseries",
+      "title": "Table storage by source",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 160,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "max by (source) (sysmon_telemetry_storage_bytes)",
+          "legendFormat": "{{source}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 18,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": 30000,
+            "axisSoftMin": 0,
+            "lineInterpolation": "smooth"
+          },
+          "min": 0,
+          "unit": "bytes"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Claude"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Codex"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Allocated disk space per table sampled by the Codex reader every 5 minutes. During merges old and new parts can temporarily coexist."
+    },
+    {
+      "id": 55,
       "type": "row",
       "title": "Grafana",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 141,
+        "y": 167,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 47,
+      "id": 56,
       "type": "timeseries",
       "title": "Requests by status",
       "datasource": {
@@ -7919,7 +9275,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 142,
+        "y": 168,
         "w": 8,
         "h": 7
       },
@@ -7997,7 +9353,7 @@
       "description": "Requests per minute from the browser."
     },
     {
-      "id": 48,
+      "id": 57,
       "type": "timeseries",
       "title": "Request time by handler, 95th percentile",
       "datasource": {
@@ -8006,7 +9362,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 142,
+        "y": 168,
         "w": 8,
         "h": 7
       },
@@ -8053,7 +9409,7 @@
       "description": "Panels load through /api/ds/query, so that line is what a dashboard feels like."
     },
     {
-      "id": 49,
+      "id": 58,
       "type": "timeseries",
       "title": "Data source queries by outcome",
       "datasource": {
@@ -8062,7 +9418,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 142,
+        "y": 168,
         "w": 8,
         "h": 7
       },
@@ -8125,7 +9481,7 @@
       "description": "prometheus is VictoriaMetrics. An error that ClickHouse or VictoriaMetrics caused is marked downstream in Grafana's own metrics."
     },
     {
-      "id": 50,
+      "id": 59,
       "type": "timeseries",
       "title": "Data source query time, 95th percentile",
       "datasource": {
@@ -8134,7 +9490,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 149,
+        "y": 175,
         "w": 8,
         "h": 7
       },
@@ -8181,7 +9537,7 @@
       "description": "Time from Grafana asking a data source to its answer."
     },
     {
-      "id": 51,
+      "id": 60,
       "type": "timeseries",
       "title": "Goroutines and heap",
       "datasource": {
@@ -8190,7 +9546,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 149,
+        "y": 175,
         "w": 8,
         "h": 7
       },
@@ -8285,7 +9641,7 @@
       "description": "Goroutines that only climb point at a leak."
     },
     {
-      "id": 52,
+      "id": 61,
       "type": "timeseries",
       "title": "CPU and open files",
       "datasource": {
@@ -8294,7 +9650,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 149,
+        "y": 175,
         "w": 8,
         "h": 7
       },
@@ -8389,20 +9745,20 @@
       "description": "100% is one core fully busy."
     },
     {
-      "id": 53,
+      "id": 62,
       "type": "row",
       "title": "What sysmon costs the Mac",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 156,
+        "y": 182,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 54,
+      "id": 63,
       "type": "timeseries",
       "title": "CPU by service",
       "datasource": {
@@ -8411,7 +9767,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 157,
+        "y": 183,
         "w": 8,
         "h": 8
       },
@@ -8424,6 +9780,15 @@
           },
           "expr": "sum by (app) (label_replace(rate(sysmon_process_cpu_seconds_total{app=~\"sysmon-exporter|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*\"}[$__rate_interval]), \"app\", \"grafana\", \"app\", \"gpx_.*\")) * 100",
           "legendFormat": "{{app}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "rate(codex_reader_cpu_seconds_total[$__rate_interval]) * 100",
+          "legendFormat": "Codex reader"
         }
       ],
       "fieldConfig": {
@@ -8519,6 +9884,21 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Codex reader"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
           }
         ]
       },
@@ -8537,7 +9917,7 @@
       "description": "100% is one core fully busy. Grafana includes its data source plugins, which run as processes of their own."
     },
     {
-      "id": 55,
+      "id": 64,
       "type": "timeseries",
       "title": "Memory by service",
       "datasource": {
@@ -8546,7 +9926,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 157,
+        "y": 183,
         "w": 8,
         "h": 8
       },
@@ -8559,6 +9939,15 @@
           },
           "expr": "sum by (app) (label_replace(sysmon_process_resident_bytes{app=~\"sysmon-exporter|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*\"}, \"app\", \"grafana\", \"app\", \"gpx_.*\"))",
           "legendFormat": "{{app}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "codex_reader_resident_bytes",
+          "legendFormat": "Codex reader"
         }
       ],
       "fieldConfig": {
@@ -8654,6 +10043,21 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Codex reader"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
           }
         ]
       },
@@ -8672,7 +10076,7 @@
       "description": "Resident memory. Grafana includes its data source plugins, which run as processes of their own."
     },
     {
-      "id": 56,
+      "id": 65,
       "type": "timeseries",
       "title": "Power by service",
       "datasource": {
@@ -8681,7 +10085,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 157,
+        "y": 183,
         "w": 8,
         "h": 8
       },
@@ -8694,6 +10098,15 @@
           },
           "expr": "sum by (app) (label_replace(rate(sysmon_process_energy_joules_total{app=~\"sysmon-exporter|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*\"}[$__rate_interval]), \"app\", \"grafana\", \"app\", \"gpx_.*\"))",
           "legendFormat": "{{app}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "rate(codex_reader_energy_joules_total[$__rate_interval])",
+          "legendFormat": "Codex reader"
         }
       ],
       "fieldConfig": {
@@ -8786,6 +10199,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Codex reader"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
                 }
               }
             ]

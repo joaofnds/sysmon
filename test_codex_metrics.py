@@ -1,6 +1,7 @@
 import datetime
 import io
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -233,8 +234,190 @@ class DashboardTest(unittest.TestCase):
         sql = ("CREATE DATABASE otel;\n" + schema[schema.index("CREATE TABLE IF NOT EXISTS otel.codex_rollouts"):]
                + "\nINSERT INTO otel.codex_rollouts FORMAT JSONEachRow\n" + encode(row) * 2 + "\n" + query)
 
+        services = json.loads(Path("grafana/dashboards/sysmon-services.json").read_text())
+        events = next(p for p in services["panels"] if p["title"] == "Events stored by source")
+        by_source = events["targets"][0]["rawSql"].replace("$__timeFilter_ms(Timestamp)", "1")
+        by_source = by_source.replace("$__timeInterval(Timestamp)", "toStartOfDay(Timestamp)")
+        sql += ("; CREATE TABLE otel.otel_logs (Timestamp DateTime64(9)) ENGINE=Memory;"
+                " INSERT INTO otel.otel_logs SELECT now() FROM numbers(2);"
+                " SELECT source_name, events FROM (" + by_source + ") ORDER BY source_name")
+
         with tempfile.TemporaryDirectory() as directory:
             result = subprocess.check_output(["result-clickhouse/bin/clickhouse", "local", "--path", directory,
                                               "--multiquery"], input=sql, text=True, timeout=30)
 
-        self.assertEqual(result.strip(), "120")
+        self.assertEqual(result.splitlines(), ["120", "Claude\t2", "Codex\t1"])
+
+
+class ReaderHealthTest(unittest.TestCase):
+    def setUp(self):
+        from reader_health import ReaderHealth
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.home = Path(directory.name)
+        self.checkpoint = self.home / "cursor.json"
+        self.sessions = self.home / "sessions"
+        self.sessions.mkdir()
+        self.path = self.sessions / "rollout-one.jsonl"
+        self.health = ReaderHealth()
+
+    def scan(self, send):
+        collect(self.home, self.checkpoint, send, NOW.timestamp(), self.health)
+
+    def metrics(self):
+        return {name: float(value) for name, value in
+                (line.split() for line in self.health.render().splitlines() if not line.startswith("#"))}
+
+    def test_idle_scan_reports_success_without_events(self):
+        self.scan([].extend)
+
+        metrics = self.metrics()
+        self.assertEqual(metrics["codex_reader_last_success_timestamp_seconds"], NOW.timestamp())
+        self.assertEqual(metrics["codex_reader_events_total"], 0)
+        self.assertEqual(metrics["codex_reader_consecutive_failures"], 0)
+
+    def test_failed_insert_leaves_backlog_until_successful_retry(self):
+        def offline(rows):
+            raise TimeoutError
+
+        content = record("session_meta", id="main") + event("turn_aborted")
+        self.path.write_bytes(content)
+        with self.assertRaises(TimeoutError):
+            self.scan(offline)
+
+        failed = self.metrics()
+        self.assertEqual(failed["codex_reader_insert_errors_total"], 1)
+        self.assertEqual(failed["codex_reader_consecutive_failures"], 1)
+        self.assertEqual(failed["codex_reader_backlog_bytes"], len(content))
+        self.assertEqual(failed["codex_reader_last_success_timestamp_seconds"], 0)
+        self.assertEqual(failed["codex_reader_events_total"], 0)
+        self.scan([].extend)
+        recovered = self.metrics()
+        self.assertEqual(recovered["codex_reader_retries_total"], 1)
+        self.assertEqual(recovered["codex_reader_backlog_bytes"], 0)
+        self.assertEqual(recovered["codex_reader_events_total"], 1)
+        self.assertEqual(recovered["codex_reader_consecutive_failures"], 0)
+
+    def test_partial_line_is_pending_and_invalid_line_counted_once(self):
+        self.path.write_bytes(b"bad\n{")
+        with self.assertLogs(level="WARNING"):
+            self.scan([].extend)
+        self.scan([].extend)
+
+        metrics = self.metrics()
+        self.assertEqual(metrics["codex_reader_parse_errors_total"], 1)
+        self.assertEqual(metrics["codex_reader_backlog_bytes"], 1)
+        self.assertEqual(metrics["codex_reader_bytes_total"], 4)
+
+    def test_missing_session_directory_is_a_failed_read_not_an_idle_scan(self):
+        self.sessions.rmdir()
+        with self.assertRaises(FileNotFoundError):
+            self.scan([].extend)
+
+        metrics = self.metrics()
+        self.assertEqual(metrics["codex_reader_read_errors_total"], 1)
+        self.assertEqual(metrics["codex_reader_last_success_timestamp_seconds"], 0)
+
+    def test_metrics_stay_available_during_a_blocked_insert(self):
+        import urllib.request
+        from reader_health import serve
+
+        self.path.write_bytes(record("session_meta", id="main") + event("turn_aborted"))
+        server = serve(self.health, port=0)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+
+        class InsertFailed(OSError):
+            pass
+
+        def blocked(rows):
+            host, port = server.server_address
+            self.assertEqual(host, "127.0.0.1")
+            with urllib.request.urlopen(f"http://{host}:{port}/metrics", timeout=2) as response:
+                self.assertEqual(response.status, 200)
+                body = response.read().decode()
+            self.assertIn(f"codex_reader_backlog_bytes {self.path.stat().st_size}\n", body)
+            self.assertIn("codex_reader_events_total 0\n", body)
+            self.assertNotIn("rollout-one", body)
+            raise InsertFailed
+
+        with self.assertRaises(InsertFailed):
+            self.scan(blocked)
+
+    def test_port_conflict_allows_collection_and_next_scan_restores_metrics(self):
+        import socket
+        import urllib.request
+        from codex_metrics import run_scan
+
+        self.path.write_bytes(record("session_meta", id="main") + event("turn_aborted"))
+        rows = []
+        with socket.socket() as busy:
+            busy.bind(("127.0.0.1", 0))
+            busy.listen()
+            port = busy.getsockname()[1]
+            with self.assertLogs(level="ERROR"):
+                listener = run_scan(None, self.health, self.home, self.checkpoint, rows.extend, port, NOW.timestamp())
+            self.assertEqual([r["event"] for r in rows], ["turn_aborted"])
+
+        server = run_scan(listener, self.health, self.home, self.checkpoint, rows.extend, port, NOW.timestamp())
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/metrics", timeout=2) as response:
+            self.assertIn(b"codex_reader_events_total 1\n", response.read())
+
+    def test_table_sizes_keep_their_source_labels(self):
+        from reader_health import table_sizes
+        (self.home / "otel_logs").mkdir()
+        (self.home / "codex_rollouts").mkdir()
+        (self.home / "codex_rollouts" / "part").write_bytes(os.urandom(65536))
+
+        self.health.storage = table_sizes(self.home)
+        metrics = self.metrics()
+
+        self.assertGreater(metrics['sysmon_telemetry_storage_bytes{source="Codex"}'],
+                           metrics['sysmon_telemetry_storage_bytes{source="Claude"}'])
+
+    def test_processed_bytes_include_a_full_batch_when_the_insert_fails(self):
+        def offline(rows):
+            raise TimeoutError
+
+        content = record("session_meta", id="main") + event("turn_aborted") * 20000
+        self.path.write_bytes(content)
+        with self.assertRaises(TimeoutError):
+            self.scan(offline)
+
+        self.assertEqual(self.metrics()["codex_reader_bytes_total"], len(content))
+
+    def test_archive_move_seen_in_both_directories_counts_once(self):
+        archive = self.home / "archived_sessions"
+        archive.mkdir()
+        self.path.write_bytes(record("session_meta", id="main") + event("turn_aborted"))
+        os.link(self.path, archive / self.path.name)
+
+        rows = []
+        self.scan(rows.extend)
+
+        self.assertEqual([r["event"] for r in rows], ["turn_aborted"])
+        self.assertEqual(self.metrics()["codex_reader_backlog_bytes"], 0)
+
+    def test_deeply_nested_record_is_skipped_before_valid_event(self):
+        self.path.write_bytes(record("session_meta", id="main") + b"[" * 2000 + b"]" * 2000 + b"\n"
+                              + event("turn_aborted"))
+        rows = []
+        with self.assertLogs(level="WARNING"):
+            self.scan(rows.extend)
+
+        self.assertEqual([r["event"] for r in rows], ["turn_aborted"])
+        self.assertEqual(self.metrics()["codex_reader_parse_errors_total"], 1)
+
+    def test_distinct_rollouts_with_the_same_name_keep_independent_offsets(self):
+        archive = self.home / "archived_sessions"
+        archive.mkdir()
+        self.path.write_bytes(record("session_meta", id="main") + event("turn_aborted"))
+        (archive / self.path.name).write_bytes(record("session_meta", id="other") + event("turn_aborted"))
+
+        rows = []
+        self.scan(rows.extend)
+        self.scan(rows.extend)
+
+        self.assertCountEqual([r["session"] for r in rows], ["main", "other"])

@@ -21,13 +21,14 @@ the OpenTelemetry collector and Grafana. See Codex and Claude telemetry below.
 
 ## How the parts fit together
 
-VictoriaMetrics scrapes the three collectors, and Grafana queries both stores when a
-dashboard is open. Claude Code sends its events to the collector, which writes them into
-ClickHouse. Every service listens on 127.0.0.1 only.
+VictoriaMetrics scrapes the three collectors in `sysmon-exporter`. Claude Code sends
+events to the OpenTelemetry collector. The Codex reader polls local session files.
+Both write to ClickHouse. Grafana queries both stores when a dashboard is open.
+Every service listens on 127.0.0.1 only.
 
-VictoriaMetrics also scrapes the metrics the collector, ClickHouse, Grafana and
-VictoriaMetrics itself report about their own work, so Grafana can chart how each part of
-sysmon is doing. The diagram leaves those arrows out.
+VictoriaMetrics also scrapes the metrics the Codex reader, OpenTelemetry collector,
+ClickHouse, Grafana and VictoriaMetrics itself report about their own work, so
+Grafana can chart how each part of sysmon is doing. The diagram leaves those arrows out.
 
 Arrows point the way data flows. Dashed arrows are pulls, where the receiver asks for the
 data. Solid arrows are pushes, where the sender delivers it.
@@ -79,7 +80,9 @@ flowchart LR
   codex("Codex session files")
 
   subgraph telemetry["bin/sysmon telemetry · starts at login"]
-    reader("Codex reader")
+    reader("`**Codex reader**
+    every 30 seconds
+    metrics :2117`")
     otelcol("`**Collector**
     OpenTelemetry
     :4327`")
@@ -333,7 +336,7 @@ and `sysmon.codex` in `~/Library/LaunchAgents`. They log to `logs/clickhouse.log
 `logs/otelcol.log` and `logs/codex.log`. The Codex reader rotates its diagnostics in
 `logs/codex-reader.log` at 1 MiB and retains one backup. At login the OpenTelemetry collector can start before ClickHouse accepts connections. It then holds the
 events it cannot insert and retries them for five minutes, after which it drops them. Rerun
-`bin/sysmon telemetry start` after editing `codex_metrics.py`, `otelcol.yaml`, `clickhouse/` or `schema.sql`,
+`bin/sysmon telemetry start` after editing `codex_metrics.py`, `reader_health.py`, `otelcol.yaml`, `clickhouse/` or `schema.sql`,
 because the services read their files only when they start.
 
 `bin/sysmon grafana start` starts Grafana in the background, opens http://localhost:3030
@@ -395,9 +398,8 @@ collector, and reports its own metrics on 2115. ClickHouse reports its metrics o
 ## Is sysmon itself working
 
 Dashboard: http://localhost:3030/d/sysmon-services, while Grafana and the metrics services
-run. It covers the services scraped by VictoriaMetrics and Claude events in ClickHouse.
-Check the Codex reader separately with `bin/sysmon status` and `logs/codex-reader.log`.
-The services dashboard does not include it in the verdict.
+run. It covers the services scraped by VictoriaMetrics and both Claude and Codex
+events in ClickHouse.
 
 The top says whether to act. The verdict is the worst status of any component: Healthy,
 Slow, Degraded, which usually recovers on its own, or Action needed. Beside it each
@@ -409,8 +411,26 @@ Status over time shows when each status began, and the table under it says what 
 status means and what to do.
 
 A row per part follows: what VictoriaMetrics scrapes, the collectors of sysmon-exporter,
-VictoriaMetrics, the collector, ClickHouse, Grafana, and what each service
-costs the Mac in CPU, memory and power.
+VictoriaMetrics, the OpenTelemetry collector, the Codex reader, ClickHouse, Grafana,
+and what each service costs the Mac in CPU, memory and power.
+
+The Codex reader serves its own metrics at `http://127.0.0.1:2117/metrics`, even when
+ClickHouse is unavailable. A successful scan counts when Codex is idle. After 90 seconds
+without one, the dashboard reports Stalled. A scan over 30 seconds is Slow. Check
+`logs/codex-reader.log` for read, parsing or insert errors and `bin/sysmon status` for
+a failed scrape. If VictoriaMetrics is running but the Codex scrape row is missing,
+reload `scrape.yml` with `curl -fsS -X POST http://127.0.0.1:8428/-/reload`.
+If port 2117 is busy, the reader keeps collecting and retries the listener on the next scan.
+
+The reader waits 30 seconds between scans. Failed inserts leave the checkpoint in place
+for retry. The reader counts and skips malformed complete records. Backlog measures
+source bytes awaiting a checkpoint, including a partial line. Retried inserts can
+raise the reader's throughput while the deduplicated event count stays the same.
+
+The reader measures its own CPU, resident memory and energy, excluding its short-lived
+ClickHouse client processes. Roughly every five minutes it measures disk space allocated to
+the Claude and Codex table directories with `du -sk`. These sizes include old parts
+waiting for cleanup, so they can rise temporarily during merges.
 
 Opening a dashboard makes VictoriaMetrics queue its queries for one of its 4 query slots,
 so a queue alone is not throttling. The dashboard calls VictoriaMetrics throttled only
@@ -444,6 +464,7 @@ the JSON, then run it:
 | `schema.sql` | The Claude and Codex events tables, their retention, and the query views |
 | `grafana/` | Grafana datasources for ClickHouse and VictoriaMetrics, dashboard provisioning, and the Codex usage, Claude usage, Mac system and sysmon services dashboards |
 | `codex_metrics.py` | The local Codex session reader |
+| `reader_health.py` | Reader metrics and per-table disk measurements |
 | `grafana/codex-usage.py` | The script that writes the Codex usage dashboard |
 | `grafana/mac-system.py` | The script that writes the Mac system dashboard |
 | `grafana/sysmon-services.py` | The script that writes the sysmon services dashboard |

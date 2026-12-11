@@ -1,5 +1,5 @@
 {
-  description = "Local Mac system monitoring: the whole machine, each app and the Claude plan limits scraped by VictoriaMetrics, and Claude Code telemetry in ClickHouse";
+  description = "Local Mac system monitoring: the whole machine, each app and the Claude plan limits scraped by VictoriaMetrics, and Claude Code and Codex telemetry in ClickHouse";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 

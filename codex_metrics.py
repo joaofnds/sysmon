@@ -11,6 +11,8 @@ import time
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+from reader_health import ReaderHealth, monitor_storage, serve
+
 
 def label(value):
     if isinstance(value, str) and re.fullmatch(r"[a-zA-Z0-9_.:-]{1,160}", value):
@@ -27,18 +29,22 @@ def milliseconds(timestamp):
     return round(instant.timestamp() * 1000)
 
 
-def read_events(log, state):
+def read_events(log, state, health=None):
     log.seek(state.get("offset", 0))
     while True:
         line = log.readline()
         if not line.endswith(b"\n"):
             return
         state["offset"] = log.tell()
+        if health is not None:
+            health.bytes_total += len(line)
         try:
             item = json.loads(line)
             yield from measurements(item["type"], item["payload"], milliseconds(item["timestamp"]), state)
-        except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+        except (ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError):
             # Do not log exceptions that might quote part of the rollout.
+            if health is not None:
+                health.parse_errors_total += 1
             logging.warning("invalid record at byte %d", state["offset"])
 
 
@@ -169,55 +175,151 @@ def insert(rows):
                    env=dict(os.environ, CLICKHOUSE_PASSWORD=password), check=True, timeout=30, stderr=subprocess.PIPE)
 
 
-def collect(home, checkpoint, send, now=None):
+def collect(home, checkpoint, send, now=None, health=None, monotonic=time.monotonic):
+    health = health or ReaderHealth()
+    started = monotonic()
+    if health.consecutive_failures:
+        health.retries_total += 1
+
+    def submit(rows):
+        try:
+            send(rows)
+        except (OSError, subprocess.SubprocessError):
+            health.insert_errors_total += 1
+            raise
+        health.events_total += len(rows)
+
+    errors = health.read_errors_total
+    inserts = health.insert_errors_total
+    try:
+        scan(home, checkpoint, submit, now, health)
+    except (OSError, subprocess.SubprocessError):
+        if health.insert_errors_total == inserts:
+            health.read_errors_total += 1
+        health.consecutive_failures += 1
+        raise
+    else:
+        if health.read_errors_total == errors:
+            health.last_success_timestamp_seconds = time.time() if now is None else now
+            health.consecutive_failures = 0
+        else:
+            health.consecutive_failures += 1
+    finally:
+        health.scan_duration_seconds = monotonic() - started
+
+
+def rollouts(home):
+    def failed(error):
+        raise error
+
+    found = False
+    for folder in ("sessions", "archived_sessions"):
+        root = home / folder
+        if not root.is_dir():
+            continue
+        found = True
+        for directory, _, files in os.walk(root, onerror=failed):
+            for name in files:
+                if name.startswith("rollout-") and name.endswith(".jsonl"):
+                    yield Path(directory) / name
+    if not found:
+        raise FileNotFoundError("no Codex session directories")
+
+
+def open_rollout(path, inode):
+    # The inventory may already be stale by the time an earlier batch returns.
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+    try:
+        current = os.fstat(fd)
+        if not stat.S_ISREG(current.st_mode) or current.st_ino != inode:
+            raise OSError("rollout changed during scan")
+        return os.fdopen(fd, "rb")
+    except OSError:
+        os.close(fd)
+        raise
+
+
+def scan(home, checkpoint, send, now, health):
     previous = json.loads(checkpoint.read_text()) if checkpoint.exists() else {}
     states = {}
     cutoff = ((time.time() if now is None else now) - 90 * 86400) * 1000
     changed = False
+    inventory = {}
+    for path in rollouts(home):
+        try:
+            metadata = path.lstat()
+            if not stat.S_ISREG(metadata.st_mode) or metadata.st_mtime * 1000 < cutoff:
+                continue
+            key = f"{path.name}:{metadata.st_ino}"
+            # Accept checkpoints written before archive collisions were distinguished.
+            state = previous.get(key, previous.get(path.name, {}))
+            if state.get("inode") != metadata.st_ino or state.get("offset", 0) > metadata.st_size:
+                state = {"inode": metadata.st_ino, "offset": 0}
+                changed = True
+            states[key] = state
+            # A move from sessions to archived_sessions can appear in both walks.
+            inventory[key] = (path, metadata.st_size)
+        except FileNotFoundError:
+            # A session can move into the archive during a scan.
+            continue
+        except OSError as error:
+            health.read_errors_total += 1
+            logging.warning("cannot inspect rollout: %s", error.strerror)
+            continue
+
+    def uncommitted():
+        return sum(max(0, size - states[name]["offset"]) for name, (_, size) in inventory.items())
+
+    health.backlog_bytes = uncommitted()
     batch = []
-    for folder in ("sessions", "archived_sessions"):
-        for path in (home / folder).rglob("rollout-*.jsonl"):
-            try:
-                metadata = path.lstat()
-                if not stat.S_ISREG(metadata.st_mode) or metadata.st_mtime * 1000 < cutoff:
-                    continue
-                state = previous.get(path.name, {})
-                if state.get("inode") != metadata.st_ino or state.get("offset", 0) > metadata.st_size:
-                    state = {"inode": metadata.st_ino, "offset": 0}
-                    changed = True
-                states[path.name] = state
-                if metadata.st_size == state.get("size", state.get("offset")):
-                    continue
-                log = path.open("rb")
-            except FileNotFoundError:
-                # A session can move into the archive during a scan.
-                continue
-            except OSError as error:
-                logging.warning("cannot open rollout: %s", error.strerror)
-                continue
-            changed = True
-            state["size"] = metadata.st_size
-            with log:
-                for row in read_events(log, state):
-                    if row["Timestamp"] >= cutoff:
-                        batch.append(row)
-                    if len(batch) >= 20000:
-                        send(batch)
-                        batch = []
+    for name, (path, size) in inventory.items():
+        state = states[name]
+        if size == state.get("size", state["offset"]):
+            continue
+        try:
+            log = open_rollout(path, state["inode"])
+        except FileNotFoundError:
+            # Retry a move that happened after the archive walk on the next scan.
+            continue
+        except OSError as error:
+            health.read_errors_total += 1
+            logging.warning("cannot open rollout: %s", error.strerror or str(error))
+            continue
+        changed = True
+        with log:
+            for row in read_events(log, state, health):
+                if row["Timestamp"] >= cutoff:
+                    batch.append(row)
+                if len(batch) >= 20000:
+                    send(batch)
+                    batch = []
+            state["size"] = log.tell()
+            inventory[name] = (path, state["size"])
     if batch:
         send(batch)
     if changed or states.keys() != previous.keys():
         temporary = checkpoint.with_suffix(".tmp")
         temporary.write_text(json.dumps(states))
         temporary.replace(checkpoint)
+    health.backlog_bytes = uncommitted()
+
+
+def run_scan(server, health, home, checkpoint, send, port=2117, now=None):
+    if server is None:
+        server = serve(health, port)
+    try:
+        collect(home, checkpoint, send, now, health)
+    except (OSError, subprocess.SubprocessError) as error:
+        logging.error("collection failed, retrying: %s", error)
+    return server
 
 
 if __name__ == "__main__":
     logging.basicConfig(handlers=[RotatingFileHandler("logs/codex-reader.log", maxBytes=1024**2, backupCount=1)],
                         format="%(asctime)s %(message)s")
+    health = ReaderHealth()
+    server = None
+    monitor_storage(health)
     while True:
-        try:
-            collect(Path.home() / ".codex", Path("run/codex.json"), insert)
-        except (OSError, subprocess.SubprocessError) as error:
-            logging.error("collection failed, retrying: %s", error)
+        server = run_scan(server, health, Path.home() / ".codex", Path("run/codex.json"), insert)
         time.sleep(30)
