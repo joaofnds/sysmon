@@ -1,0 +1,95 @@
+extensions:
+  basicauth/metrics:
+    client_auth:
+      username: ${env:GRAFANA_CLOUD_METRICS_USER}
+      password: ${file:secrets/grafana-cloud-access-token}
+  basicauth/logs:
+    client_auth:
+      username: ${env:GRAFANA_CLOUD_LOGS_USER}
+      password: ${file:secrets/grafana-cloud-access-token}
+  file_storage:
+    directory: ${env:SYSMON_ROOT}/cloud-queue/logs
+    create_directory: true
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 127.0.0.1:4327
+      http:
+        endpoint: 127.0.0.1:4328
+  prometheus:
+    config:
+      scrape_configs:
+        - job_name: machine
+          scrape_interval: 15s
+          metrics_path: /metrics/machine
+          static_configs:
+            - targets: ["${env:SYSMON_EXPORTER}"]
+        - job_name: apps
+          scrape_interval: 60s
+          metrics_path: /metrics/apps
+          static_configs:
+            - targets: ["${env:SYSMON_EXPORTER}"]
+        - job_name: claude
+          scrape_interval: 60s
+          metrics_path: /metrics/claude
+          static_configs:
+            - targets: ["${env:SYSMON_EXPORTER}"]
+        - job_name: claude-reads
+          scrape_interval: 60s
+          metrics_path: /metrics/claude/reads
+          static_configs:
+            - targets: ["${env:SYSMON_EXPORTER}"]
+
+processors:
+  attributes/identity:
+    actions:
+      - key: user.email
+        action: delete
+      - key: user.account_uuid
+        action: delete
+      - key: user.account_id
+        action: delete
+      - key: user.id
+        action: delete
+      - key: organization.id
+        action: delete
+
+exporters:
+  prometheus_remote_write:
+    endpoint: ${env:GRAFANA_CLOUD_METRICS_URL}/api/prom/push
+    auth:
+      authenticator: basicauth/metrics
+    target_info:
+      enabled: false
+    wal:
+      directory: ${env:SYSMON_ROOT}/cloud-queue/metrics
+  otlp_http/logs:
+    endpoint: ${env:GRAFANA_CLOUD_LOGS_URL}/otlp
+    auth:
+      authenticator: basicauth/logs
+    sending_queue:
+      storage: file_storage
+      batch:
+        flush_timeout: 10s
+
+service:
+  extensions: [basicauth/metrics, basicauth/logs, file_storage]
+  telemetry:
+    metrics:
+      level: basic
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: 127.0.0.1
+                port: 2119
+  pipelines:
+    metrics:
+      receivers: [prometheus]
+      exporters: [prometheus_remote_write]
+    logs:
+      receivers: [otlp]
+      processors: [attributes/identity]
+      exporters: [otlp_http/logs]

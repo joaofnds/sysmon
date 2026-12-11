@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from codex_metrics import collect, encode, read_events
+from codex_metrics import collect, encode, otlp_logs, read_events
 
 
 NOW = datetime.datetime(2025, 1, 1, tzinfo=datetime.timezone.utc)
@@ -216,6 +216,43 @@ class CollectionTest(unittest.TestCase):
             collect(home, home / "cursor.json", rows.extend, NOW.timestamp())
 
             self.assertEqual([r["event"] for r in rows], ["turn_complete"])
+
+    def test_a_shorter_retention_leaves_out_events_older_than_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            sessions = home / "sessions"
+            sessions.mkdir()
+            week_ago = NOW - datetime.timedelta(days=7)
+            (sessions / "rollout-week.jsonl").write_bytes(
+                record("session_meta", id="main", now=week_ago)
+                + event("turn_aborted", now=week_ago)
+                + event("task_complete", duration_ms=42))
+
+            rows = []
+            collect(home, home / "cursor.json", rows.extend, NOW.timestamp(), keep_days=6)
+
+            self.assertEqual([r["event"] for r in rows], ["turn_complete"])
+
+
+class OtlpTest(unittest.TestCase):
+    def test_rows_become_codex_log_records_carrying_their_measurements(self):
+        row = dict(Timestamp=1735689600123, session="s1", event="usage", input_tokens=100,
+                   used_percent=25.5, duration_ms=None)
+
+        payload = otlp_logs([row])
+
+        resource = payload["resourceLogs"][0]
+        self.assertEqual(resource["resource"]["attributes"],
+                         [dict(key="service.name", value=dict(stringValue="codex"))])
+        self.assertEqual(resource["scopeLogs"][0]["logRecords"], [dict(
+            timeUnixNano="1735689600123000000",
+            body=dict(stringValue="usage"),
+            attributes=[
+                dict(key="session", value=dict(stringValue="s1")),
+                dict(key="event", value=dict(stringValue="usage")),
+                dict(key="input_tokens", value=dict(intValue="100")),
+                dict(key="used_percent", value=dict(doubleValue=25.5)),
+            ])])
 
 
 @unittest.skipUnless(Path("result-clickhouse/bin/clickhouse").exists(), "build .#clickhouse to run the SQL test")

@@ -6,3 +6,4 @@ clickhouse-data/
 grafana-data/
 clickhouse/*-preprocessed.xml
 secrets/
+cloud-queue/

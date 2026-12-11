@@ -7,7 +7,9 @@ import os
 import re
 import stat
 import subprocess
+import sys
 import time
+import urllib.request
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -175,7 +177,33 @@ def insert(rows):
                    env=dict(os.environ, CLICKHOUSE_PASSWORD=password), check=True, timeout=30, stderr=subprocess.PIPE)
 
 
-def collect(home, checkpoint, send, now=None, health=None, monotonic=time.monotonic):
+def otlp_value(value):
+    if isinstance(value, str):
+        return dict(stringValue=value)
+    if isinstance(value, int):
+        return dict(intValue=str(value))
+    return dict(doubleValue=value)
+
+
+def otlp_logs(rows):
+    records = [dict(timeUnixNano=str(row["Timestamp"] * 1000000), body=dict(stringValue=row["event"]),
+                    attributes=[dict(key=key, value=otlp_value(value)) for key, value in row.items()
+                                if key != "Timestamp" and value is not None])
+               for row in rows]
+    return dict(resourceLogs=[dict(resource=dict(attributes=[dict(key="service.name", value=dict(stringValue="codex"))]),
+                                   scopeLogs=[dict(logRecords=records)])])
+
+
+def exporter(url):
+    def export(rows):
+        request = urllib.request.Request(url, data=json.dumps(otlp_logs(rows)).encode(),
+                                         headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(request, timeout=30):
+            pass
+    return export
+
+
+def collect(home, checkpoint, send, now=None, health=None, monotonic=time.monotonic, keep_days=90):
     health = health or ReaderHealth()
     started = monotonic()
     if health.consecutive_failures:
@@ -192,7 +220,7 @@ def collect(home, checkpoint, send, now=None, health=None, monotonic=time.monoto
     errors = health.read_errors_total
     inserts = health.insert_errors_total
     try:
-        scan(home, checkpoint, submit, now, health)
+        scan(home, checkpoint, submit, now, health, keep_days)
     except (OSError, subprocess.SubprocessError):
         if health.insert_errors_total == inserts:
             health.read_errors_total += 1
@@ -239,10 +267,10 @@ def open_rollout(path, inode):
         raise
 
 
-def scan(home, checkpoint, send, now, health):
+def scan(home, checkpoint, send, now, health, keep_days):
     previous = json.loads(checkpoint.read_text()) if checkpoint.exists() else {}
     states = {}
-    cutoff = ((time.time() if now is None else now) - 90 * 86400) * 1000
+    cutoff = ((time.time() if now is None else now) - keep_days * 86400) * 1000
     changed = False
     inventory = {}
     for path in rollouts(home):
@@ -304,11 +332,11 @@ def scan(home, checkpoint, send, now, health):
     health.backlog_bytes = uncommitted()
 
 
-def run_scan(server, health, home, checkpoint, send, port=2117, now=None):
+def run_scan(server, health, home, checkpoint, send, port=2117, now=None, keep_days=90):
     if server is None:
         server = serve(health, port)
     try:
-        collect(home, checkpoint, send, now, health)
+        collect(home, checkpoint, send, now, health, keep_days=keep_days)
     except (OSError, subprocess.SubprocessError) as error:
         logging.error("collection failed, retrying: %s", error)
     return server
@@ -319,7 +347,12 @@ if __name__ == "__main__":
                         format="%(asctime)s %(message)s")
     health = ReaderHealth()
     server = None
-    monitor_storage(health)
+    if sys.argv[1:2] == ["--otlp"]:
+        # Grafana Cloud's Loki refuses log lines older than a week.
+        send, checkpoint, keep_days = exporter(sys.argv[2]), Path("run/codex-cloud.json"), 6
+    else:
+        monitor_storage(health)
+        send, checkpoint, keep_days = insert, Path("run/codex.json"), 90
     while True:
-        server = run_scan(server, health, Path.home() / ".codex", Path("run/codex.json"), insert)
+        server = run_scan(server, health, Path.home() / ".codex", checkpoint, send, keep_days=keep_days)
         time.sleep(30)

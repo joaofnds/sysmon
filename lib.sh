@@ -24,6 +24,7 @@ secret() (
 LAUNCH_AGENTS=$HOME/Library/LaunchAgents
 LAUNCHD_DOMAIN=gui/$(id -u)
 TELEMETRY_AGENTS="codex otelcol clickhouse"
+CLOUD_AGENTS="cloud-codex cloud-otelcol cloud-exporter"
 
 agent_pid() (
   pid=$(launchctl print "$LAUNCHD_DOMAIN/sysmon.$1" 2>/dev/null | awk '$1 == "pid" { print $3; exit }')
