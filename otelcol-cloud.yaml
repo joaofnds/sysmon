@@ -68,6 +68,7 @@ exporters:
       enabled: false
     wal:
       directory: ${env:SYSMON_ROOT}/cloud-queue/metrics
+      buffer_size: 1
   otlp_http/logs:
     endpoint: ${env:GRAFANA_CLOUD_LOGS_URL}/otlp
     auth:
