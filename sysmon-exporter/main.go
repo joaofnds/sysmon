@@ -31,6 +31,7 @@ func main() {
 	listen := flag.String("listen", "127.0.0.1:2113", "address to serve /metrics/<collector> on")
 	collectors := flag.String("collectors", strings.Join(allCollectors, ","), "comma-separated collectors to run")
 	interval := flag.Duration("interval", 10*time.Second, "time between samples of the apps and of the machine")
+	appsTop := flag.Int("apps-top", 0, "keep only the apps among this many that used the most CPU since the start or hold the most memory now, 0 for every app")
 	claudeInterval := flag.Duration("claude-interval", 5*time.Minute, "time between reads of the Claude plan's usage limits")
 	claudeLogin := flag.String("claude-login", "secrets/claude-login", "file holding the Claude.ai login claude-sign-in saves, which the claude collector renews")
 	flag.Parse()
@@ -45,7 +46,7 @@ func main() {
 
 	c := newCollectors(ctx)
 	if slices.Contains(enabled, "apps") {
-		c.run("apps", *interval, *interval, newApps(time.Now).sampledBy(sample))
+		c.run("apps", *interval, *interval, newApps(time.Now, *appsTop).sampledBy(sample))
 	}
 	if slices.Contains(enabled, "machine") {
 		m, err := machine.New()
