@@ -1,0 +1,1776 @@
+{
+  "uid": "codex-usage",
+  "title": "Codex usage",
+  "tags": [
+    "sysmon",
+    "codex"
+  ],
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "schemaVersion": 41,
+  "templating": {
+    "list": [
+      {
+        "name": "model",
+        "label": "Model",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "query": {
+          "editorType": "sql",
+          "rawSql": "SELECT DISTINCT model FROM otel.codex_events\nWHERE $__timeFilter(Timestamp) AND model != '' ORDER BY model"
+        },
+        "definition": "SELECT DISTINCT model FROM otel.codex_events\nWHERE $__timeFilter(Timestamp) AND model != '' ORDER BY model",
+        "multi": true,
+        "includeAll": true,
+        "refresh": 2,
+        "options": [],
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "effort",
+        "label": "Effort",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "query": {
+          "editorType": "sql",
+          "rawSql": "SELECT DISTINCT effort FROM otel.codex_events\nWHERE $__timeFilter(Timestamp) AND effort != '' ORDER BY effort"
+        },
+        "definition": "SELECT DISTINCT effort FROM otel.codex_events\nWHERE $__timeFilter(Timestamp) AND effort != '' ORDER BY effort",
+        "multi": true,
+        "includeAll": true,
+        "refresh": 2,
+        "options": [],
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "role",
+        "label": "Role",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "query": {
+          "editorType": "sql",
+          "rawSql": "SELECT DISTINCT role FROM otel.codex_events\nWHERE $__timeFilter(Timestamp) AND role != '' ORDER BY role"
+        },
+        "definition": "SELECT DISTINCT role FROM otel.codex_events\nWHERE $__timeFilter(Timestamp) AND role != '' ORDER BY role",
+        "multi": true,
+        "includeAll": true,
+        "refresh": 2,
+        "options": [],
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "source",
+        "label": "Source",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "query": {
+          "editorType": "sql",
+          "rawSql": "SELECT DISTINCT source FROM otel.codex_events\nWHERE $__timeFilter(Timestamp) AND source != '' ORDER BY source"
+        },
+        "definition": "SELECT DISTINCT source FROM otel.codex_events\nWHERE $__timeFilter(Timestamp) AND source != '' ORDER BY source",
+        "multi": true,
+        "includeAll": true,
+        "refresh": 2,
+        "options": [],
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Sessions",
+      "description": "Distinct sessions with events, including subagents unless filtered.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT uniqExact(session) AS value\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Completed turns",
+      "description": "Turns that finished within the selected range.",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT countIf(event = 'turn_complete') AS value\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Input + output tokens",
+      "description": "Includes cache reads and reasoning once each. Token volume does not measure spend.",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT sum(input_tokens + output_tokens) AS value\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Input from cache",
+      "description": "Cached input divided by all input, weighted by tokens.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT 100 * sum(cached_tokens) / nullIf(sum(input_tokens), 0) AS value\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Reasoning share",
+      "description": "Reasoning tokens as a share of all output.",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT 100 * sum(reasoning_tokens) / nullIf(sum(output_tokens), 0) AS value\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Median turn",
+      "description": "Elapsed time of completed turns with timing data.",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT medianExactIf(duration_ms, event = 'turn_complete') AS value\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 7,
+      "type": "row",
+      "title": "Plan limits across all sessions",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Last reported usage and reset",
+      "description": "Latest sample per limit in the time range. Check Observed before relying on an old reading. Session filters do not apply.",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT concat(limit_id, ' \u00b7 ', multiIf(window_minutes = 10080, 'weekly', window_minutes % 60 = 0, concat(toString(intDiv(window_minutes, 60)), 'h'), concat(toString(window_minutes), 'm'))) AS Window,\n  argMax(used_percent, Timestamp) AS `Used %`,\n  toUnixTimestamp64Milli(max(Timestamp)) AS Observed,\n  nullIf(argMax(resets_at, Timestamp), 0) * 1000 AS Reset\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp) AND event = 'limit' AND window_minutes > 0\nGROUP BY Window ORDER BY Window"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* %$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* ms$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(Observed|Reset|Last active)$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Limit usage over time",
+      "description": "Last reported percentage per bucket. A drop can indicate a reset. Session filters do not apply.",
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, concat(limit_id, ' \u00b7 ', multiIf(window_minutes = 10080, 'weekly', window_minutes % 60 = 0, concat(toString(intDiv(window_minutes, 60)), 'h'), concat(toString(window_minutes), 'm'))) AS series, argMax(used_percent, Timestamp) AS used\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND event = 'limit' AND window_minutes > 0\nGROUP BY time, series ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "showPoints": "always",
+            "pointSize": 4,
+            "fillOpacity": 8,
+            "spanNulls": false
+          },
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "max": 100,
+          "displayName": "${__field.labels.series}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Turn activity and response time",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Turn outcomes",
+      "description": "An abort can be a user interruption. A turn still running has no outcome yet.",
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, countIf(event = 'turn_complete') AS Completed, countIf(event = 'turn_aborted') AS Aborted\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)\n  AND event IN ('turn_complete', 'turn_aborted')\nGROUP BY time ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Turns started by role",
+      "description": "Compare main conversation activity with subagent work. Each session counts its own starts.",
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, role AS series, count() AS starts\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)\n  AND event = 'turn_start'\nGROUP BY time, series ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "displayName": "${__field.labels.series}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Time to first token",
+      "description": "How long a completed turn waited for its first token. Only turns with recorded timings appear.",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, medianExact(ttft_ms) AS Median, quantileExact(0.95)(ttft_ms) AS P95\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)\n  AND event = 'turn_complete' AND ttft_ms IS NOT NULL\nGROUP BY time ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "showPoints": "always",
+            "pointSize": 4,
+            "fillOpacity": 8,
+            "spanNulls": false
+          },
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "End-to-end turn duration",
+      "description": "Elapsed time including tool work and waits. Only turns with recorded timings appear.",
+      "gridPos": {
+        "x": 12,
+        "y": 22,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, medianExact(duration_ms) AS Median, quantileExact(0.95)(duration_ms) AS P95\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)\n  AND event = 'turn_complete' AND duration_ms IS NOT NULL\nGROUP BY time ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "showPoints": "always",
+            "pointSize": 4,
+            "fillOpacity": 8,
+            "spanNulls": false
+          },
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 15,
+      "type": "row",
+      "title": "Token use and context pressure",
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Input tokens",
+      "description": "Totals per interval reflect both response volume and the amount of uncached input per response.",
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, sum(input_tokens - cached_tokens) AS Uncached, sum(cached_tokens) AS Cached\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)\n  AND event = 'usage'\nGROUP BY time ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Output tokens",
+      "description": "Other output includes tool calls and responses to the user.",
+      "gridPos": {
+        "x": 12,
+        "y": 31,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, sum(output_tokens - reasoning_tokens) AS Other, sum(reasoning_tokens) AS Reasoning\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)\n  AND event = 'usage'\nGROUP BY time ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "Input reuse and reasoning share",
+      "description": "Each share uses its own token total. A missing point means its denominator was zero.",
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, 100 * sum(cached_tokens) / nullIf(sum(input_tokens), 0) AS `Cached input`, 100 * sum(reasoning_tokens) / nullIf(sum(output_tokens), 0) AS `Reasoning output`\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)\n  AND event = 'usage'\nGROUP BY time ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "showPoints": "always",
+            "pointSize": 4,
+            "fillOpacity": 8,
+            "spanNulls": false
+          },
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "Context window used",
+      "description": "Input plus output tokens divided by the model window at each usage event. This estimates context pressure.",
+      "gridPos": {
+        "x": 12,
+        "y": 39,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, medianExact(100 * context_tokens / nullIf(context_window, 0)) AS Median, max(100 * context_tokens / nullIf(context_window, 0)) AS Peak\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)\n  AND event = 'usage' AND context_window > 0\nGROUP BY time ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "showPoints": "always",
+            "pointSize": 4,
+            "fillOpacity": 8,
+            "spanNulls": false
+          },
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "Compactions by role",
+      "description": "Compare context compression with the peaks above. Empty intervals have no recorded compactions.",
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, role AS series, count() AS compactions\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)\n  AND event = 'compaction'\nGROUP BY time, series ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "displayName": "${__field.labels.series}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Uncached input by model",
+      "description": "Find which models account for newly processed input.",
+      "gridPos": {
+        "x": 12,
+        "y": 47,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, model AS series, sum(input_tokens - cached_tokens) AS tokens\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)\n  AND event = 'usage'\nGROUP BY time, series ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "displayName": "${__field.labels.series}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 22,
+      "type": "row",
+      "title": "Models, reasoning effort and delegation",
+      "gridPos": {
+        "x": 0,
+        "y": 55,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 23,
+      "type": "table",
+      "title": "Model and effort breakdown",
+      "description": "Compare latency and token mix at each effort level. First token shows the median. A session can use several models.",
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT model AS Model, effort AS Effort, role AS Role,\n  uniqExact(session) AS Sessions, countIf(event = 'turn_complete') AS Completed,\n  sum(input_tokens - cached_tokens) AS Uncached, sum(output_tokens) AS Output,\n  100 * sum(cached_tokens) / nullIf(sum(input_tokens), 0) AS `Cache %`, 100 * sum(reasoning_tokens) / nullIf(sum(output_tokens), 0) AS `Reasoning %`,\n  medianExactIf(ttft_ms, event = 'turn_complete') AS `First token ms`,\n  quantileExactIf(0.95)(duration_ms, event = 'turn_complete') AS `P95 turn ms`\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source) AND event IN ('usage', 'turn_complete')\nGROUP BY model, effort, role ORDER BY Uncached DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* %$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* ms$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(Observed|Reset|Last active)$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 24,
+      "type": "timeseries",
+      "title": "Token volume by role",
+      "description": "Main and subagent input plus output, including cache reads.",
+      "gridPos": {
+        "x": 0,
+        "y": 64,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, role AS series, sum(input_tokens + output_tokens) AS tokens\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)\n  AND event = 'usage'\nGROUP BY time, series ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "displayName": "${__field.labels.series}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 25,
+      "type": "timeseries",
+      "title": "Completed turns by client",
+      "description": "Client source recorded when the session was created.",
+      "gridPos": {
+        "x": 12,
+        "y": 64,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, source AS series, count() AS turns\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)\n  AND event = 'turn_complete'\nGROUP BY time, series ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "displayName": "${__field.labels.series}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 26,
+      "type": "row",
+      "title": "Tool activity and session details",
+      "gridPos": {
+        "x": 0,
+        "y": 72,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 27,
+      "type": "timeseries",
+      "title": "Tool calls by role",
+      "description": "Calls with a recorded output, grouped by role. An unfinished call has no output yet.",
+      "gridPos": {
+        "x": 0,
+        "y": 73,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, role AS series, count() AS calls\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)\n  AND event = 'tool'\nGROUP BY time, series ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "displayName": "${__field.labels.series}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 28,
+      "type": "timeseries",
+      "title": "Tool duration",
+      "description": "Elapsed time for calls with recorded timings.",
+      "gridPos": {
+        "x": 12,
+        "y": 73,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, medianExact(duration_ms) AS Median, quantileExact(0.95)(duration_ms) AS P95\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)\n  AND event = 'tool' AND duration_ms IS NOT NULL\nGROUP BY time ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "showPoints": "always",
+            "pointSize": 4,
+            "fillOpacity": 8,
+            "spanNulls": false
+          },
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 29,
+      "type": "table",
+      "title": "Most frequently called tools",
+      "description": "Timed counts calls with a duration. Parallel calls overlap, so their total can exceed wall time.",
+      "gridPos": {
+        "x": 0,
+        "y": 81,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT tool AS Tool, count() AS Calls,\n  uniqExact(session) AS Sessions, count(duration_ms) AS Timed,\n  medianExact(duration_ms) AS `Median ms`, quantileExact(0.95)(duration_ms) AS `P95 ms`,\n  sum(duration_ms) AS `Total ms`\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source) AND event = 'tool'\nGROUP BY tool ORDER BY Calls DESC LIMIT 30"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* %$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* ms$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(Observed|Reset|Last active)$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 30,
+      "type": "timeseries",
+      "title": "Reported operation failures",
+      "description": "Share of structured operations marked failed. Includes commands, MCP calls, file changes and agent tools. Operations without an explicit completed or failed status are excluded.",
+      "gridPos": {
+        "x": 0,
+        "y": 89,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, 100 * countIf(event = 'tool_failure') / count() AS Failed\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)\n  AND event IN ('tool_success', 'tool_failure')\nGROUP BY time ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "showPoints": "always",
+            "pointSize": 4,
+            "fillOpacity": 8,
+            "spanNulls": false
+          },
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 31,
+      "type": "table",
+      "title": "Failures by operation",
+      "description": "MCP operations show server and tool. Commands are grouped to keep their contents private. One tool call can produce multiple operations.",
+      "gridPos": {
+        "x": 12,
+        "y": 89,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT tool AS Operation, count() AS Reported,\n  countIf(event = 'tool_failure') AS Failed, 100 * Failed / count() AS `Failed %`\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source) AND event IN ('tool_success', 'tool_failure')\nGROUP BY tool ORDER BY Failed DESC, Reported DESC LIMIT 20"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* %$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* ms$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(Observed|Reset|Last active)$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 32,
+      "type": "table",
+      "title": "Sessions with the most uncached input",
+      "description": "Session identifiers show the last 12 characters. All counts cover only events in the selected range and filters.",
+      "gridPos": {
+        "x": 0,
+        "y": 97,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT right(session, 12) AS Session,\n  toUnixTimestamp64Milli(max(Timestamp)) AS `Last active`, role AS Role,\n  argMaxIf(model, Timestamp, model != '') AS `Last model`,\n  countIf(event = 'turn_complete') AS Completed, countIf(event = 'turn_aborted') AS Aborted,\n  countIf(event = 'tool') AS Tools, countIf(event = 'compaction') AS Compactions,\n  sum(input_tokens - cached_tokens) AS Uncached, sum(output_tokens) AS Output, 100 * sum(cached_tokens) / nullIf(sum(input_tokens), 0) AS `Cache %`,\n  max(100 * context_tokens / nullIf(context_window, 0)) AS `Peak context %`\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source)\nGROUP BY session, role ORDER BY Uncached DESC LIMIT 30"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* %$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* ms$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(Observed|Reset|Last active)$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      },
+      "maxDataPoints": 100
+    }
+  ]
+}

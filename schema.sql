@@ -144,3 +144,37 @@ FROM (
   FROM otel.prompts
 )
 GROUP BY session_id;
+
+-- A retry can repeat an acknowledged insert before the reader saves its offset.
+CREATE TABLE IF NOT EXISTS otel.codex_rollouts
+(
+    Timestamp DateTime64(3, 'UTC'),
+    session String,
+    position UInt64,
+    event LowCardinality(String),
+    model LowCardinality(String),
+    effort LowCardinality(String),
+    source LowCardinality(String),
+    role LowCardinality(String),
+    tool LowCardinality(String),
+    duration_ms Nullable(UInt64),
+    ttft_ms Nullable(UInt64),
+    input_tokens UInt64,
+    cached_tokens UInt64,
+    output_tokens UInt64,
+    reasoning_tokens UInt64,
+    context_tokens UInt64,
+    context_window UInt64,
+    limit_id LowCardinality(String),
+    window_minutes UInt32,
+    used_percent Float64,
+    resets_at UInt64
+)
+ENGINE = ReplacingMergeTree
+PARTITION BY toYYYYMM(Timestamp)
+ORDER BY (Timestamp, session, position, event, window_minutes);
+
+ALTER TABLE otel.codex_rollouts MODIFY TTL toDateTime(Timestamp) + INTERVAL 90 DAY;
+
+CREATE OR REPLACE VIEW otel.codex_events AS
+SELECT * FROM otel.codex_rollouts FINAL;

@@ -69,3 +69,12 @@ a week.
 
 **Scoped weekly limit**: a weekly cap of its own on one model, such as Fable, or on one
 surface, a product Claude is used through, beside the weekly limit that covers all models.
+
+**Codex turn**: work from a turn start until completion or interruption. A turn can
+include several model responses and tool calls.
+
+**Reasoning effort**: the requested level of reasoning for a model. Reasoning tokens
+measure the portion of its output spent on reasoning.
+
+**Compaction**: shortening a conversation's history so work can continue within the
+model's context window.

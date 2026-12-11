@@ -18,9 +18,9 @@ usage: sysmon <command> [<subcommand>]
                              restarts either if it exits, and runs the collectors
                              of sysmon-exporter that scrape.yml scrapes
   sysmon metrics stop        stops them
-  sysmon telemetry [start]   starts ClickHouse and the OpenTelemetry collector under
+  sysmon telemetry [start]   starts ClickHouse and the Claude and Codex collectors under
                              launchd, which starts them again at login
-  sysmon telemetry stop      stops both and removes their launchd agents
+  sysmon telemetry stop      stops all three and removes their launchd agents
   sysmon grafana [start]     starts Grafana in the background and opens the dashboards
   sysmon grafana stop        stops Grafana
   sysmon claude sign-in      signs sysmon-exporter in to Claude.ai in the browser, asking
@@ -161,7 +161,7 @@ telemetry_start() (
 
   nix build .#clickhouse --out-link result-clickhouse
   nix build .#otelcol-contrib --out-link result-otelcol-contrib
-  private_dir clickhouse-data logs
+  private_dir clickhouse-data logs run
   mkdir -p "$LAUNCH_AGENTS"
   OTEL_PASSWORD=$(secret clickhouse-otel)
 
@@ -170,6 +170,7 @@ telemetry_start() (
     wait_up_to 30 agent_gone "$name" || telemetry_fail "sysmon.$name still loaded after 30s"
   done
 
+  write_agent "$LAUNCH_AGENTS" codex Background /usr/bin/python3 -B "$ROOT/codex_metrics.py"
   write_agent "$LAUNCH_AGENTS" clickhouse Background "$ROOT/clickhouse/server"
   write_agent "$LAUNCH_AGENTS" otelcol Background "$ROOT/result-otelcol-contrib/bin/otelcol-contrib" \
     --config="$ROOT/otelcol.yaml"
@@ -185,7 +186,11 @@ telemetry_start() (
   launchctl bootstrap "$LAUNCHD_DOMAIN" "$LAUNCH_AGENTS/sysmon.otelcol.plist" ||
     telemetry_fail "launchd refused sysmon.otelcol"
   wait_up_to 60 otelcol_listening || telemetry_fail "otelcol not listening in 60s, see logs/otelcol.log"
-  echo "otelcol started (pid $(agent_pid otelcol)). Both start at login until sysmon telemetry stop."
+  echo "otelcol started (pid $(agent_pid otelcol))"
+
+  launchctl bootstrap "$LAUNCHD_DOMAIN" "$LAUNCH_AGENTS/sysmon.codex.plist" ||
+    telemetry_fail "launchd refused sysmon.codex"
+  echo "Codex collector loaded. All three start at login until sysmon telemetry stop."
 )
 
 telemetry_stop() (
@@ -329,7 +334,7 @@ uninstall() (
   cat <<MSG
 
 Nothing has been deleted. To remove sysmon completely, including the
-metrics and the Claude telemetry events, run:
+metrics and the Claude and Codex telemetry events, run:
 
   rm -rf "$ROOT"
 

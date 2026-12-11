@@ -13,10 +13,11 @@ launchd runs them from `bin/sysmon metrics start` until `bin/sysmon metrics stop
 logout, restarting either one when it exits. The flake
 builds for Apple silicon Macs only, and `bin/sysmon` needs Nix with flakes enabled.
 
-Beside them, an OpenTelemetry collector records Claude Code's telemetry in ClickHouse. Those
-two run under launchd and start again at login. Grafana charts both kinds of data and runs
-from `bin/sysmon grafana start` until `bin/sysmon grafana stop` or logout. Nix pins these
-three as well. See Claude telemetry below.
+Beside them, an OpenTelemetry collector records Claude Code's telemetry in ClickHouse.
+A separate reader stores Codex measurements from local session logs in the same database.
+All three run under launchd and start again at login. Grafana charts both kinds of data and runs
+from `bin/sysmon grafana start` until `bin/sysmon grafana stop` or logout. Nix pins ClickHouse,
+the OpenTelemetry collector and Grafana. See Codex and Claude telemetry below.
 
 ## How the parts fit together
 
@@ -75,7 +76,10 @@ flowchart LR
     data/`")
   end
 
+  codex("Codex session files")
+
   subgraph telemetry["bin/sysmon telemetry · starts at login"]
+    reader("Codex reader")
     otelcol("`**Collector**
     OpenTelemetry
     :4327`")
@@ -92,6 +96,8 @@ flowchart LR
   mac -.-> exporter
   anthropic -.-> exporter
   exporter -.-> vm
+  codex -.-> reader
+  reader --> ch
   claude --> otelcol
   otelcol --> ch
   vm & ch -.-> grafana
@@ -100,9 +106,9 @@ flowchart LR
   classDef metric fill:#DAF0EC,stroke:#7FC4B8,color:#1A1C1E
   classDef telem fill:#EDE7F8,stroke:#A990DC,color:#1A1C1E
   classDef view fill:#E6F1FB,stroke:#8AB4E0,color:#1A1C1E
-  class mac,anthropic,claude source
+  class mac,anthropic,claude,codex source
   class exporter,vm metric
-  class otelcol,ch telem
+  class otelcol,ch,reader telem
   class grafana view
   linkStyle default stroke-width:1.5px
 ```
@@ -268,6 +274,36 @@ the login can no longer be renewed, and `failed` for anything else. It also give
 last read ended, how long it took and when a read last succeeded. VictoriaMetrics scrapes
 it as the `claude-reads` target.
 
+## Codex telemetry
+
+Run `bin/sysmon telemetry start` and `bin/sysmon grafana start`, then open
+[Codex usage](http://localhost:3030/d/codex-usage). The dashboard opens on the last
+seven days. Filter by model, reasoning effort, main or subagent role, and client.
+Plan windows show the latest reported reading in the selected range across all
+sessions. Check its timestamp, since idle time produces no new readings.
+
+`codex_metrics.py` runs with `/usr/bin/python3` from the Mac developer tools.
+It reads local rollouts under `~/.codex/sessions` and `~/.codex/archived_sessions`,
+backfills up to 90 days and checks for new data every 30 seconds. No Codex settings
+or API key are needed. The reader sends measurements, session IDs, tool names and
+model and client labels to ClickHouse. It excludes prompts, paths, command arguments,
+tool output and replies. Query `otel.codex_events` for deduplicated events.
+ClickHouse expires them after 90 days. The reader saves offsets and in-progress
+call metadata in `run/codex.json` after successful inserts and retries after outages.
+
+Cached tokens are part of input and reasoning tokens are part of output. Context
+usage estimates the share of the window occupied by one response and its input.
+Tool time runs from call to result, including waits. Parallel calls overlap.
+The failure charts count structured operations with explicit completed or failed status.
+A single tool call can produce multiple operations. A command can report failure
+for an expected result, such as a search with no matches.
+A turn can involve many responses. Aborted turns can include user cancellations.
+The charts depend on the fields the local client records and do not estimate billing.
+
+Regenerate the dashboard with `python3 grafana/codex-usage.py`. Run the reader tests
+with `python3 -B -m unittest test_codex_metrics`. The SQL test uses the local ClickHouse
+binary when available and runs in a temporary directory.
+
 ## Claude telemetry
 
 An OpenTelemetry collector stores Claude Code's OpenTelemetry events in ClickHouse, and
@@ -288,16 +324,16 @@ On this Mac chezmoi renders that file from `dot_claude/private_settings.json` in
 [dotfiles repository](https://github.com/joaofnds/dotfiles), so change them there.
 
     bin/sysmon telemetry start   # starts ClickHouse under launchd, applies schema.sql, then
-                                 # starts the collector under launchd
-    bin/sysmon telemetry stop    # stops both and removes their launchd agents
+                                 # starts the Claude and Codex collectors
+    bin/sysmon telemetry stop    # stops all three and removes their launchd agents
 
-Unlike sysmon-exporter and VictoriaMetrics, the collector and ClickHouse start again at login:
-launchd restarts either one when it exits and starts both at login, until
-`bin/sysmon telemetry stop`. Their agents are `sysmon.clickhouse` and `sysmon.otelcol` in
-`~/Library/LaunchAgents`, and they log to `logs/clickhouse.log` and `logs/otelcol.log`. At
-login the collector can start before ClickHouse accepts connections. It then holds the
+launchd restarts the telemetry services at login and on exit until
+`bin/sysmon telemetry stop`. Their agents are `sysmon.clickhouse`, `sysmon.otelcol`
+and `sysmon.codex` in `~/Library/LaunchAgents`. They log to `logs/clickhouse.log`,
+`logs/otelcol.log` and `logs/codex.log`. The Codex reader rotates its diagnostics in
+`logs/codex-reader.log` at 1 MiB and retains one backup. At login the OpenTelemetry collector can start before ClickHouse accepts connections. It then holds the
 events it cannot insert and retries them for five minutes, after which it drops them. Rerun
-`bin/sysmon telemetry start` after editing `otelcol.yaml`, `clickhouse/` or `schema.sql`,
+`bin/sysmon telemetry start` after editing `codex_metrics.py`, `otelcol.yaml`, `clickhouse/` or `schema.sql`,
 because the services read their files only when they start.
 
 `bin/sysmon grafana start` starts Grafana in the background, opens http://localhost:3030
@@ -325,7 +361,7 @@ double its idle CPU and memory.
 `schema.sql` creates the events table, defines the views to query (`api_requests`,
 `prompts`, `tool_results`, `subagent_runs`, `session_first_prompts`) and keeps 90 days of
 events. Its `CREATE TABLE` applies only while the table does not exist, so retention lives
-in the `ALTER TABLE` line after it. To change retention, edit `INTERVAL 90 DAY` there and
+in the `ALTER TABLE` line after it. To change Claude retention, edit `INTERVAL 90 DAY` there and
 rerun `bin/sysmon telemetry start`. `api_requests` splits each request's cost into input,
 cache reads, cache writes and output using the per-model prices in `model_prices`. A
 request whose model is missing from that list, or that ran at a speed other than normal,
@@ -359,8 +395,9 @@ collector, and reports its own metrics on 2115. ClickHouse reports its metrics o
 ## Is sysmon itself working
 
 Dashboard: http://localhost:3030/d/sysmon-services, while Grafana and the metrics services
-run. It follows the diagram under How the parts fit together: VictoriaMetrics scrapes each
-service's own metrics, and the dashboard reads those and the events table in ClickHouse.
+run. It covers the services scraped by VictoriaMetrics and Claude events in ClickHouse.
+Check the Codex reader separately with `bin/sysmon status` and `logs/codex-reader.log`.
+The services dashboard does not include it in the verdict.
 
 The top says whether to act. The verdict is the worst status of any component: Healthy,
 Slow, Degraded, which usually recovers on its own, or Action needed. Beside it each
@@ -391,10 +428,10 @@ the JSON, then run it:
 | `bin/sysmon` | The command that starts, stops and reports on every service |
 | `lib.sh` | Helpers `bin/sysmon` shares with `clickhouse/server` |
 | `data/` | VictoriaMetrics storage |
-| `clickhouse-data/` | ClickHouse storage, holding the Claude telemetry events |
+| `clickhouse-data/` | ClickHouse storage, holding Claude and Codex events |
 | `grafana-data/` | Grafana's own database |
-| `logs/` | The output of sysmon-exporter, VictoriaMetrics, ClickHouse, the collector and Grafana |
-| `run/` | The launchd agents of sysmon-exporter and VictoriaMetrics while the metrics run, and of Grafana while it runs |
+| `logs/` | The output of sysmon-exporter, VictoriaMetrics, ClickHouse, both telemetry collectors and Grafana |
+| `run/` | The launchd agents of sysmon-exporter and VictoriaMetrics while the metrics run, of Grafana while it runs, and the Codex reader checkpoint |
 | `secrets/` | The generated passwords of the `otel` and `grafana` ClickHouse users, and the Claude.ai login of the plan limits collector |
 | `result-sysmon-exporter`, `result-victoriametrics` | Links to the Nix store paths `bin/sysmon metrics` runs |
 | `result-clickhouse`, `result-otelcol-contrib` | Links to the Nix store paths `bin/sysmon telemetry` runs |
@@ -404,8 +441,10 @@ the JSON, then run it:
 | `flake.nix`, `flake.lock` | The pinned packages |
 | `otelcol.yaml` | OpenTelemetry collector pipeline into ClickHouse |
 | `clickhouse/` | ClickHouse server settings, its users (`otel` for the collector and the read-only `grafana`), and `server`, the script launchd starts ClickHouse with |
-| `schema.sql` | The Claude telemetry events table, its retention, and the query views |
-| `grafana/` | Grafana datasources for ClickHouse and VictoriaMetrics, dashboard provisioning, and the Claude usage, Mac system and sysmon services dashboards |
+| `schema.sql` | The Claude and Codex events tables, their retention, and the query views |
+| `grafana/` | Grafana datasources for ClickHouse and VictoriaMetrics, dashboard provisioning, and the Codex usage, Claude usage, Mac system and sysmon services dashboards |
+| `codex_metrics.py` | The local Codex session reader |
+| `grafana/codex-usage.py` | The script that writes the Codex usage dashboard |
 | `grafana/mac-system.py` | The script that writes the Mac system dashboard |
 | `grafana/sysmon-services.py` | The script that writes the sysmon services dashboard |
 
@@ -435,13 +474,13 @@ samples.
     bin/sysmon uninstall
 
 It asks for confirmation, stops every service, removes the launchd agents of sysmon-exporter,
-VictoriaMetrics, ClickHouse, the collector and Grafana, and prints the commands that finish the job, without running them.
+VictoriaMetrics, ClickHouse, both telemetry collectors and Grafana, and prints the commands that finish the job, without running them.
 For a clone at `/path/to/sysmon` they are:
 
     rm -rf /path/to/sysmon
     nix store gc
 
-The first one deletes the metrics and every collected Claude telemetry event.
+The first one deletes the metrics and all collected Claude and Codex telemetry.
 
 `nix store gc` is optional. It frees the store paths sysmon used, and also anything else on
 this machine that no GC root holds.
