@@ -1,7 +1,19 @@
+"""Write the Mac system dashboard for the local Grafana, or print it for Grafana Cloud with --cloud."""
+
+import argparse
 import json
+import sys
 from pathlib import Path
 
-DS = {"type": "prometheus", "uid": "victoriametrics"}
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--cloud", action="store_true", help="print the Grafana Cloud dashboard instead")
+CLOUD = parser.parse_args().cloud
+if CLOUD:
+    DS = {"type": "prometheus", "uid": "grafanacloud-prom"}
+    APP_NOW, APP_NOW_WORDS = "3m", "the last 3 minutes"
+else:
+    DS = {"type": "prometheus", "uid": "victoriametrics"}
+    APP_NOW, APP_NOW_WORDS = "1m", "the last minute"
 panels = []
 
 
@@ -80,8 +92,8 @@ MIRROR = [{"matcher": {"id": "byRegexp", "options": "Upload|Write"},
 CPU_BUSY = 'sum(rate(sysmon_cpu_seconds_total{mode!="idle"%s}[%s])) / sum(rate(sysmon_cpu_seconds_total{mode!=""%s}[%s])) * 100'
 PERFORMANCE = ',cluster="performance"'
 SUPER = ',cluster="super"'
-CORE_BUSY = ('sort_by_label_numeric(sum by (cpu, cluster) (rate(sysmon_cpu_seconds_total{mode!="idle"}[%s])) / '
-             'sum by (cpu, cluster) (rate(sysmon_cpu_seconds_total[%s])) * 100, "cpu")')
+CORE_BUSY = ('sum by (cpu, cluster) (rate(sysmon_cpu_seconds_total{mode!="idle"}[%s])) / '
+             'sum by (cpu, cluster) (rate(sysmon_cpu_seconds_total[%s])) * 100')
 GPU_BUSY = "rate(sysmon_gpu_active_seconds_total[%s]) * 100"
 GPU_MHZ = "rate(sysmon_gpu_cycles_total[%s]) / rate(sysmon_gpu_active_seconds_total[%s]) / 1e6"
 USED = 'sum(sysmon_memory_bytes{kind=~"app|wired|compressed"})'
@@ -152,8 +164,22 @@ def top_now(title, x, y, expr, unit, color, desc):
             format="table")
 
 
+def in_core_order(expr):
+    if CLOUD:
+        return 'label_replace(%s, "cpu", "0$1", "cpu", "([0-9])")' % expr
+    return 'sort_by_label_numeric(%s, "cpu")' % expr
+
+
+def busiest_and_other(expr):
+    if CLOUD:
+        top = "topk(8, avg_over_time((%s)[$__range:] @ end()))" % expr
+        return ('(%s) and on (app) %s or label_replace(sum((%s) unless on (app) %s), "app", "Other", "", "")'
+                % (expr, top, expr, top))
+    return 'topk_avg(8, %s, "app=Other")' % expr
+
+
 def by_app(title, x, y, expr, unit, whole, whole_name, desc):
-    targets = [('topk_avg(8, %s, "app=Other")' % expr, "{{app}}")]
+    targets = [(busiest_and_other(expr), "{{app}}")]
     if whole:
         targets.append((whole, whole_name))
     panel("timeseries", title, x, y, 12, 8, targets, unit,
@@ -250,13 +276,13 @@ panel("timeseries", "Load, power and heat together", 8, 7, 16, 8, [
     ], options=TS_OPTS)
 
 row("Top apps now", 15)
-top_now("CPU", 0, 16, APP_CPU % NOW, "percent", "blue", CPU_DESC)
+top_now("CPU", 0, 16, APP_CPU % APP_NOW, "percent", "blue", CPU_DESC)
 top_now("Memory", 8, 16, APP_MEM, "bytes", "green",
         "Resident memory of each app's processes. Memory shared between processes counts once for each of them.")
-top_now("Network", 16, 16, "round(%s)" % (APP_NET % (NOW, NOW)), "Bps", "cyan", "Received plus sent, on external interfaces.")
-top_now("Disk", 0, 25, "round(%s)" % (APP_DISK % (NOW, NOW)), "Bps", "yellow", "Read plus written." + OWN)
-top_now("GPU", 8, 25, APP_GPU % NOW, "percent", "purple", "Share of GPU time.")
-top_now("Energy", 16, 25, APP_POWER % NOW, "watt", "orange", "macOS's own estimate of each app's power draw." + OWN)
+top_now("Network", 16, 16, "round(%s)" % (APP_NET % (APP_NOW, APP_NOW)), "Bps", "cyan", "Received plus sent, on external interfaces.")
+top_now("Disk", 0, 25, "round(%s)" % (APP_DISK % (APP_NOW, APP_NOW)), "Bps", "yellow", "Read plus written." + OWN)
+top_now("GPU", 8, 25, APP_GPU % APP_NOW, "percent", "purple", "Share of GPU time.")
+top_now("Energy", 16, 25, APP_POWER % APP_NOW, "watt", "orange", "macOS's own estimate of each app's power draw." + OWN)
 
 row("Apps over time", 35)
 by_app("CPU by app", 0, 36, APP_CPU % OVER, "percent",
@@ -278,20 +304,20 @@ by_app("Energy by app", 12, 52, APP_POWER % OVER, "watt", None, None,
 row("Inside $app", 60)
 PROCESS_COLUMNS = [
     ("Processes", held_by_process("sysmon_process_count"), "none"),
-    ("CPU", rate_by_process("sysmon_process_cpu_seconds_total", NOW) + " * 100", "percent"),
+    ("CPU", rate_by_process("sysmon_process_cpu_seconds_total", APP_NOW) + " * 100", "percent"),
     ("Resident", held_by_process("sysmon_process_resident_bytes"), "bytes"),
     ("Footprint", held_by_process("sysmon_process_footprint_bytes"), "bytes"),
-    ("Network", "round(%s)" % BY_PROCESS % (RATE % ("sysmon_process_network_received_bytes_total", NOW) + " + " + RATE % ("sysmon_process_network_sent_bytes_total", NOW)), "Bps"),
-    ("Disk", "round(%s)" % BY_PROCESS % (RATE % ("sysmon_process_disk_read_bytes_total", NOW) + " + " + RATE % ("sysmon_process_disk_written_bytes_total", NOW)), "Bps"),
-    ("GPU", rate_by_process("sysmon_process_gpu_seconds_total", NOW) + " * 100", "percent"),
-    ("Power", rate_by_process("sysmon_process_energy_joules_total", NOW), "watt"),
-    ("Wakeups", rate_by_process("sysmon_process_idle_wakeups_total", NOW), "suffix:/s"),
+    ("Network", "round(%s)" % BY_PROCESS % (RATE % ("sysmon_process_network_received_bytes_total", APP_NOW) + " + " + RATE % ("sysmon_process_network_sent_bytes_total", APP_NOW)), "Bps"),
+    ("Disk", "round(%s)" % BY_PROCESS % (RATE % ("sysmon_process_disk_read_bytes_total", APP_NOW) + " + " + RATE % ("sysmon_process_disk_written_bytes_total", APP_NOW)), "Bps"),
+    ("GPU", rate_by_process("sysmon_process_gpu_seconds_total", APP_NOW) + " * 100", "percent"),
+    ("Power", rate_by_process("sysmon_process_energy_joules_total", APP_NOW), "watt"),
+    ("Wakeups", rate_by_process("sysmon_process_idle_wakeups_total", APP_NOW), "suffix:/s"),
     ("Threads", held_by_process("sysmon_process_threads"), "none"),
     ("Open files", held_by_process("sysmon_process_open_files"), "none"),
     ("Sockets", held_by_process("sysmon_process_open_sockets"), "none"),
 ]
 instant(panel("table", "Processes now", 0, 61, 24, 8, [(expr, "") for _, expr, _ in PROCESS_COLUMNS], None,
-              "Every process of the app, with what it used over the last minute and what it holds now. A blank cell has no reading behind it. macOS does not let this user read the footprint, disk, power, wakeups, threads, files or sockets of other users' processes, and network stays blank for a process that has held no external connection since sysmon started." + PICK,
+              "Every process of the app, with what it used over " + APP_NOW_WORDS + " and what it holds now. A blank cell has no reading behind it. macOS does not let this user read the footprint, disk, power, wakeups, threads, files or sockets of other users' processes, and network stays blank for a process that has held no external connection since sysmon started." + PICK,
               defaults={"decimals": 1, "custom": {"minWidth": 70}},
               overrides=[column_unit(name, unit) for name, _, unit in PROCESS_COLUMNS] +
                         [{"matcher": {"id": "byName", "options": "process"}, "properties": [{"id": "custom.width", "value": 260}]}],
@@ -338,14 +364,18 @@ panel("timeseries", "CPU usage", 0, 103, 9, 8, [
     defaults={"custom": series(fill=12), **PCT},
     overrides=[color_of("All cores", "blue"), color_of("Performance cores", "green"), color_of("Super cores", "purple")],
     options=TS_OPTS)
-instant(panel("bargauge", "Cores now", 9, 103, 5, 8, [
-    (CORE_BUSY % (NOW, NOW), "{{cpu}}")], "percent",
+cores_now = panel("bargauge", "Cores now", 9, 103, 5, 8, [
+    (in_core_order(CORE_BUSY % (NOW, NOW)), "{{cpu}}")], "percent",
     "Each core's usage over the last minute. Cores 0 to 11 are performance cores, 12 to 17 super cores.",
     defaults={**PCT, "decimals": 0, "thresholds": LOAD_STEPS, "color": {"mode": "thresholds"}},
     options={"orientation": "vertical", "displayMode": "lcd", "valueMode": "hidden",
-             "showUnfilled": True, "namePlacement": "auto", "sizing": "auto", "reduceOptions": LAST}))
+             "showUnfilled": True, "namePlacement": "auto", "sizing": "auto", "reduceOptions": LAST})
+if CLOUD:
+    cores_now["timeFrom"] = "5m"
+else:
+    instant(cores_now)
 panel("state-timeline", "Cores over time", 14, 103, 10, 8, [
-    (CORE_BUSY % (OVER, OVER), "{{cluster}} {{cpu}}")], "percent",
+    (in_core_order(CORE_BUSY % (OVER, OVER)), "{{cluster}} {{cpu}}")], "percent",
     "One lane per core. Green is idle, red is saturated. A lane that stays red means one thread is the bottleneck.",
     defaults={**PCT, "color": {"mode": "continuous-GrYlRd"}, "custom": {"fillOpacity": 90, "lineWidth": 0}},
     options={"showValue": "never", "rowHeight": 0.9, "mergeValues": False, "alignValue": "left",
@@ -556,6 +586,9 @@ dashboard = {
     "schemaVersion": 41,
     "panels": panels,
 }
-with open(Path(__file__).parent / "dashboards" / "mac-system.json", "w") as f:
-    json.dump(dashboard, f, indent=2)
-    f.write("\n")
+if CLOUD:
+    json.dump(dashboard, sys.stdout, indent=2)
+else:
+    with open(Path(__file__).parent / "dashboards" / "mac-system.json", "w") as f:
+        json.dump(dashboard, f, indent=2)
+        f.write("\n")
