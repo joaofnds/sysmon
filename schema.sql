@@ -35,6 +35,7 @@ FROM VALUES(
   'model String, input_usd_per_mtok Float64, cache_read_usd_per_mtok Float64, one_hour_cache_write_usd_per_mtok Float64, output_usd_per_mtok Float64',
   ('claude-opus-5-5', 4, 0.2, 8, 20),
   ('claude-sonnet-5', 2, 0.2, 4, 10),
+  ('claude-fable-5-2', 8, 0.2, 16, 40),
   ('claude-fable-5-1', 10, 0.25, 20, 50),
   ('claude-haiku-4-5-20251001', 1, 0.1, 2, 5)
 );
