@@ -66,13 +66,17 @@ def measurements(kind, data, at, state):
                     model=state.get("model", "unknown"), effort=state.get("effort", "unknown"),
                     event=event, position=state["offset"], **fields)
 
+    def pending_turn_start():
+        # The model and effort arrive in turn_context after task_started.
+        if "start" in state:
+            yield dict(row("turn_start"), Timestamp=state.pop("start"))
+
     if kind == "compacted":
         yield row("compaction")
         return
     if kind == "turn_context":
         state.update(model=label(data.get("model")), effort=label(data.get("effort")))
-        if "start" in state:
-            yield dict(row("turn_start"), Timestamp=state.pop("start"))
+        yield from pending_turn_start()
     elif kind == "token_usage_record":
         if data.get("thread_id") != state["session"]:
             return
@@ -106,8 +110,7 @@ def measurements(kind, data, at, state):
         elif action == "task_started":
             state.update(start=at, window=unsigned(data.get("model_context_window"), 0))
         elif action in ("task_complete", "turn_aborted"):
-            if "start" in state:
-                yield dict(row("turn_start"), Timestamp=state.pop("start"))
+            yield from pending_turn_start()
             state["calls"].clear()
             yield row("turn_complete" if action == "task_complete" else "turn_aborted",
                       duration_ms=unsigned(data.get("duration_ms")),
@@ -115,17 +118,7 @@ def measurements(kind, data, at, state):
         elif action == "context_compacted":
             yield row("compaction")
         elif action == "token_count":
-            limits = data.get("rate_limits") or {}
-            for key in ("primary", "secondary"):
-                window = limits.get(key)
-                if not window:
-                    continue
-                minutes = unsigned(window.get("window_minutes"), 0)
-                percent = window.get("used_percent")
-                if 0 < minutes < 2**32 and type(percent) in (float, int) and 0 <= percent <= 100:
-                    yield row("limit", limit_id=label(limits.get("limit_id") or "codex"),
-                              window_minutes=minutes, used_percent=percent,
-                              resets_at=unsigned(window.get("resets_at"), 0))
+            yield from plan_limits(row, data.get("rate_limits") or {})
             info = data.get("info") or {}
             total = unsigned((info.get("total_token_usage") or {}).get("total_tokens"))
             if not state.get("has_records") and total and total != state.get("total"):
@@ -133,6 +126,19 @@ def measurements(kind, data, at, state):
                 response["context_window"] = unsigned(info.get("model_context_window")) or response["context_window"]
                 state.update(total=total, snapshot=token_signature(response))
                 yield response
+
+
+def plan_limits(row, limits):
+    for key in ("primary", "secondary"):
+        window = limits.get(key)
+        if not window:
+            continue
+        minutes = unsigned(window.get("window_minutes"), 0)
+        percent = window.get("used_percent")
+        if 0 < minutes < 2**32 and type(percent) in (float, int) and 0 <= percent <= 100:
+            yield row("limit", limit_id=label(limits.get("limit_id") or "codex"),
+                      window_minutes=minutes, used_percent=percent,
+                      resets_at=unsigned(window.get("resets_at"), 0))
 
 
 def token_signature(response):
