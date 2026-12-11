@@ -161,6 +161,7 @@ DS_QUERY_P95 = p95('grafana_http_request_duration_seconds_bucket{handler="/api/d
 VM_CPU = 'rate(process_cpu_seconds_total{job="victoria-metrics"}[5m]) / vm_available_cpu_cores'
 FAILED_READINGS = "count(sysmon_machine_reading_ok == 0) or vector(0)"
 
+CODEX_STALL_SECONDS = 90
 CODEX_AGE = "time() - max(codex_reader_last_success_timestamp_seconds > 0)"
 CODEX_WAIT = "time() - max(codex_reader_last_success_timestamp_seconds, codex_reader_start_timestamp_seconds)"
 CODEX_RATE = "sum(rate(codex_reader_events_total[5m])) * 60"
@@ -208,7 +209,7 @@ COMPONENTS = [
     ("Codex reader", status(
         (DOWN, down("codex")),
         (DOWN, "absent(codex_reader_start_timestamp_seconds) or vector(0)"),
-        (STALLED, above(CODEX_WAIT, 90)),
+        (STALLED, above(CODEX_WAIT, CODEX_STALL_SECONDS)),
         (ERRORS, present("codex_reader_consecutive_failures")),
         (ERRORS, happened("codex_reader_parse_errors_total")),
         (ERRORS, happened("codex_reader_read_errors_total")),
@@ -482,7 +483,7 @@ panel("state-timeline", "Status over time", 0, 27, 24, 9, [prom(expr, name) for 
       options={"showValue": "auto", "rowHeight": 0.85, "mergeValues": True, "alignValue": "left",
                "legend": {"showLegend": False}, "tooltip": {"mode": "single"}})
 panel("text", "What a status means and what to do", 0, 36, 24, 20, [], None, None,
-      options={"mode": "markdown", "content": """Start with `bin/sysmon status`, then the component's log in `logs/`.
+      options={"mode": "markdown", "content": f"""Start with `bin/sysmon status`, then the component's log in `logs/`.
 
 | Status | Means | Do |
 |---|---|---|
@@ -490,7 +491,7 @@ panel("text", "What a status means and what to do", 0, 36, 24, 20, [], None, Non
 | Login expired | The plan limits collector's Claude.ai login can no longer be renewed, which happens about a month after the sign-in, or the usage API refused it. | Sign in again: `bin/sysmon claude sign-in`. |
 | No login | The plan limits collector has no Claude.ai login saved. | Sign in: `bin/sysmon claude sign-in`. |
 | Read failed | The plan limits collector could not reach or understand the usage API. | Read `logs/sysmon-exporter.log`. |
-| Stalled | The Codex reader has gone over 90 seconds without a successful scan, or the plan limits collector has not read for 15 minutes. | Check `logs/codex-reader.log` and ClickHouse for Codex. For plan limits restart the metrics group. |
+| Stalled | The Codex reader has gone over {CODEX_STALL_SECONDS} seconds without a successful scan, or the plan limits collector has not read for 15 minutes. | Check `logs/codex-reader.log` and ClickHouse for Codex. For plan limits restart the metrics group. |
 | Rejecting inserts | A store refuses new data: VictoriaMetrics went read-only, or ClickHouse rejected an insert. | Free disk space, then read the store's log. |
 | Dropping events | The Collector refused or lost Claude Code events. | Check ClickHouse, then `logs/otelcol.log`. |
 | Throttled | The usage API or its token endpoint answered 429, VictoriaMetrics refused work that waited too long for a slot, or ClickHouse delayed an insert. | Wait. The plan limits collector reads again in 5 minutes. |
@@ -662,8 +663,8 @@ chart("CPU and memory", 16, 116, 8, [
 
 row("Codex reader", 123)
 chart("Time since last successful scan", 0, 124, 8, [
-    prom(CODEX_AGE, "Since success"), prom("vector(90)", "Stalled")], "s",
-    "A scan can succeed with no new events. The first scan has 90 seconds from startup to succeed. "
+    prom(CODEX_AGE, "Since success"), prom(f"vector({CODEX_STALL_SECONDS})", "Stalled")], "s",
+    f"A scan can succeed with no new events. The first scan has {CODEX_STALL_SECONDS} seconds from startup to succeed. "
     "Until then only the threshold appears.", overrides=[color_of("Since success", "green"), limit_line("Stalled")])
 chart("Scan duration", 8, 124, 8, [
     prom("max(codex_reader_scan_duration_seconds)", "Last scan")], "s",
