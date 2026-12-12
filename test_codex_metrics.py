@@ -218,20 +218,28 @@ class CollectionTest(unittest.TestCase):
             self.assertEqual([r["event"] for r in rows], ["turn_complete"])
 
     def test_a_shorter_retention_leaves_out_events_older_than_it(self):
+        from codex_metrics import run_scan
+        from reader_health import ReaderHealth
+
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
             sessions = home / "sessions"
             sessions.mkdir()
             week_ago = NOW - datetime.timedelta(days=7)
+            five_days_ago = NOW - datetime.timedelta(days=5)
             (sessions / "rollout-week.jsonl").write_bytes(
                 record("session_meta", id="main", now=week_ago)
                 + event("turn_aborted", now=week_ago)
+                + event("turn_aborted", now=five_days_ago)
                 + event("task_complete", duration_ms=42))
 
             rows = []
-            collect(home, home / "cursor.json", rows.extend, NOW.timestamp(), keep_days=6)
+            run_scan(object(), ReaderHealth(), home, home / "cursor.json", rows.extend,
+                     now=NOW.timestamp(), keep_days=6)
 
-            self.assertEqual([r["event"] for r in rows], ["turn_complete"])
+            self.assertEqual([(r["event"], r["Timestamp"]) for r in rows],
+                             [("turn_aborted", int(five_days_ago.timestamp() * 1000)),
+                              ("turn_complete", int(NOW.timestamp() * 1000))])
 
 
 class OtlpTest(unittest.TestCase):
