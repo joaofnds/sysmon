@@ -333,7 +333,7 @@
     },
     {
       "id": 37,
-      "type": "bargauge",
+      "type": "stat",
       "title": "Used now",
       "datasource": {
         "type": "prometheus",
@@ -343,7 +343,7 @@
         "x": 0,
         "y": 5,
         "w": 6,
-        "h": 8
+        "h": 4
       },
       "targets": [
         {
@@ -352,10 +352,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "claude_limit_used_percent{limit=\"session\"}",
-          "legendFormat": "Five-hour session",
-          "instant": true,
-          "range": false
+          "expr": "max by (limit, model, surface) (claude_limit_used_percent{limit=\"weekly_all\"})",
+          "legendFormat": "All models"
         },
         {
           "refId": "B",
@@ -363,10 +361,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "claude_limit_used_percent{limit=\"weekly_all\"}",
-          "legendFormat": "Weekly, all models",
-          "instant": true,
-          "range": false
+          "expr": "max by (limit, model, surface) (claude_limit_used_percent{limit=\"weekly_scoped\"})",
+          "legendFormat": "{{model}}{{surface}}"
         },
         {
           "refId": "C",
@@ -374,10 +370,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "claude_limit_used_percent{limit=\"weekly_scoped\"}",
-          "legendFormat": "Weekly, {{model}}{{surface}}",
-          "instant": true,
-          "range": false
+          "expr": "max by (limit, model, surface) (claude_limit_used_percent{limit=\"session\"})",
+          "legendFormat": "Five-hour session"
         },
         {
           "refId": "D",
@@ -385,16 +379,11 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "claude_limit_used_percent{limit!~\"session|weekly_all|weekly_scoped\"}",
+          "expr": "max by (limit, model, surface) (claude_limit_used_percent{limit!~\"session|weekly_all|weekly_scoped\"})",
           "legendFormat": "{{limit}} {{model}}{{surface}}"
         }
       ],
       "options": {
-        "orientation": "horizontal",
-        "displayMode": "basic",
-        "valueMode": "color",
-        "namePlacement": "left",
-        "showUnfilled": true,
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -402,16 +391,22 @@
           "fields": "",
           "values": false
         },
+        "orientation": "vertical",
+        "graphMode": "area",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false,
         "text": {
           "titleSize": 12,
-          "valueSize": 13
+          "valueSize": 26
         }
       },
       "fieldConfig": {
         "defaults": {
           "unit": "percent",
-          "min": 0,
-          "max": 100,
+          "decimals": 0,
           "color": {
             "mode": "thresholds"
           },
@@ -435,12 +430,12 @@
         },
         "overrides": []
       },
-      "description": "How much of each limit of the Claude plan is used, as Claude Code's /usage shows it. It is read every five minutes and only while sysmon's metrics services run, so it is blank while they are stopped or the last read failed."
+      "description": "How much of each limit of the Claude plan is used, as Claude Code's /usage shows it. It is read every five minutes and only while sysmon's metrics services run, so it is blank while they are stopped or the last read failed. The five-hour session appears only while the plan reports one."
     },
     {
       "id": 38,
       "type": "stat",
-      "title": "Resets in",
+      "title": "Resets at",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -449,7 +444,7 @@
         "x": 6,
         "y": 5,
         "w": 6,
-        "h": 8
+        "h": 4
       },
       "targets": [
         {
@@ -458,8 +453,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "clamp_min(claude_limit_reset_timestamp_seconds{limit=\"session\"} - time(), 0)",
-          "legendFormat": "Five-hour session",
+          "expr": "max by (limit, model, surface) (claude_limit_reset_timestamp_seconds{limit=\"weekly_all\"}) * 1000",
+          "legendFormat": "All models",
           "instant": true,
           "range": false
         },
@@ -469,8 +464,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "clamp_min(claude_limit_reset_timestamp_seconds{limit=\"weekly_all\"} - time(), 0)",
-          "legendFormat": "Weekly, all models",
+          "expr": "max by (limit, model, surface) (claude_limit_reset_timestamp_seconds{limit=\"weekly_scoped\"}) * 1000",
+          "legendFormat": "{{model}}{{surface}}",
           "instant": true,
           "range": false
         },
@@ -480,8 +475,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "clamp_min(claude_limit_reset_timestamp_seconds{limit=\"weekly_scoped\"} - time(), 0)",
-          "legendFormat": "Weekly, {{model}}{{surface}}",
+          "expr": "max by (limit, model, surface) (claude_limit_reset_timestamp_seconds{limit=\"session\"}) * 1000",
+          "legendFormat": "Five-hour session",
           "instant": true,
           "range": false
         },
@@ -491,8 +486,10 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "clamp_min(claude_limit_reset_timestamp_seconds{limit!~\"session|weekly_all|weekly_scoped\"} - time(), 0)",
-          "legendFormat": "{{limit}} {{model}}{{surface}}"
+          "expr": "max by (limit, model, surface) (claude_limit_reset_timestamp_seconds{limit!~\"session|weekly_all|weekly_scoped\"}) * 1000",
+          "legendFormat": "{{limit}} {{model}}{{surface}}",
+          "instant": true,
+          "range": false
         }
       ],
       "options": {
@@ -503,33 +500,252 @@
           "fields": "",
           "values": false
         },
-        "orientation": "horizontal",
+        "orientation": "vertical",
         "graphMode": "none",
         "colorMode": "none",
         "textMode": "value_and_name",
-        "justifyMode": "auto",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false,
         "text": {
           "titleSize": 12,
-          "valueSize": 18
+          "valueSize": 20
         }
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "dtdurations",
+          "unit": "time:ddd HH:mm",
           "color": {
             "mode": "fixed",
             "fixedColor": "text"
-          },
-          "decimals": 1
+          }
         },
         "overrides": []
       },
-      "description": "Time left until each limit resets to zero. A session limit with no session under way has no reset time."
+      "description": "When each limit resets to zero, in this Mac's time zone."
     },
     {
       "id": 39,
+      "type": "stat",
+      "title": "Headed for by the reset",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "(max by (limit, model, surface) (claude_limit_used_percent{limit=\"weekly_all\"}) / (1 - (max by (limit, model, surface) (claude_limit_reset_timestamp_seconds{limit=\"weekly_all\"}) - time()) / 604800)) and ((1 - (max by (limit, model, surface) (claude_limit_reset_timestamp_seconds{limit=\"weekly_all\"}) - time()) / 604800) > 0.05)",
+          "legendFormat": "All models",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "(max by (limit, model, surface) (claude_limit_used_percent{limit=\"weekly_scoped\"}) / (1 - (max by (limit, model, surface) (claude_limit_reset_timestamp_seconds{limit=\"weekly_scoped\"}) - time()) / 604800)) and ((1 - (max by (limit, model, surface) (claude_limit_reset_timestamp_seconds{limit=\"weekly_scoped\"}) - time()) / 604800) > 0.05)",
+          "legendFormat": "{{model}}{{surface}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "(max by (limit, model, surface) (claude_limit_used_percent{limit=\"session\"}) / (1 - (max by (limit, model, surface) (claude_limit_reset_timestamp_seconds{limit=\"session\"}) - time()) / 18000)) and ((1 - (max by (limit, model, surface) (claude_limit_reset_timestamp_seconds{limit=\"session\"}) - time()) / 18000) > 0.05)",
+          "legendFormat": "Five-hour session",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "(max by (limit, model, surface) (claude_limit_used_percent{limit!~\"session|weekly_all|weekly_scoped\"}) / (1 - (max by (limit, model, surface) (claude_limit_reset_timestamp_seconds{limit!~\"session|weekly_all|weekly_scoped\"}) - time()) / 604800)) and ((1 - (max by (limit, model, surface) (claude_limit_reset_timestamp_seconds{limit!~\"session|weekly_all|weekly_scoped\"}) - time()) / 604800) > 0.05)",
+          "legendFormat": "{{limit}} {{model}}{{surface}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "vertical",
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 26
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 90
+              },
+              {
+                "color": "red",
+                "value": 100
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "description": "Where each limit ends up at its reset if use keeps its average rate since the limit's window began. Above 100% the limit runs out before it resets. It reads nothing in the window's first 5%, about eight hours of a week, where one busy hour would swing it wildly."
+    },
+    {
+      "id": 41,
+      "type": "stat",
+      "title": "Room per day until the reset",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 9,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "clamp_min(100 - max by (limit, model, surface) (claude_limit_used_percent{limit=\"weekly_all\"}), 0) / clamp_min((max by (limit, model, surface) (claude_limit_reset_timestamp_seconds{limit=\"weekly_all\"}) - time()) / 86400, 0.05)",
+          "legendFormat": "All models",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "clamp_min(100 - max by (limit, model, surface) (claude_limit_used_percent{limit=\"weekly_scoped\"}), 0) / clamp_min((max by (limit, model, surface) (claude_limit_reset_timestamp_seconds{limit=\"weekly_scoped\"}) - time()) / 86400, 0.05)",
+          "legendFormat": "{{model}}{{surface}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "clamp_min(100 - max by (limit, model, surface) (claude_limit_used_percent{limit=\"session\"}), 0) / clamp_min((max by (limit, model, surface) (claude_limit_reset_timestamp_seconds{limit=\"session\"}) - time()) / 86400, 0.05)",
+          "legendFormat": "Five-hour session",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "clamp_min(100 - max by (limit, model, surface) (claude_limit_used_percent{limit!~\"session|weekly_all|weekly_scoped\"}), 0) / clamp_min((max by (limit, model, surface) (claude_limit_reset_timestamp_seconds{limit!~\"session|weekly_all|weekly_scoped\"}) - time()) / 86400, 0.05)",
+          "legendFormat": "{{limit}} {{model}}{{surface}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "vertical",
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 26
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 5
+              },
+              {
+                "color": "green",
+                "value": 10
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "description": "What is left of each limit, spread evenly over the days until it resets. Using more than this each day runs the limit out early."
+    },
+    {
+      "id": 40,
       "type": "timeseries",
-      "title": "Five-hour session limit",
+      "title": "Weekly limits",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -541,8 +757,8 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "claude_limit_used_percent{limit=\"session\"}",
-          "legendFormat": "Used"
+          "expr": "max by (limit, model, surface) (claude_limit_used_percent{limit=\"weekly_all\"})",
+          "legendFormat": "All models"
         },
         {
           "refId": "B",
@@ -550,7 +766,16 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "clamp(100 * (1 - (claude_limit_reset_timestamp_seconds{limit=\"session\"} - time()) / 18000), 0, 100)",
+          "expr": "max by (limit, model, surface) (claude_limit_used_percent{limit=\"weekly_scoped\"})",
+          "legendFormat": "{{model}}{{surface}}"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "clamp(100 * (1 - (max by (limit, model, surface) (claude_limit_reset_timestamp_seconds{limit=\"weekly_all\"}) - time()) / 604800), 0, 100)",
           "legendFormat": "Even pace"
         }
       ],
@@ -569,7 +794,6 @@
       "fieldConfig": {
         "defaults": {
           "unit": "percent",
-          "noValue": "The plan reports no five-hour session right now",
           "min": 0,
           "max": 100,
           "color": {
@@ -613,107 +837,7 @@
       "gridPos": {
         "x": 12,
         "y": 5,
-        "w": 6,
-        "h": 8
-      },
-      "description": "The session limit through each five-hour session, which is Anthropic's usage window and not a Claude Code session. Even pace is what would be used by now if the whole limit were spread evenly across the session, so a used line above it runs out before the reset if use keeps its average rate so far."
-    },
-    {
-      "id": 40,
-      "type": "timeseries",
-      "title": "Weekly limits",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "victoriametrics"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "claude_limit_used_percent{limit=\"weekly_all\"}",
-          "legendFormat": "All models"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "claude_limit_used_percent{limit=\"weekly_scoped\"}",
-          "legendFormat": "{{model}}{{surface}}"
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "victoriametrics"
-          },
-          "expr": "clamp(100 * (1 - (claude_limit_reset_timestamp_seconds{limit=\"weekly_all\"} - time()) / 604800), 0, 100)",
-          "legendFormat": "Even pace"
-        }
-      ],
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom",
-          "calcs": []
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "min": 0,
-          "max": 100,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 0,
-            "spanNulls": false
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Even pace"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "text"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    10,
-                    10
-                  ]
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "gridPos": {
-        "x": 18,
-        "y": 5,
-        "w": 6,
+        "w": 12,
         "h": 8
       },
       "description": "The weekly limit across all models and each weekly limit of one model or one surface through the week. Even pace is what would be used by now if the whole limit were spread evenly across the week of the limit across all models, so a used line above it runs out before the reset if use keeps its average rate so far."

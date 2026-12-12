@@ -326,7 +326,7 @@ NAMED_BY_QUERY = {
     "Spend by token type": {ref: name for ref, (_, name) in zip("ABCDE", COST_TYPES)},
 }
 
-PROMETHEUS_PANELS = {"Used now", "Resets in", "Five-hour session limit", "Weekly limits"}
+PROMETHEUS_PANELS = {"Used now", "Resets at", "Headed for by the reset", "Room per day until the reset", "Weekly limits"}
 
 
 def datasource_of(targets):
