@@ -33,7 +33,7 @@ def usage(expr, legend=""):
 
 
 def logql(expr, legend=""):
-    return {**prom(expr, legend, LOGS), "queryType": "range"}
+    return {"datasource": LOGS, "expr": expr, "legendFormat": legend, "queryType": "range"}
 
 
 def sql(query, table=False):
@@ -451,7 +451,7 @@ CLOUD_FIGURES = [
     *[figure for figure in LOCAL_FIGURES if figure[0] in (
         "machine sample", "machine series", "apps sample", "apps series", "limits read", "limits ok share",
         "collector p95", "machine flow", "apps flow", "limits flow", "events out",
-        "reader scan", "reader age", "reader backlog", "reader flow", "reader inserts")],
+        "reader scan", "reader age", "reader flow", "reader inserts")],
     ("events in", 'sum(rate(otelcol_receiver_accepted_log_records{transport="grpc"}[5m])) * 60', "count:events/min"),
     ("collector queue", "max(otelcol_exporter_queue_size%s)" % LOGS_QUEUE, "none"),
     ("points out", "sum(rate(otelcol_exporter_sent_metric_points[5m])) * 60", "count:points/min"),
@@ -488,7 +488,7 @@ def draw_cloud():
     group((20, 1, 52, 98), "bin/sysmon cloud · starts at login")
     draw_sources(("events, 1h", "claude events"), ("events, 1h", "codex events"))
     words((20, 54, 22, LINE), "collectors of sysmon-exporter :2118", size=10)
-    node("Collector", BOXES["Collector"], "telem", "Collector", "OpenTelemetry :4327",
+    node("Collector", BOXES["Collector"], "telem", "Collector", "OpenTelemetry :4327 :4328",
          [("queue", "collector queue"), ("receive p95", "collector p95")])
     node("Codex reader", BOXES["Codex reader"], "telem", "Codex reader", "every 30 seconds · :2117",
          [("scan", "reader scan"), ("since OK", "reader age")])
@@ -595,42 +595,72 @@ panel("state-timeline", "Status over time", 0, 27, 24, 9, [prom(expr, name) for 
       defaults={"mappings": STATUS_MAPPINGS, "color": fixed("text"), "custom": {"fillOpacity": 85, "lineWidth": 0}},
       options={"showValue": "auto", "rowHeight": 0.85, "mergeValues": True, "alignValue": "left",
                "legend": {"showLegend": False}, "tooltip": {"mode": "single"}})
-CLOUD_STATUSES = f"""Start with `bin/sysmon status`, then the component's log in `logs/`.
-
-| Status | Means | Do |
-|---|---|---|
-| Down | The Collector cannot scrape it: it stopped, or a collector of sysmon-exporter failed its last sample or has not finished one in two intervals. When the Collector itself is down, nothing reaches Grafana Cloud and every component reads Down. | Restart cloud mode: `bin/sysmon cloud stop`, then `bin/sysmon cloud start`. |
-| Login expired | The plan limits collector's Claude.ai login can no longer be renewed, which happens about a month after the sign-in, or the usage API refused it. | Sign in again: `bin/sysmon claude sign-in`. |
-| No login | The plan limits collector has no Claude.ai login saved. | Sign in: `bin/sysmon claude sign-in`. |
-| Read failed | The plan limits collector could not reach or understand the usage API. | Read `logs/cloud-exporter.log`. |
-| Stalled | The Codex reader has gone over {CODEX_STALL_SECONDS} seconds without a successful scan, or the plan limits collector has not read for 15 minutes. | Check `{READER_LOG}` for Codex. For plan limits restart cloud mode. |
-| Dropping events | The Collector refused or lost Claude Code or Codex events, or metric samples. | Read `logs/cloud-otelcol.log`, which names what Grafana Cloud refused. |
-| Throttled | The usage API or its token endpoint answered 429. | Wait. The plan limits collector reads again in 5 minutes. |
-| Backlog | Events or samples wait in the Collector's queue for Grafana Cloud. The queue is on disk, so it survives a restart. | Check the network, then `logs/cloud-otelcol.log`. |
-| Errors | Codex scans failed, a read, parse or send failed in the last 5 minutes, or the usage API answered 5xx. | Check `{READER_LOG}` for retries or invalid records. |
-| Missing readings | The machine collector failed to read part of the Mac, such as the SMC's sensors, and leaves that part off its page. | `logs/cloud-exporter.log` names the reading. It retries every sample. |
-| Slow | A Codex scan took over 30 seconds, or another service was slower than usual. | Watch the latency charts below. |
-"""
+EXPORTER_LOG = "logs/cloud-exporter.log" if CLOUD else "logs/sysmon-exporter.log"
+STATUS_ROWS = [
+    ("Down",
+     "The Collector cannot scrape it: it stopped, or a collector of sysmon-exporter failed its last sample or has not "
+     "finished one in two intervals. When the Collector itself is down, nothing reaches Grafana Cloud and within 5 "
+     "minutes every component reads Down." if CLOUD else
+     "VictoriaMetrics cannot scrape it: it stopped, or a collector of sysmon-exporter failed its last sample or has "
+     "not finished one in two intervals.",
+     "Restart cloud mode: `bin/sysmon cloud stop`, then `bin/sysmon cloud start`." if CLOUD else
+     "Restart its group: `bin/sysmon metrics stop`, then `bin/sysmon metrics`. For the Collector, Codex reader or "
+     "ClickHouse, the same with `telemetry`. If the Codex scrape row is missing from `bin/sysmon status`, reload "
+     "`scrape.yml` as described in the README."),
+    ("Login expired",
+     "The plan limits collector's Claude.ai login can no longer be renewed, which happens about a month after the "
+     "sign-in, or the usage API refused it.",
+     "Sign in again: `bin/sysmon claude sign-in`."),
+    ("No login", "The plan limits collector has no Claude.ai login saved.", "Sign in: `bin/sysmon claude sign-in`."),
+    ("Read failed", "The plan limits collector could not reach or understand the usage API.",
+     f"Read `{EXPORTER_LOG}`."),
+    ("Stalled",
+     f"The Codex reader has gone over {CODEX_STALL_SECONDS} seconds without a successful scan, or the plan limits "
+     "collector has not read for 15 minutes.",
+     f"Check `{READER_LOG}` for Codex. For plan limits restart cloud mode." if CLOUD else
+     f"Check `{READER_LOG}` and ClickHouse for Codex. For plan limits restart the metrics group."),
+    *([] if CLOUD else [
+        ("Rejecting inserts", "A store refuses new data: VictoriaMetrics went read-only, or ClickHouse rejected an insert.",
+         "Free disk space, then read the store's log.")]),
+    ("Dropping events",
+     "The Collector refused or lost Claude Code or Codex events, or metric samples." if CLOUD else
+     "The Collector refused or lost Claude Code events.",
+     "Read `logs/cloud-otelcol.log`, which names what Grafana Cloud refused." if CLOUD else
+     "Check ClickHouse, then `logs/otelcol.log`."),
+    ("Throttled",
+     "The usage API or its token endpoint answered 429." if CLOUD else
+     "The usage API or its token endpoint answered 429, VictoriaMetrics refused work that waited too long for a "
+     "slot, or ClickHouse delayed an insert.",
+     "Wait. The plan limits collector reads again in 5 minutes."),
+    ("Backlog",
+     "Events or samples wait in the Collector's queue for Grafana Cloud. The queue is on disk, so it survives a "
+     "restart." if CLOUD else
+     "Events wait in the Collector's queue for ClickHouse.",
+     "Check the network, then `logs/cloud-otelcol.log`." if CLOUD else "Check ClickHouse."),
+    *([] if CLOUD else [
+        ("Low disk", "Under 5% of the disk is free.", "Free disk space before the store stops writing."),
+        ("Too many parts", "A ClickHouse partition holds over 300 parts. It slows inserts at 1000.",
+         "Check the merges below.")]),
+    ("Errors",
+     "Codex scans failed, a read, parse or send failed in the last 5 minutes, or the usage API answered 5xx."
+     if CLOUD else
+     "Codex scans failed, a read, parse or insert failed in the last 5 minutes, or other requests failed.",
+     f"Check `{READER_LOG}` for retries or invalid records." if CLOUD else
+     f"Check `{READER_LOG}` for retries or invalid records. Check ClickHouse for insert failures. For other services "
+     "read their log."),
+    ("Missing readings",
+     "The machine collector failed to read part of the Mac, such as the SMC's sensors, and leaves that part off its "
+     "page.",
+     f"`{EXPORTER_LOG}` names the reading. It retries every sample."),
+    ("Slow", "A Codex scan took over 30 seconds, or another service was slower than usual.",
+     "Watch the latency charts below."),
+]
+STATUS_GUIDE = "\n".join([
+    "Start with `bin/sysmon status`, then the component's log in `logs/`.", "",
+    "| Status | Means | Do |", "|---|---|---|",
+    *["| %s | %s | %s |" % row for row in STATUS_ROWS]]) + "\n"
 panel("text", "What a status means and what to do", 0, 36, 24, 16 if CLOUD else 20, [], None, None,
-      options={"mode": "markdown", "content": CLOUD_STATUSES if CLOUD else f"""Start with `bin/sysmon status`, then the component's log in `logs/`.
-
-| Status | Means | Do |
-|---|---|---|
-| Down | VictoriaMetrics cannot scrape it: it stopped, or a collector of sysmon-exporter failed its last sample or has not finished one in two intervals. | Restart its group: `bin/sysmon metrics stop`, then `bin/sysmon metrics`. For the Collector, Codex reader or ClickHouse, the same with `telemetry`. If the Codex scrape row is missing from `bin/sysmon status`, reload `scrape.yml` as described in the README. |
-| Login expired | The plan limits collector's Claude.ai login can no longer be renewed, which happens about a month after the sign-in, or the usage API refused it. | Sign in again: `bin/sysmon claude sign-in`. |
-| No login | The plan limits collector has no Claude.ai login saved. | Sign in: `bin/sysmon claude sign-in`. |
-| Read failed | The plan limits collector could not reach or understand the usage API. | Read `logs/sysmon-exporter.log`. |
-| Stalled | The Codex reader has gone over {CODEX_STALL_SECONDS} seconds without a successful scan, or the plan limits collector has not read for 15 minutes. | Check `logs/codex-reader.log` and ClickHouse for Codex. For plan limits restart the metrics group. |
-| Rejecting inserts | A store refuses new data: VictoriaMetrics went read-only, or ClickHouse rejected an insert. | Free disk space, then read the store's log. |
-| Dropping events | The Collector refused or lost Claude Code events. | Check ClickHouse, then `logs/otelcol.log`. |
-| Throttled | The usage API or its token endpoint answered 429, VictoriaMetrics refused work that waited too long for a slot, or ClickHouse delayed an insert. | Wait. The plan limits collector reads again in 5 minutes. |
-| Backlog | Events wait in the Collector's queue for ClickHouse. | Check ClickHouse. |
-| Low disk | Under 5% of the disk is free. | Free disk space before the store stops writing. |
-| Too many parts | A ClickHouse partition holds over 300 parts. It slows inserts at 1000. | Check the merges below. |
-| Errors | Codex scans failed, a read, parse or insert failed in the last 5 minutes, or other requests failed. | Check `logs/codex-reader.log` for retries or invalid records. Check ClickHouse for insert failures. For other services read their log. |
-| Missing readings | The machine collector failed to read part of the Mac, such as the SMC's sensors, and leaves that part off its page. | `logs/sysmon-exporter.log` names the reading. It retries every sample. |
-| Slow | A Codex scan took over 30 seconds, or another service was slower than usual. | Watch the latency charts below. |
-"""})
+      options={"mode": "markdown", "content": STATUS_GUIDE})
 
 row("Collection: what the Collector scrapes every 15 to 60 seconds" if CLOUD else
     "Collection: what VictoriaMetrics scrapes every 10 seconds", 56)
@@ -646,23 +676,14 @@ chart("Scrape time by target", 12, 57, 12, [prom("max by (job) (scrape_duration_
       "How long each target took to answer. A target near its 10-second timeout is about to fail its scrapes.",
       fill=0)
 chart("Samples per scrape", 0, 64, 8, [prom("max by (job) (scrape_samples_post_metric_relabeling)", "{{job}}")],
-      "short", "Series each target exposes. apps stays near its 20 busiest apps." if CLOUD else
+      "short", "Series each target exposes. apps holds the 20 busiest apps by CPU, the 20 largest by memory and sysmon's own two." if CLOUD else
                "Series each target exposes, after the keep lists for ClickHouse and Grafana. apps grows with "
                "the number of apps running.",
       defaults={"custom": {**series(fill=0), "scaleDistribution": {"type": "log", "log": 10}}})
-if not CLOUD:
-    chart("Failed and timed-out scrapes", 8, 64, 8, [
-        prom("sum(increase(vm_promscrape_scrapes_failed_total[5m]))", "Failed"),
-        prom("sum(increase(vm_promscrape_scrapes_timed_out_total[5m]))", "Timed out")], "none",
-        "Scrapes that failed over the last 5 minutes, across all targets. Targets answering shows which one.",
-        overrides=[color_of("Failed", "red"), color_of("Timed out", "orange")])
-    chart("Response size by target", 16, 64, 8, [prom("max by (job) (scrape_response_size_bytes)", "{{job}}")], "bytes",
-          "Bytes each scrape read.", fill=0)
-
-else:
+if CLOUD:
     chart("Samples sent to Grafana Cloud", 8, 64, 8, [
         prom("sum(rate(otelcol_exporter_sent_metric_points[5m])) * 60", "Sent"),
-        prom("sum(increase(otelcol_exporter_send_failed_metric_points[5m])) or vector(0)", "Lost after retries")],
+        prom("sum(rate(otelcol_exporter_send_failed_metric_points[5m])) * 60 or vector(0)", "Lost after retries")],
         "count:/min", "Samples per minute. Every sample counts toward the free data points, and one that Grafana "
                       "Cloud refuses never arrives.",
         overrides=[color_of("Sent", "green"), color_of("Lost after retries", "dark-red")], fill=0)
@@ -671,6 +692,14 @@ else:
         prom("max(otelcol_exporter_prometheusremotewrite_wal_lag)", "Behind in the log")], "none",
         "Batches in the Collector's queue and its write-ahead log on disk. Both stay near zero while Grafana Cloud "
         "takes every batch.", overrides=[color_of("Queued", "purple"), color_of("Behind in the log", "orange")])
+else:
+    chart("Failed and timed-out scrapes", 8, 64, 8, [
+        prom("sum(increase(vm_promscrape_scrapes_failed_total[5m]))", "Failed"),
+        prom("sum(increase(vm_promscrape_scrapes_timed_out_total[5m]))", "Timed out")], "none",
+        "Scrapes that failed over the last 5 minutes, across all targets. Targets answering shows which one.",
+        overrides=[color_of("Failed", "red"), color_of("Timed out", "orange")])
+    chart("Response size by target", 16, 64, 8, [prom("max by (job) (scrape_response_size_bytes)", "{{job}}")], "bytes",
+          "Bytes each scrape read.", fill=0)
 
 row("The collectors of sysmon-exporter", 71)
 chart("Apps sample time", 0, 72, 8, [
@@ -983,8 +1012,9 @@ if CLOUD:
         "an event with too many or too long fields.", fill=0)
 
 row("What sysmon costs the Mac", 182)
-STACK = ('{app=~"sysmon-exporter|otelcol-contrib"}' if CLOUD else
-         '{app=~"sysmon-exporter|victoria-metrics|otelcol-contrib|clickhouse|grafana|gpx_.*"}')
+SERVICES = ("sysmon-exporter", "otelcol-contrib") if CLOUD else (
+    "sysmon-exporter", "victoria-metrics", "otelcol-contrib", "clickhouse", "grafana", "gpx_.*")
+STACK = '{app=~"%s"}' % "|".join(SERVICES)
 
 
 def by_service(metric, rate=True):
@@ -996,7 +1026,7 @@ COST = "" if CLOUD else " Grafana includes its data source plugins, which run as
 SERVICE_COLORS = [color_of(app, tint) for app, tint in (
     ("sysmon-exporter", "blue"), ("victoria-metrics", "green"),
     ("otelcol-contrib", "purple"), ("clickhouse", "orange"), ("grafana", "text"), ("Codex reader", "yellow"))
-    if not CLOUD or app in ("sysmon-exporter", "otelcol-contrib", "Codex reader")]
+    if app in SERVICES or app == "Codex reader"]
 chart("CPU by service", 0, 183, 8, [prom(by_service("sysmon_process_cpu_seconds_total") + " * 100", "{{app}}"),
     prom("rate(codex_reader_cpu_seconds_total[$__rate_interval]) * 100", "Codex reader")],
       "percent", "100% is one core fully busy." + COST, h=8, fill=45, stack=True, overrides=SERVICE_COLORS)

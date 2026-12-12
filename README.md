@@ -275,7 +275,7 @@ The dashboards come from the same scripts as the local ones: `grafana/mac-system
 --cloud`, `grafana/codex-usage.py --cloud`, and `grafana/claude-usage-cloud.py`, which
 rewrites the local Claude dashboard's queries panel by panel and stops when a panel has
 none. Change the scripts, then run `bin/sysmon cloud dashboards`. It puts them in the
-folder sysmon and overwrites what is there. `grafana/sysmon-services.py --cloud` writes the
+folder sysmon and overwrites what is there. `grafana/sysmon-services.py --cloud` prints the
 sysmon services dashboard for the three cloud services, with what the free tier allows in
 place of the local stores.
 
@@ -285,8 +285,9 @@ What the free tier changes:
   reader sends only the last 6 days on its first scan.
 - At most 10,000 series, counted as the larger of the active series and the data points
   per minute. The machine page is scraped every 15 seconds, so each of its series counts
-  four data points a minute, and the apps page once a minute with the top 20 apps and
-  sysmon's own two, which stays under it.
+  four data points a minute. The apps page is scraped once a minute and holds the 20
+  busiest apps by CPU, the 20 largest by memory, and sysmon's own two, so the total stays
+  under the limit.
 - Loki refuses a metric query that groups into more than 500 series. The costliest
   sessions and prompts are therefore ranked from spend gauges in Prometheus, which exist
   from 12 December 2026 on, and the sessions table of the Codex dashboard stops answering
