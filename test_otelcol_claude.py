@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import socket
 import subprocess
@@ -37,6 +38,51 @@ def schema_prices():
             for model, i, r, w, o in rows}
 
 
+def files(directory):
+    return {
+        "file/logs": {"path": f"{directory}/logs.jsonl", "flush_interval": "100ms"},
+        "file/metrics": {"path": f"{directory}/metrics.jsonl", "flush_interval": "100ms"},
+    }
+
+
+def enrichment_harness(directory, port):
+    """The Claude enrichment alone, between an OTLP receiver and files."""
+    return {
+        "receivers": {"otlp": {"protocols": {"http": {"endpoint": f"127.0.0.1:{port}"}}}},
+        "exporters": files(directory),
+        "service": {
+            "telemetry": {"metrics": {"level": "none"}},
+            "pipelines": {
+                "logs": {"receivers": ["otlp"], "processors": ["transform/claude"],
+                         "exporters": ["file/logs", *SUMS, "count/claude"]},
+                "metrics": {"receivers": [*SUMS, "count/claude"],
+                            "processors": ["transform/claude-gauges"], "exporters": ["file/metrics"]},
+            },
+        },
+    }
+
+
+def cloud_harness(directory, port):
+    """The Grafana Cloud pipeline as bin/sysmon runs it, with its logs written to a file instead of sent."""
+    (Path(directory) / "secrets").mkdir()
+    (Path(directory) / "secrets" / "grafana-cloud-access-token").write_text("token")
+    return {
+        "receivers": {"otlp": {"protocols": {"grpc": {"endpoint": f"127.0.0.1:{free_port()}"},
+                                             "http": {"endpoint": f"127.0.0.1:{port}"}}}},
+        "exporters": files(directory),
+        "service": {
+            "telemetry": {"metrics": {"level": "none", "readers": []}},
+            "pipelines": {"logs": {"exporters": ["file/logs", *SUMS, "count/claude"]}},
+        },
+    }
+
+
+def unreachable_cloud(directory):
+    return dict(os.environ, SYSMON_ROOT=directory, SYSMON_EXPORTER="127.0.0.1:1",
+                GRAFANA_CLOUD_METRICS_URL="http://127.0.0.1:1", GRAFANA_CLOUD_METRICS_USER="1",
+                GRAFANA_CLOUD_LOGS_URL="http://127.0.0.1:1", GRAFANA_CLOUD_LOGS_USER="1")
+
+
 class Collector:
     """The Claude enrichment config running in a real collector, fed over OTLP and read back from files."""
 
@@ -47,29 +93,16 @@ class Collector:
         self.log_file = log
 
     @staticmethod
-    def setup():
+    def setup(configs=("otelcol-claude.yaml",), harness_for=None, env=None):
+        """Runs the configs, then a harness config that points their pipelines at files in a fresh directory."""
         directory = tempfile.TemporaryDirectory()
         port = free_port()
         harness = Path(directory.name) / "harness.yaml"
-        harness.write_text(json.dumps({
-            "receivers": {"otlp": {"protocols": {"http": {"endpoint": f"127.0.0.1:{port}"}}}},
-            "exporters": {
-                "file/logs": {"path": f"{directory.name}/logs.jsonl", "flush_interval": "100ms"},
-                "file/metrics": {"path": f"{directory.name}/metrics.jsonl", "flush_interval": "100ms"},
-            },
-            "service": {
-                "telemetry": {"metrics": {"level": "none"}},
-                "pipelines": {
-                    "logs": {"receivers": ["otlp"], "processors": ["transform/claude"],
-                             "exporters": ["file/logs", *SUMS, "count/claude"]},
-                    "metrics": {"receivers": [*SUMS, "count/claude"],
-                                "processors": ["transform/claude-gauges"], "exporters": ["file/metrics"]},
-                },
-            },
-        }))
+        harness.write_text(json.dumps((harness_for or enrichment_harness)(directory.name, port)))
         log = open(Path(directory.name) / "collector.log", "w")
-        process = subprocess.Popen([COLLECTOR, "--config", "otelcol-claude.yaml", "--config", harness],
-                                   stdout=log, stderr=log)
+        arguments = [arg for config in configs for arg in ("--config", Path(config).resolve())]
+        process = subprocess.Popen([COLLECTOR.resolve(), *arguments, "--config", harness], cwd=directory.name,
+                                   env=env, stdout=log, stderr=log)
         collector = Collector(directory, process, port, log)
         try:
             collector.wait_until_listening()
@@ -136,8 +169,8 @@ class Collector:
                         for point in metric[kind]["dataPoints"]:
                             attributes = flat(point["attributes"])
                             if attributes.get(key) == value:
-                                value = int(point["asInt"]) if "asInt" in point else point["asDouble"]
-                                points.append(dict(kind=kind, attributes=attributes, value=value))
+                                number = int(point["asInt"]) if "asInt" in point else point["asDouble"]
+                                points.append(dict(kind=kind, attributes=attributes, value=number))
         return points
 
     def lines(self, name):
@@ -214,13 +247,20 @@ class ClaudeEnrichmentTest(unittest.TestCase):
 
         self.assertEqual(logged["context_tokens"], 1203)
 
+    def test_api_request_names_its_repository(self):
+        logged = self.collector.must_log(api_request(**{"vcs.repository.name": "sysmon"}))
+
+        self.assertEqual(logged["repo"], "sysmon")
+
     def test_api_request_without_a_repository_names_none(self):
         logged = self.collector.must_log(api_request())
 
         self.assertEqual(logged["repo"], "(no repo)")
 
     def test_api_request_splits_its_cost_by_the_schema_prices(self):
-        for model, price in schema_prices().items():
+        prices = schema_prices()
+        self.assertIn("claude-opus-5-5", prices, "schema.sql's price rows no longer parse")
+        for model, price in prices.items():
             with self.subTest(model=model):
                 logged = self.collector.must_log(api_request(
                     model=model, input_tokens="1000000", cache_read_tokens="1000000",
@@ -291,8 +331,13 @@ class ClaudeEnrichmentTest(unittest.TestCase):
         self.collector.send(api_request(**{"prompt.id": prompt, "cost_usd": "0.5"}),
                             api_request(**{"prompt.id": prompt, "cost_usd": "0.25"}))
 
-        points = self.collector.eventually(lambda: self.collector.metric_points("claude.prompt.spend", "prompt.id", prompt))
-        self.assertEqual([(p["kind"], p["value"]) for p in points], [("gauge", 0.75)])
+        self.collector.eventually(lambda: self.collector.metric_points("claude.prompt.spend", "prompt.id", prompt))
+        self.collector.send(api_request(**{"prompt.id": prompt, "cost_usd": "0.125"}))
+
+        points = self.collector.eventually(
+            lambda: self.collector.metric_points("claude.prompt.spend", "prompt.id", prompt)[1:] and
+            self.collector.metric_points("claude.prompt.spend", "prompt.id", prompt))
+        self.assertEqual([(p["kind"], p["value"]) for p in points], [("gauge", 0.75), ("gauge", 0.125)])
 
     def test_main_conversation_spend_per_prompt_leaves_out_other_activities(self):
         prompt = str(uuid.uuid4())
@@ -328,6 +373,42 @@ class ClaudeEnrichmentTest(unittest.TestCase):
 
         points = self.collector.eventually(lambda: self.collector.metric_points("claude.session.requests", "session.id", session))
         self.assertEqual([(p["attributes"]["activity"], p["value"]) for p in points], [("Compaction", 1)])
+
+
+@unittest.skipUnless(COLLECTOR.exists(), "build .#otelcol-contrib to run the collector tests")
+class CloudPipelineTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.scratch = tempfile.TemporaryDirectory()
+        cls.collector = Collector.setup(("otelcol-cloud.yaml", "otelcol-claude.yaml"), cloud_harness,
+                                        unreachable_cloud(cls.scratch.name))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.collector.teardown()
+        cls.scratch.cleanup()
+
+    def test_the_account_identity_stays_on_this_mac(self):
+        identity = {key: "x" for key in ("user.email", "user.account_uuid", "user.account_id", "user.id",
+                                         "organization.id")}
+
+        logged = self.collector.must_log(api_request(**identity))
+
+        self.assertEqual(identity.keys() & logged.keys(), set())
+
+    def test_tool_inputs_stay_on_this_mac_once_the_fields_they_name_are_derived(self):
+        logged = self.collector.must_log({
+            "event.name": "tool_result", "tool_name": "Read",
+            "tool_input": '{"file_path":"/Users/me/.agents/rulebook/engineering.md"}',
+            "tool_parameters": '{"bash_command":"curl -H secret"}'})
+
+        self.assertEqual([logged["rule_file"], "tool_input" in logged, "tool_parameters" in logged],
+                         ["rulebook/engineering.md", False, False])
+
+    def test_an_attribute_longer_than_loki_takes_is_cut(self):
+        logged = self.collector.must_log({"event.name": "user_prompt", "prompt": "x" * 20000})
+
+        self.assertEqual(len(logged["prompt"]), 16384)
 
 
 if __name__ == "__main__":

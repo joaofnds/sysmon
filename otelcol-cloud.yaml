@@ -55,6 +55,12 @@ processors:
         action: delete
       - key: organization.id
         action: delete
+  attributes/tool-details:
+    actions:
+      - key: tool_input
+        action: delete
+      - key: tool_parameters
+        action: delete
   transform/fit-loki:
     log_statements:
       - truncate_all(log.attributes, 16384)
@@ -103,5 +109,5 @@ service:
       exporters: [prometheus_remote_write]
     logs:
       receivers: [otlp]
-      processors: [attributes/identity, transform/claude, transform/fit-loki]
+      processors: [attributes/identity, transform/claude, attributes/tool-details, transform/fit-loki]
       exporters: [otlp_http/logs, sum/claude-prompt, sum/claude-prompt-main, sum/claude-session, count/claude]
