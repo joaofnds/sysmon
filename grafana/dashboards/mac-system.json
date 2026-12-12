@@ -908,7 +908,7 @@
             "type": "prometheus",
             "uid": "victoriametrics"
           },
-          "expr": "sum(sysmon_swap_used_bytes) / sum(sysmon_swap_total_bytes) * 100",
+          "expr": "sum(sysmon_swap_used_bytes) / clamp_min(sum(sysmon_swap_total_bytes), 1) * 100",
           "legendFormat": "Swap",
           "instant": true,
           "range": false

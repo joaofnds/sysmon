@@ -98,7 +98,7 @@ GPU_BUSY = "rate(sysmon_gpu_active_seconds_total[%s]) * 100"
 GPU_MHZ = "rate(sysmon_gpu_cycles_total[%s]) / rate(sysmon_gpu_active_seconds_total[%s]) / 1e6"
 USED = 'sum(sysmon_memory_bytes{kind=~"app|wired|compressed"})'
 MEM_PCT = USED + " / sum(sysmon_memory_total_bytes) * 100"
-SWAP_PCT = "sum(sysmon_swap_used_bytes) / sum(sysmon_swap_total_bytes) * 100"
+SWAP_PCT = "sum(sysmon_swap_used_bytes) / clamp_min(sum(sysmon_swap_total_bytes), 1) * 100"
 TOTAL_W = "sysmon_system_power_watts"
 GPU_W = "rate(sysmon_gpu_energy_joules_total[%s])"
 SOC_TEMP = 'avg(sysmon_temperature_celsius{part="soc"})'
