@@ -228,8 +228,8 @@ cloud_fail() {
 grafana_cloud() (
   path=$1
   shift
-  curl -sf --max-time 10 -H "Authorization: Bearer $(cat secrets/grafana-cloud-sa-token)" \
-    "$(cat secrets/grafana-cloud-stack-url)$path" "$@"
+  printf 'header = "Authorization: Bearer %s"\n' "$(cat secrets/grafana-cloud-sa-token)" |
+    curl -sf --max-time 10 --config - "$(cat secrets/grafana-cloud-stack-url)$path" "$@"
 )
 
 datasource_field() {
