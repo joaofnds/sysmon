@@ -26,10 +26,10 @@ usage: sysmon <command> [<subcommand>]
   sysmon grafana [start]     starts Grafana in the background and opens the dashboards
   sysmon grafana stop        stops Grafana
   sysmon cloud [start]       sends the metrics and the Claude and Codex telemetry to
-                             Grafana Cloud, running only sysmon-exporter and the
-                             OpenTelemetry collector here, under launchd, which starts
-                             them again at login
-  sysmon cloud stop          stops both and removes their launchd agents
+                             Grafana Cloud, running only sysmon-exporter, the
+                             OpenTelemetry collector and the Codex collector here, under
+                             launchd, which starts them again at login
+  sysmon cloud stop          stops all three and removes their launchd agents
   sysmon cloud dashboards    uploads the Mac system, Claude usage and Codex usage
                              dashboards to Grafana Cloud and reports every panel whose
                              queries fail
@@ -246,7 +246,7 @@ cloud_start() (
   [ "$(wc -l <secrets/grafana-cloud-access-token)" -eq 0 ] ||
     { echo "cloud: secrets/grafana-cloud-access-token ends in a newline, which the collector would send as part of the token" >&2; return 1; }
   for name in otelcol codex; do
-    agent_gone "$name" || { echo "cloud: sysmon telemetry is running and holds the Claude telemetry port, stop it with sysmon telemetry stop" >&2; return 1; }
+    agent_gone "$name" || { echo "cloud: sysmon telemetry is running and holds ports cloud mode needs, stop it with sysmon telemetry stop" >&2; return 1; }
   done
   agent_gone sysmon-exporter ||
     { echo "cloud: sysmon metrics is running, and two exporters renewing one Claude.ai login would spend each other's refresh token, stop it with sysmon metrics stop" >&2; return 1; }
@@ -448,6 +448,9 @@ Nothing has been deleted. To remove sysmon completely, including the
 metrics and the Claude and Codex telemetry events, run:
 
   rm -rf "$ROOT"
+
+Grafana Cloud keeps what sysmon cloud sent until its retention ends, and
+the dashboards in its sysmon folder until you delete them there.
 
 Optionally, free the Nix store paths it used (this also collects
 anything else on this machine that has no GC root):
