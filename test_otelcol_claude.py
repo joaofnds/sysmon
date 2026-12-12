@@ -225,6 +225,9 @@ class ClaudeEnrichmentTest(unittest.TestCase):
             ("sdk", {"agent.name": "reviewer"}, "Subagent"),
             ("auxiliary", {}, "Auxiliary"),
             ("generate_session_title", {}, "Auxiliary"),
+            ("web_search_tool", {}, "Web search"),
+            ("web_fetch_apply", {}, "Web fetch"),
+            ("plugin_model_complete", {}, "Plugin model calls"),
             ("hook_prompt", {}, "hook_prompt"),
         ]
         for source, extra, activity in cases:

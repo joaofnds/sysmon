@@ -51,6 +51,9 @@ SELECT
     agent != '', 'Subagent',
     query_source = 'sdk' OR startsWith(query_source, 'repl_main_thread'), 'Main conversation',
     query_source = 'auxiliary' OR startsWith(query_source, 'generate_'), 'Auxiliary',
+    query_source = 'web_search_tool', 'Web search',
+    query_source = 'web_fetch_apply', 'Web fetch',
+    query_source = 'plugin_model_complete', 'Plugin model calls',
     query_source
   ) AS activity,
   p.model != '' AS priced,

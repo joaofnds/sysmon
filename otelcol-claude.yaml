@@ -12,6 +12,9 @@ processors:
 
       - set(log.attributes["activity"], log.attributes["query_source"]) where log.attributes["event.name"] == "api_request"
       - set(log.attributes["activity"], "Auxiliary") where log.attributes["event.name"] == "api_request" and (log.attributes["query_source"] == "auxiliary" or IsMatch(log.attributes["query_source"], "^generate_"))
+      - set(log.attributes["activity"], "Web search") where log.attributes["event.name"] == "api_request" and log.attributes["query_source"] == "web_search_tool"
+      - set(log.attributes["activity"], "Web fetch") where log.attributes["event.name"] == "api_request" and log.attributes["query_source"] == "web_fetch_apply"
+      - set(log.attributes["activity"], "Plugin model calls") where log.attributes["event.name"] == "api_request" and log.attributes["query_source"] == "plugin_model_complete"
       - set(log.attributes["activity"], "Main conversation") where log.attributes["event.name"] == "api_request" and (log.attributes["query_source"] == "sdk" or IsMatch(log.attributes["query_source"], "^repl_main_thread"))
       - set(log.attributes["activity"], "Subagent") where log.attributes["event.name"] == "api_request" and log.attributes["agent"] != nil
       - set(log.attributes["activity"], "Compaction") where log.attributes["event.name"] == "api_request" and log.attributes["query_source"] == "compact"
