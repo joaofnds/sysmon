@@ -26,20 +26,31 @@ class Stack:
             with urllib.request.urlopen(request, timeout=60) as response:
                 return response.status, json.load(response)
         except urllib.error.HTTPError as error:
-            return error.code, json.loads(error.read() or b"{}")
+            return error.code, error_body(error.read())
+        except OSError as error:
+            sys.exit(f"cloud dashboards: could not reach {self.url}: {error}")
+
+
+def error_body(raw):
+    try:
+        return json.loads(raw or b"{}")
+    except json.JSONDecodeError:
+        return {"message": raw.decode(errors="replace")[:200]}
 
 
 def generate(generator):
     script, *args = generator
-    output = subprocess.run([sys.executable, "-B", str(GRAFANA / script), *args],
-                            check=True, capture_output=True, text=True).stdout
-    return json.loads(output)
+    generated = subprocess.run([sys.executable, "-B", str(GRAFANA / script), *args],
+                               stdout=subprocess.PIPE, text=True)
+    if generated.returncode != 0:
+        sys.exit(f"cloud dashboards: {script} failed, see its error above")
+    return json.loads(generated.stdout)
 
 
 def ensure_folder(stack):
     status, _ = stack.call("GET", f"/api/folders/{FOLDER['uid']}")
     if status == 404:
-        status, body = stack.call("POST", "/api/folders", FOLDER)
+        status, _ = stack.call("POST", "/api/folders", FOLDER)
     if status != 200:
         sys.exit(f"cloud dashboards: could not create the {FOLDER['title']} folder: {status}")
 
@@ -56,8 +67,11 @@ def upload(stack, dashboard):
 def variable_values(stack, variable, time_range):
     """The values a hidden query_result variable resolves to, so its panels can be queried here."""
     expr = variable["definition"].removeprefix("query_result(").removesuffix(")")
-    _, body = stack.call("POST", "/api/ds/query", {**time_range, "queries": [
+    status, body = stack.call("POST", "/api/ds/query", {**time_range, "queries": [
         {"refId": "V", "datasource": variable["datasource"], "expr": expr, "instant": True, "range": False}]})
+    if status != 200:
+        sys.exit(f"cloud dashboards: could not resolve the {variable['name']} variable: {status} {body.get('message')}")
+
     values = []
     for frame in body["results"]["V"].get("frames", []):
         labels = frame["schema"]["fields"][-1].get("labels") or {}
