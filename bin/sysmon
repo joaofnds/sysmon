@@ -242,6 +242,8 @@ cloud_start() (
   for file in grafana-cloud-stack-url grafana-cloud-access-token grafana-cloud-sa-token; do
     [ -s "secrets/$file" ] || { echo "cloud: secrets/$file is missing, see Grafana Cloud in the README" >&2; return 1; }
   done
+  [ "$(wc -l <secrets/grafana-cloud-access-token)" -eq 0 ] ||
+    { echo "cloud: secrets/grafana-cloud-access-token ends in a newline, which the collector would send as part of the token" >&2; return 1; }
   for name in otelcol codex; do
     agent_gone "$name" || { echo "cloud: sysmon telemetry is running and holds the Claude telemetry port, stop it with sysmon telemetry stop" >&2; return 1; }
   done
