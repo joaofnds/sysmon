@@ -2,7 +2,8 @@
 
 **App**: the outermost `.app` bundle a process runs from, such as Brave Browser with all
 its helper processes. Processes outside any bundle group by executable name, so eleven
-`claude` processes are one app.
+`claude` processes are one app. The test binaries a Cargo build leaves in a project's
+`target` directory group as that project's tests, since each build names them anew.
 
 **Process**: one running program, identified by its pid. macOS reuses pids, so a pid can
 name a new process once the old one exits.
