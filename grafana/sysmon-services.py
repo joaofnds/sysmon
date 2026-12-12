@@ -467,7 +467,7 @@ def figure_target(name, expr):
 
 
 def draw_sources(claude_figure, codex_figure):
-    node("macOS", BOXES["macOS"], "source", "macOS", "the machine and each process", [("processes", "processes")], False)
+    node("macOS", BOXES["macOS"], "source", "macOS", "machine and processes", [("processes", "processes")], False)
     node("Anthropic API", BOXES["Anthropic API"], "source", "Anthropic API", "its own sign-in",
          [("last good read", "last good read")], False)
     node("Claude Code", BOXES["Claude Code"], "source", "Claude Code", "OTLP events", [claude_figure], False)
@@ -707,6 +707,7 @@ chart("Apps sample time", 0, 72, 8, [
     prom(f"vector({SAMPLE_BUDGET})", "Budget")], "s",
     f"How long reading every process took. A sample that runs past the {SAMPLE_BUDGET}-second budget fails, and the scrape "
     "answers 503 until the next one succeeds.",
+    defaults={"custom": {**series(fill=18), "scaleDistribution": {"type": "log", "log": 10}}, "min": 0.01},
     overrides=[color_of("Sample", "green"), limit_line("Budget")])
 chart("Apps and processes sampled", 8, 72, 8, [
     prom("sum(sysmon_process_count)", "Processes"),

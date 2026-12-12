@@ -1954,7 +1954,7 @@
               "config": {
                 "text": {
                   "mode": "fixed",
-                  "fixed": "the machine and each process"
+                  "fixed": "machine and processes"
                 },
                 "color": {
                   "fixed": "#8E8E8E"
@@ -5566,9 +5566,13 @@
             "showPoints": "never",
             "spanNulls": 30000,
             "axisSoftMin": 0,
-            "lineInterpolation": "smooth"
+            "lineInterpolation": "smooth",
+            "scaleDistribution": {
+              "type": "log",
+              "log": 10
+            }
           },
-          "min": 0,
+          "min": 0.01,
           "unit": "s"
         },
         "overrides": [
