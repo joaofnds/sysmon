@@ -34,7 +34,7 @@ func (p appsPage) refreshWith(ctx context.Context, sample sampler) error {
 
 func newTestPage() (appsPage, *fakeClock) {
 	clock := &fakeClock{now: sampledAt}
-	return appsPage{newMetricsPage("apps", maxSampleAge, clock.Now), newApps(clock.Now, 0)}, clock
+	return appsPage{newMetricsPage("apps", maxSampleAge, clock.Now), newApps(clock.Now, 0, nil)}, clock
 }
 
 func sampling(processes ...process) sampler {

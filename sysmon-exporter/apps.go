@@ -17,10 +17,11 @@ type apps struct {
 	ledger *ledger
 	now    func() time.Time
 	top    int
+	keep   []string
 }
 
-func newApps(now func() time.Time, top int) *apps {
-	return &apps{ledger: newLedger(), now: now, top: top}
+func newApps(now func() time.Time, top int, keep []string) *apps {
+	return &apps{ledger: newLedger(), now: now, top: top, keep: keep}
 }
 
 func (a *apps) sampledBy(sample sampler) writer {
@@ -35,6 +36,9 @@ func (a *apps) sampledBy(sample sampler) writer {
 		totals, current := a.ledger.Totals(), a.ledger.Usage()
 		if a.top > 0 {
 			kept := topApps(totals, current, a.top)
+			for _, app := range a.keep {
+				kept[app] = true
+			}
 			maps.DeleteFunc(totals, func(g group, _ counters) bool { return !kept[g.App] })
 			maps.DeleteFunc(current, func(g group, _ usage) bool { return !kept[g.App] })
 		}
