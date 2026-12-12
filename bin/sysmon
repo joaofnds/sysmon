@@ -32,7 +32,8 @@ usage: sysmon <command> [<subcommand>]
   sysmon cloud stop          stops all three and removes their launchd agents
   sysmon cloud dashboards    uploads the Mac system, Claude usage, Codex usage and sysmon
                              services dashboards to Grafana Cloud and reports every panel
-                             whose queries fail
+                             whose queries fail or read a metric Grafana Cloud has not
+                             received in 14 days
   sysmon claude sign-in      signs sysmon-exporter in to Claude.ai in the browser, asking
                              only to read the profile and its usage, so it can read the
                              plan limits. The login lasts about a month, then sign in again

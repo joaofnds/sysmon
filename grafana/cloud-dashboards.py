@@ -1,9 +1,12 @@
-"""Upload the Grafana Cloud dashboards, then run every panel's queries and report the ones that fail."""
+"""Upload the Grafana Cloud dashboards, then report each panel whose queries fail or read a metric never received."""
 
 import json
+import re
 import subprocess
 import sys
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -12,6 +15,11 @@ SECRETS = GRAFANA.parent / "secrets"
 GENERATORS = [["mac-system.py", "--cloud"], ["claude-usage-cloud.py"], ["codex-usage.py", "--cloud"],
               ["sysmon-services.py", "--cloud"]]
 FOLDER = {"uid": "sysmon", "title": "sysmon"}
+PROMETHEUS = ("grafanacloud-prom", "grafanacloud-usage")
+FAILURE_ONLY = {"otelcol_exporter_send_failed_log_records_total", "otelcol_exporter_enqueue_failed_log_records_total",
+                "otelcol_exporter_send_failed_metric_points_total", "otelcol_exporter_enqueue_failed_metric_points_total"}
+NOT_METRICS = {"by", "without", "on", "ignoring", "group_left", "group_right", "bool", "and", "or", "unless",
+               "offset", "inf", "nan", "atan2"}
 
 
 class Stack:
@@ -88,6 +96,34 @@ def substitutions(stack, dashboard, time_range):
     return found
 
 
+def metric_names(expr):
+    expr = re.sub(r'"(?:[^"\\]|\\.)*"', '""', expr)
+    expr = re.sub(r"\b(?:by|without|on|ignoring|group_left|group_right)\s*\([^)]*\)", " ", expr)
+    expr = re.sub(r"\{[^}]*\}|\[[^\]]*\]", " ", expr)
+    words = re.findall(r"(?<![\w$.])([a-zA-Z_:][\w:]*)(?![\w:]|\s*\()", expr)
+    return set(words) - NOT_METRICS
+
+
+def known_metrics(stack, datasource):
+    query = urllib.parse.urlencode({"start": int(time.time()) - 14 * 86400})
+    status, body = stack.call("GET", f"/api/datasources/proxy/uid/{datasource}/api/v1/label/__name__/values?{query}")
+    if status != 200:
+        sys.exit(f"cloud dashboards: could not list the metrics of {datasource}: {status} {body.get('message')}")
+    return set(body["data"])
+
+
+def unknown_metrics(dashboard, known):
+    """Each panel reading a metric Grafana Cloud has not received in 14 days, which no query error reports."""
+    for panel in panels(dashboard):
+        unknown = set()
+        for target in panel.get("targets", []):
+            datasource = (target.get("datasource") or panel.get("datasource") or {}).get("uid")
+            if datasource in known:
+                unknown |= metric_names(target["expr"]) - known[datasource] - FAILURE_ONLY
+        if unknown:
+            yield panel["title"], sorted(unknown)
+
+
 def panels(dashboard):
     for panel in dashboard["panels"]:
         yield panel
@@ -115,6 +151,7 @@ def main():
     stack = Stack((SECRETS / "grafana-cloud-stack-url").read_text().strip(),
                   (SECRETS / "grafana-cloud-sa-token").read_text().strip())
     ensure_folder(stack)
+    known = {datasource: known_metrics(stack, datasource) for datasource in PROMETHEUS}
 
     broken = 0
     for generator in GENERATORS:
@@ -124,9 +161,13 @@ def main():
         for title, errors in failures(stack, dashboard, substitutions(stack, dashboard, time_range)):
             broken += 1
             print(f"  {title} fails: " + "; ".join(errors), file=sys.stderr)
+        for title, unknown in unknown_metrics(dashboard, known):
+            broken += 1
+            print(f"  {title} reads metrics Grafana Cloud never received: " + ", ".join(unknown), file=sys.stderr)
 
     if broken:
-        sys.exit(f"cloud dashboards: {broken} panels fail their queries")
+        sys.exit(f"cloud dashboards: {broken} panels fail their queries or read unknown metrics")
 
 
-main()
+if __name__ == "__main__":
+    main()

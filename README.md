@@ -244,7 +244,8 @@ here, so the dashboards open on any device and only three small services run on 
     bin/sysmon cloud stop         # stops all three and removes their launchd agents
     bin/sysmon cloud dashboards   # uploads the Mac system, Claude usage, Codex usage and
                                   # sysmon services dashboards and names every panel
-                                  # whose queries fail
+                                  # whose queries fail or read a metric Grafana Cloud
+                                  # has not received in 14 days
 
 The collector scrapes sysmon-exporter on port 2118, its own metrics on 2119 and the Codex
 reader's on 2117, and remote-writes them to the stack's Prometheus. It takes Claude Code's events on the same port 4327 as the local
@@ -277,7 +278,8 @@ rewrites the local Claude dashboard's queries panel by panel and stops when a pa
 none. Change the scripts, then run `bin/sysmon cloud dashboards`. It puts them in the
 folder sysmon and overwrites what is there. `grafana/sysmon-services.py --cloud` prints the
 sysmon services dashboard for the three cloud services, with what the free tier allows in
-place of the local stores.
+place of the local stores. `python3 -B -m unittest test_cloud_dashboards` tests how the
+upload finds the metrics a query reads.
 
 What the free tier changes:
 
