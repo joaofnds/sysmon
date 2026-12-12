@@ -256,7 +256,7 @@ QUERIES = {
         loki_lines("A", MAIN + " | keep session_id, cache_write_cost, cache_read_tokens, context_tokens, model"),
         sql("S", CACHE_WRITE_CAUSES),
     ],
-    "Main conversation spend by what started the turn": [
+    "Spend by what started the turn": [
         prom("P", metric_total("claude_prompt_main_conversation_spend")),
         loki_lines("U", PROMPTS + " | keep prompt_id, origin"),
         sql("S", STARTED_BY),
@@ -316,7 +316,7 @@ NOTES = {
     "Main conversation round trips": SINCE_METRICS,
     "Cache writes by cause": (f" Grafana Cloud reads at most the latest {LOG_LINES} requests of the range, and the first"
                               " request of a session that began before the range counts as its start."),
-    "Main conversation spend by what started the turn": (
+    "Spend by what started the turn": (
         SINCE_METRICS + f" Grafana Cloud reads at most the latest {LOG_LINES} prompts of the range,"
                         " so spend on older prompts counts as sent before the range."),
     "Spend by session length": SINCE_METRICS,

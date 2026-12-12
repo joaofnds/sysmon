@@ -1089,11 +1089,11 @@
         "orientation": "horizontal",
         "displayMode": "basic",
         "valueMode": "color",
-        "namePlacement": "left",
+        "namePlacement": "top",
         "showUnfilled": true,
         "sizing": "manual",
-        "minVizHeight": 16,
-        "maxVizHeight": 22,
+        "minVizHeight": 34,
+        "maxVizHeight": 34,
         "text": {
           "titleSize": 12,
           "valueSize": 13
@@ -1129,7 +1129,7 @@
     {
       "id": 32,
       "type": "bargauge",
-      "title": "Main conversation spend by what started the turn",
+      "title": "Spend by what started the turn",
       "datasource": {
         "type": "grafana-clickhouse-datasource",
         "uid": "clickhouse"
@@ -1150,11 +1150,11 @@
         "orientation": "horizontal",
         "displayMode": "basic",
         "valueMode": "color",
-        "namePlacement": "left",
+        "namePlacement": "top",
         "showUnfilled": true,
         "sizing": "manual",
-        "minVizHeight": 16,
-        "maxVizHeight": 22,
+        "minVizHeight": 34,
+        "maxVizHeight": 34,
         "text": {
           "titleSize": 12,
           "valueSize": 13
@@ -1211,11 +1211,11 @@
         "orientation": "horizontal",
         "displayMode": "basic",
         "valueMode": "color",
-        "namePlacement": "left",
+        "namePlacement": "top",
         "showUnfilled": true,
         "sizing": "manual",
-        "minVizHeight": 16,
-        "maxVizHeight": 22,
+        "minVizHeight": 34,
+        "maxVizHeight": 34,
         "text": {
           "titleSize": 12,
           "valueSize": 13
