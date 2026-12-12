@@ -261,7 +261,14 @@ It needs three files in `secrets/`, each holding one value:
 | `grafana-cloud-sa-token` | A token of a service account in the stack that can read its data sources and write dashboards |
 
 `bin/sysmon cloud start` reads the Prometheus and Loki endpoints and user ids from the
-stack's data sources, so nothing about the stack lives in the repository.
+stack's data sources, so nothing about the stack lives in the repository. It refuses an
+access token that ends in a newline, because the collector would send the newline as part
+of the token.
+
+What reaches Grafana Cloud: the collector deletes the account's email and ids and the raw
+tool inputs and commands from every Claude event before it leaves this Mac, keeping the
+fields derived from them. Prompt text is sent, since the Claude dashboard shows the
+costliest prompts, and every attribute is cut to 16,384 characters.
 
 The dashboards come from the same scripts as the local ones: `grafana/mac-system.py
 --cloud`, `grafana/codex-usage.py --cloud`, and `grafana/claude-usage-cloud.py`, which
@@ -556,13 +563,15 @@ samples.
     bin/sysmon uninstall
 
 It asks for confirmation, stops every service, removes the launchd agents of sysmon-exporter,
-VictoriaMetrics, ClickHouse, both telemetry collectors and Grafana, and prints the commands that finish the job, without running them.
+VictoriaMetrics, ClickHouse, both telemetry collectors, Grafana and the three cloud services, and prints the commands that finish the job, without running them.
 For a clone at `/path/to/sysmon` they are:
 
     rm -rf /path/to/sysmon
     nix store gc
 
-The first one deletes the metrics and all collected Claude and Codex telemetry.
+The first one deletes the metrics and all collected Claude and Codex telemetry. Grafana
+Cloud keeps what the cloud mode sent until its 14 days run out, and the dashboards in its
+sysmon folder until you delete them there.
 
 `nix store gc` is optional. It frees the store paths sysmon used, and also anything else on
 this machine that no GC root holds.
