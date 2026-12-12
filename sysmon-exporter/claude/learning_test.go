@@ -11,7 +11,9 @@ import (
 func TestUsageAPILearning(t *testing.T) {
 	api := anthropicUsageAPI()
 
-	t.Run("reads the session and weekly limits of this Mac's plan", func(t *testing.T) {
+	// The session limit appears only while the plan reports a five-hour session, so only
+	// the weekly limit is certain to be there.
+	t.Run("reads the weekly limit of this Mac's plan", func(t *testing.T) {
 		saved, err := loginFile{path: "../../secrets/claude-login"}.load()
 		if err != nil {
 			t.Fatal(err)
@@ -22,11 +24,8 @@ func TestUsageAPILearning(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		hasKind := func(kind string) bool {
-			return slices.ContainsFunc(limits, func(l limit) bool { return l.Kind == kind })
-		}
-		if !hasKind("session") || !hasKind("weekly_all") {
-			t.Fatalf("got %+v, want a session and a weekly_all limit", limits)
+		if !slices.ContainsFunc(limits, func(l limit) bool { return l.Kind == "weekly_all" }) {
+			t.Fatalf("got %+v, want a weekly_all limit", limits)
 		}
 	})
 

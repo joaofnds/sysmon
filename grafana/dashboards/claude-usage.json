@@ -569,6 +569,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "percent",
+          "noValue": "The plan reports no five-hour session right now",
           "min": 0,
           "max": 100,
           "color": {
@@ -1651,7 +1652,7 @@
           }
         ]
       },
-      "description": "Input is context sent uncached, charged in full. Cache reads are context reused from cache. Cache writes store new context for the next request. Output is what the model wrote."
+      "description": "Input is context sent uncached, charged in full. Cache reads are context reused from cache. Cache writes store new context for the next request. Output is what the model wrote. Other is spend no token price covers, such as web search fees and models missing from the price list."
     },
     {
       "id": 12,
