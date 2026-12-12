@@ -4,7 +4,6 @@ It keeps the local dashboard's layout, charts and descriptions, and swaps each p
 ClickHouse queries for Loki, Prometheus or a SQL expression joining the two.
 """
 
-import copy
 import json
 import sys
 from pathlib import Path
@@ -78,7 +77,7 @@ def ranked(expr):
     return f"sort_desc({expr})"
 
 
-def per_prompt(metric, by="prompt_id"):
+def metric_total(metric, by="prompt_id"):
     return f"sum by ({by}) (sum_over_time({metric}[$__range]))"
 
 
@@ -108,10 +107,10 @@ def costliest(name, key, expr):
 
 VARIABLES = [
     costliest(TOP_SESSIONS_BY_CONTEXT, "session_id",
-              f"topk(6, {per_prompt('claude_session_spend', 'session_id')} and on (session_id) "
-              f"({per_prompt('claude_session_requests{activity=\"Main conversation\"}', 'session_id')} >= 5))"),
-    costliest(TOP_SESSIONS, "session_id", f"topk(10, {per_prompt('claude_session_spend', 'session_id')})"),
-    costliest(TOP_PROMPTS, "prompt_id", f"topk(50, {per_prompt('claude_prompt_spend')})"),
+              f"topk(6, {metric_total('claude_session_spend', 'session_id')} and on (session_id) "
+              f"({metric_total('claude_session_requests{activity=\"Main conversation\"}', 'session_id')} >= 5))"),
+    costliest(TOP_SESSIONS, "session_id", f"topk(10, {metric_total('claude_session_spend', 'session_id')})"),
+    costliest(TOP_PROMPTS, "prompt_id", f"topk(50, {metric_total('claude_prompt_spend')})"),
 ]
 
 
@@ -228,7 +227,7 @@ TOOL = 'label_format tool="{{ if .mcp_server }}MCP: {{ .mcp_server }}{{ else }}{
 QUERIES = {
     "Spend": [loki_range("A", spend(API, window="$__interval"))],
     "Prompts": [loki_range("A", f"sum (count_over_time({PROMPTS} [$__interval]))")],
-    "Spend per prompt": [prom("A", f"sum({per_prompt('claude_prompt_spend')}) / count({per_prompt('claude_prompt_spend')})")],
+    "Spend per prompt": [prom("A", f"sum({metric_total('claude_prompt_spend')}) / count({metric_total('claude_prompt_spend')})")],
     "Average context": [loki("A", f"{total(API + ' | unwrap context_tokens')} / sum (count_over_time({API} [$__range]))")],
     "Cache hit rate": [loki("A", f"{total(API + ' | unwrap cache_read_tokens')} / {total(API + ' | unwrap context_tokens')}")],
     "Spent on compaction": [loki("A", f"({spend(API + ' | activity=\"Compaction\"')} or vector(0)) / {spend(API)}")],
@@ -250,7 +249,7 @@ QUERIES = {
         sql("S", CACHE_WRITE_CAUSES),
     ],
     "Main conversation spend by what started the turn": [
-        prom("P", per_prompt("claude_prompt_main_conversation_spend")),
+        prom("P", metric_total("claude_prompt_main_conversation_spend")),
         loki_lines("U", PROMPTS + " | keep prompt_id, origin"),
         sql("S", STARTED_BY),
     ],
@@ -274,52 +273,52 @@ QUERIES = {
     "Subagents": [loki("A", ranked(spend(API + ' | agent!=""', "agent")), "{{agent}}")],
     "Skills": [loki("A", ranked(spend(API + ' | skill_name!=""', "skill_name")), "{{skill_name}}")],
     "Spend by session length": [
-        prom("R", per_prompt("claude_session_requests", "session_id")),
-        prom("P", per_prompt("claude_session_spend", "session_id")),
+        prom("R", metric_total("claude_session_requests", "session_id")),
+        prom("P", metric_total("claude_session_spend", "session_id")),
         sql("S", SESSION_LENGTHS),
     ],
     "Context size through the costliest conversations": [loki_range("A", (
         f'label_replace(max by (session_id, repo) (max_over_time({MAIN} | session_id=~"${{{TOP_SESSIONS_BY_CONTEXT}:regex}}"'
         ' | unwrap context_tokens [$__interval])), "session", "$1", "session_id", "(.{8}).*")'), "{{repo}} {{session}}")],
     "Costliest sessions": [
-        prom("P", f"topk(10, {per_prompt('claude_session_spend', 'session_id')})"),
+        prom("P", f"topk(10, {metric_total('claude_session_spend', 'session_id')})"),
         loki_lines("U", f'{PROMPTS} | session_id=~"${{{TOP_SESSIONS}:regex}}" | keep session_id, prompt'),
         {**loki("R", f'sum by (session_id, repo) (count_over_time({API} | session_id=~"${{{TOP_SESSIONS}:regex}}" [$__range]))'),
          "format": "table"},
         sql("S", COSTLIEST_SESSIONS),
     ],
     "Costliest prompts": [
-        prom("P", f"topk(10, {per_prompt('claude_prompt_spend')})"),
+        prom("P", f"topk(10, {metric_total('claude_prompt_spend')})"),
         prompt_texts("U"),
         sql("S", COSTLIEST_PROMPTS),
     ],
     "Tool output added to context": [loki("A", ranked(f"topk(12, {total(TOOLS + ' | ' + TOOL + ' | unwrap tool_result_size_bytes', 'tool')})"), "{{tool}}")],
     "Tool calls": [loki("A", ranked(f"topk(12, sum by (tool) (count_over_time({TOOLS} | {TOOL} [$__range])))"), "{{tool}}")],
     "Costliest prompts, full text": [
-        prom("P", f"topk(50, {per_prompt('claude_prompt_spend')})"),
-        prom("R", per_prompt("claude_prompt_requests")),
+        prom("P", f"topk(50, {metric_total('claude_prompt_spend')})"),
+        prom("R", metric_total("claude_prompt_requests")),
         prompt_texts("U"),
         sql("S", PROMPT_DETAILS),
     ],
 }
 
-# What a reader of the panel needs to know about the Grafana Cloud version.
 NOTES = {
     "Spend per prompt": SINCE_METRICS,
     "Main conversation round trips": SINCE_METRICS,
     "Cache writes by cause": (f" Grafana Cloud reads at most the latest {LOG_LINES} requests of the range, and the first"
                               " request of a session that began before the range counts as its start."),
-    "Main conversation spend by what started the turn": SINCE_METRICS,
+    "Main conversation spend by what started the turn": (
+        SINCE_METRICS + f" Grafana Cloud reads at most the latest {LOG_LINES} prompts of the range,"
+                        " so spend on older prompts counts as sent before the range."),
     "Spend by session length": SINCE_METRICS,
     "Context size through the costliest conversations": SINCE_METRICS + " Each line is named by its repository and the start of its session id.",
     "Costliest sessions": SINCE_METRICS + " The prompt shown is the session's first in the range.",
     "Costliest prompts": SINCE_METRICS,
-    "Costliest prompts, full text": SINCE_METRICS,
+    "Costliest prompts, full text": SINCE_METRICS + " Grafana Cloud keeps about the first 16 KB of each prompt.",
 }
 
-# Field settings the new queries need, by panel.
-FIELDS = {
-    "Context size through the costliest conversations": {"displayName": None},
+DROPPED_FIELD_SETTINGS = {
+    "Context size through the costliest conversations": ["displayName"],
 }
 
 # Loki leaves an instant query without labels unnamed, so these name each query's result.
@@ -349,12 +348,9 @@ def port(panel):
 
     panel["targets"] = QUERIES[title]
     panel["datasource"] = datasource_of(panel["targets"])
-    panel["description"] = panel.get("description", "") + NOTES.get(title, "")
-    for name, value in FIELDS.get(title, {}).items():
-        if value is None:
-            panel["fieldConfig"]["defaults"].pop(name, None)
-        else:
-            panel["fieldConfig"]["defaults"][name] = value
+    panel["description"] = (panel.get("description", "") + NOTES.get(title, "")).strip()
+    for name in DROPPED_FIELD_SETTINGS.get(title, []):
+        panel["fieldConfig"]["defaults"].pop(name, None)
     for ref, name in NAMED_BY_QUERY.get(title, {}).items():
         panel["fieldConfig"]["overrides"].insert(0, {"matcher": {"id": "byFrameRefID", "options": ref},
                                                      "properties": [{"id": "displayName", "value": name}]})
@@ -371,8 +367,7 @@ def show_only_the_sql_result(panel):
 
 
 def main():
-    local = json.loads((Path(__file__).parent / "dashboards" / "claude-usage.json").read_text())
-    dashboard = copy.deepcopy(local)
+    dashboard = json.loads((Path(__file__).parent / "dashboards" / "claude-usage.json").read_text())
     for panel in dashboard["panels"]:
         if panel["type"] == "row":
             for inner in panel.get("panels", []):
