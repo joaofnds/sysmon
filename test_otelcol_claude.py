@@ -10,6 +10,8 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+from codex_metrics import exporter
+
 COLLECTOR = Path("result-otelcol-contrib/bin/otelcol-contrib")
 SUMS = ["sum/claude-prompt", "sum/claude-prompt-main", "sum/claude-session"]
 
@@ -404,6 +406,16 @@ class CloudPipelineTest(unittest.TestCase):
 
         self.assertEqual([logged["rule_file"], "tool_input" in logged, "tool_parameters" in logged],
                          ["rulebook/engineering.md", False, False])
+
+    def test_a_codex_event_arrives_with_its_measurements(self):
+        session = str(uuid.uuid4())
+        send = exporter(f"http://127.0.0.1:{self.collector.port}/v1/logs")
+
+        send([dict(Timestamp=int(time.time() * 1000), session=session, event="limit", window_minutes=300,
+                   used_percent=25.5, resets_at=None)])
+
+        logged = self.collector.eventually(lambda: self.collector.logged("session", session))
+        self.assertEqual(logged, dict(session=session, event="limit", window_minutes=300, used_percent=25.5))
 
     def test_an_attribute_longer_than_loki_takes_is_cut(self):
         logged = self.collector.must_log({"event.name": "user_prompt", "prompt": "x" * 20000})
