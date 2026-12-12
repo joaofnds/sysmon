@@ -298,6 +298,7 @@ class ClaudeEnrichmentTest(unittest.TestCase):
             ({"prompt": "<task-notification>done"}, "Background task finished"),
             ({"prompt": "<local-command-stdout>ok"}, "Automated message"),
             ({"prompt": "<system-reminder>note"}, "Automated message"),
+            ({"prompt": "<REDACTED>"}, "Hidden by Claude Code"),
         ]
         for attributes, origin in cases:
             with self.subTest(attributes=attributes):

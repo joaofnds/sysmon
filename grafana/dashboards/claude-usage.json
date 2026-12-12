@@ -1185,7 +1185,7 @@
         "w": 8,
         "h": 9
       },
-      "description": "Main conversation spend grouped by the slash command or message that started the turn. Subagents are left out, since a background subagent's requests carry whichever prompt is current when they run, often a later task notification."
+      "description": "Main conversation spend grouped by the slash command or message that started the turn. Subagents are left out, since a background subagent's requests carry whichever prompt is current when they run, often a later task notification. Hidden by Claude Code is messages whose text Claude Code left out of its telemetry, so what sent them is unknown."
     },
     {
       "id": 35,

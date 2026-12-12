@@ -105,6 +105,7 @@ SELECT
   multiIf(
     command_name != '', concat('/', command_name),
     startsWith(prompt, '<task-notification'), 'Background task finished',
+    prompt = '<REDACTED>', 'Hidden by Claude Code',
     startsWith(prompt, '<local-command') OR startsWith(prompt, '<system-reminder'), 'Automated message',
     'Typed prompt'
   ) AS origin

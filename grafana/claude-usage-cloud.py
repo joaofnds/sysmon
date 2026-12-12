@@ -21,6 +21,8 @@ API = EVENTS + ' | event_name="api_request"'
 MAIN = API + ' | activity="Main conversation"'
 PROMPTS = EVENTS + ' | event_name="user_prompt"'
 TOOLS = EVENTS + ' | event_name="tool_result"'
+# Prompts sent before the collector told the ones Claude Code hid from typed ones count as typed.
+HIDDEN_PROMPT = ' | label_format origin=`{{ if eq .prompt "<REDACTED>" }}Hidden by Claude Code{{ else }}{{ .origin }}{{ end }}`'
 # Events sent before the collector named these activities carry the raw query_source, which
 # the activity charts give the collector's name so each activity shows once.
 ACTIVITY_NAMES = {"web_search_tool": "Web search", "web_fetch_apply": "Web fetch",
@@ -258,7 +260,7 @@ QUERIES = {
     ],
     "Spend by what started the turn": [
         prom("P", metric_total("claude_prompt_main_conversation_spend")),
-        loki_lines("U", PROMPTS + " | keep prompt_id, origin"),
+        loki_lines("U", PROMPTS + HIDDEN_PROMPT + " | keep prompt_id, origin"),
         sql("S", STARTED_BY),
     ],
     "Main conversation spend by model": [loki("A", ranked(spend(MAIN, "model_name")), "{{model_name}}")],

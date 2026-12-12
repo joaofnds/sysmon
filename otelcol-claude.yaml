@@ -49,6 +49,7 @@ processors:
 
       - set(log.attributes["origin"], "Typed prompt") where log.attributes["event.name"] == "user_prompt"
       - set(log.attributes["origin"], "Automated message") where log.attributes["event.name"] == "user_prompt" and (IsMatch(log.attributes["prompt"], "^<local-command") or IsMatch(log.attributes["prompt"], "^<system-reminder"))
+      - set(log.attributes["origin"], "Hidden by Claude Code") where log.attributes["event.name"] == "user_prompt" and log.attributes["prompt"] == "<REDACTED>"
       - set(log.attributes["origin"], "Background task finished") where log.attributes["event.name"] == "user_prompt" and IsMatch(log.attributes["prompt"], "^<task-notification")
       - set(log.attributes["origin"], Concat(["/", log.attributes["command_name"]], "")) where log.attributes["event.name"] == "user_prompt" and log.attributes["command_name"] != nil and log.attributes["command_name"] != ""
 
