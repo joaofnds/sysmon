@@ -10,6 +10,11 @@ extensions:
   file_storage:
     directory: ${env:SYSMON_ROOT}/cloud-queue/logs
     create_directory: true
+    compaction:
+      directory: ${env:SYSMON_ROOT}/cloud-queue/logs
+      on_start: true
+      on_rebound: true
+      cleanup_on_start: true
 
 receivers:
   otlp:
