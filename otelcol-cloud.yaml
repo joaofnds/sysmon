@@ -47,7 +47,10 @@ receivers:
             - targets: ["127.0.0.1:2119"]
           metric_relabel_configs:
             - source_labels: [__name__]
-              regex: target_info
+              regex: otelcol_(exporter|receiver|process)_.*|rpc\.server\.call\.duration_.*
+              action: keep
+            - source_labels: [__name__]
+              regex: otelcol_exporter_(queue_batch_send_size(_bytes)?|prometheusremotewrite_wal_(read|write)_latency)_bucket
               action: drop
         - job_name: codex
           scrape_interval: 15s
