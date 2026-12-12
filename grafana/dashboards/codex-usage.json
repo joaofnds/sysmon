@@ -204,7 +204,7 @@
     {
       "id": 3,
       "type": "stat",
-      "title": "Input + output tokens",
+      "title": "Tokens in and out",
       "description": "Includes cache reads and reasoning once each. Token volume does not measure spend.",
       "gridPos": {
         "x": 8,
@@ -408,14 +408,14 @@
     },
     {
       "id": 8,
-      "type": "table",
-      "title": "Last reported usage and reset",
-      "description": "Latest sample per limit in the time range. Check Observed before relying on an old reading. Session filters do not apply.",
+      "type": "stat",
+      "title": "Used now",
+      "description": "How much of each Codex limit was used at its last reading. Codex reports its limits only while it runs, so check Last reading before relying on the value. Session filters do not apply.",
       "gridPos": {
         "x": 0,
         "y": 5,
-        "w": 12,
-        "h": 8
+        "w": 6,
+        "h": 4
       },
       "datasource": {
         "type": "grafana-clickhouse-datasource",
@@ -430,66 +430,304 @@
           },
           "editorType": "sql",
           "format": 1,
-          "rawSql": "SELECT concat(limit_id, ' \u00b7 ', multiIf(window_minutes = 10080, 'weekly', window_minutes % 60 = 0, concat(toString(intDiv(window_minutes, 60)), 'h'), concat(toString(window_minutes), 'm'))) AS Window,\n  argMax(used_percent, Timestamp) AS `Used %`,\n  toUnixTimestamp64Milli(max(Timestamp)) AS Observed,\n  nullIf(argMax(resets_at, Timestamp), 0) * 1000 AS Reset\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp) AND event = 'limit' AND window_minutes > 0\nGROUP BY Window ORDER BY Window"
+          "rawSql": "SELECT concat(if(limit_id = 'codex', '', concat(limit_id, ' ')), multiIf(window_minutes = 10080, 'Weekly', window_minutes % 60 = 0, concat(toString(intDiv(window_minutes, 60)), '-hour'), concat(toString(window_minutes), '-minute'))) AS Window, argMax(used_percent, Timestamp) AS value\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp) AND event = 'limit' AND window_minutes > 0\nGROUP BY Window ORDER BY Window"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
         },
         "overrides": [
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": ".* %$"
+              "id": "byName",
+              "options": "value"
             },
             "properties": [
               {
                 "id": "unit",
                 "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": "^Time to .*|.* time$"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "ms"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": "^(Observed|Reset|Last active)$"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
               }
             ]
           }
         ]
       },
       "options": {
-        "showHeader": true
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "vertical",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 26
+        }
       },
       "maxDataPoints": 100
     },
     {
       "id": 9,
+      "type": "stat",
+      "title": "Resets at",
+      "description": "When each limit resets to zero, in this Mac's time zone.",
+      "gridPos": {
+        "x": 6,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT concat(if(limit_id = 'codex', '', concat(limit_id, ' ')), multiIf(window_minutes = 10080, 'Weekly', window_minutes % 60 = 0, concat(toString(intDiv(window_minutes, 60)), '-hour'), concat(toString(window_minutes), '-minute'))) AS Window, argMax(resets_at, Timestamp) * 1000 AS value\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp) AND event = 'limit' AND window_minutes > 0\nGROUP BY Window ORDER BY Window"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "value"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:ddd HH:mm"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "vertical",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 20
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Last reading",
+      "description": "When Codex last reported each limit. It reports only while it runs, so an old reading can be out of date.",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT concat(if(limit_id = 'codex', '', concat(limit_id, ' ')), multiIf(window_minutes = 10080, 'Weekly', window_minutes % 60 = 0, concat(toString(intDiv(window_minutes, 60)), '-hour'), concat(toString(window_minutes), '-minute'))) AS Window, toUnixTimestamp64Milli(max(Timestamp)) AS value\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp) AND event = 'limit' AND window_minutes > 0\nGROUP BY Window ORDER BY Window"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "value"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "vertical",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 20
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Headed for by the reset",
+      "description": "Where each limit ends up at its reset if use keeps the average rate it had up to the last reading. Above 100% the limit runs out before it resets. It reads nothing in a window's first 5%.",
+      "gridPos": {
+        "x": 6,
+        "y": 9,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT concat(if(limit_id = 'codex', '', concat(limit_id, ' ')), multiIf(window_minutes = 10080, 'Weekly', window_minutes % 60 = 0, concat(toString(intDiv(window_minutes, 60)), '-hour'), concat(toString(window_minutes), '-minute'))) AS Window, argMax(used_percent, Timestamp) / (1 - (argMax(resets_at, Timestamp) - toUnixTimestamp64Milli(max(Timestamp)) / 1000) / (any(window_minutes) * 60)) AS value\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp) AND event = 'limit' AND window_minutes > 0\nGROUP BY Window\nHAVING 1 - (argMax(resets_at, Timestamp) - toUnixTimestamp64Milli(max(Timestamp)) / 1000) / (any(window_minutes) * 60) > 0.05\nORDER BY Window"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "Too early in the window",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 90
+              },
+              {
+                "color": "red",
+                "value": 100
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "value"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "vertical",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 26
+        }
+      },
+      "maxDataPoints": 100
+    },
+    {
+      "id": 12,
       "type": "timeseries",
       "title": "Limit usage over time",
-      "description": "Last reported percentage per bucket. A drop can indicate a reset. Session filters do not apply.",
+      "description": "Last reported percentage per bucket, held until the next reading. A drop is a reset. Session filters do not apply.",
       "gridPos": {
         "x": 12,
         "y": 5,
@@ -509,7 +747,7 @@
           },
           "editorType": "sql",
           "format": 0,
-          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, concat(limit_id, ' \u00b7 ', multiIf(window_minutes = 10080, 'weekly', window_minutes % 60 = 0, concat(toString(intDiv(window_minutes, 60)), 'h'), concat(toString(window_minutes), 'm'))) AS series, argMax(used_percent, Timestamp) AS used\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND event = 'limit' AND window_minutes > 0\nGROUP BY time, series ORDER BY time"
+          "rawSql": "SELECT $__timeInterval(Timestamp) AS time, concat(if(limit_id = 'codex', '', concat(limit_id, ' ')), multiIf(window_minutes = 10080, 'Weekly', window_minutes % 60 = 0, concat(toString(intDiv(window_minutes, 60)), '-hour'), concat(toString(window_minutes), '-minute'))) AS series, argMax(used_percent, Timestamp) AS used\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND event = 'limit' AND window_minutes > 0\nGROUP BY time, series ORDER BY time"
         }
       ],
       "fieldConfig": {
@@ -518,10 +756,11 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 2,
-            "showPoints": "always",
-            "pointSize": 4,
-            "fillOpacity": 8,
-            "spanNulls": false
+            "showPoints": "never",
+            "pointSize": 5,
+            "fillOpacity": 15,
+            "spanNulls": true,
+            "lineInterpolation": "stepAfter"
           },
           "min": 0,
           "color": {
@@ -546,7 +785,7 @@
       "maxDataPoints": 100
     },
     {
-      "id": 10,
+      "id": 13,
       "type": "row",
       "title": "Turn activity and response time",
       "gridPos": {
@@ -559,7 +798,7 @@
       "panels": []
     },
     {
-      "id": 11,
+      "id": 14,
       "type": "timeseries",
       "title": "Turn outcomes",
       "description": "An abort can be a user interruption. A turn still running has no outcome yet.",
@@ -617,7 +856,7 @@
       "maxDataPoints": 100
     },
     {
-      "id": 12,
+      "id": 15,
       "type": "timeseries",
       "title": "Turns started by role",
       "description": "Compare main conversation activity with subagent work. Each session counts its own starts.",
@@ -676,7 +915,7 @@
       "maxDataPoints": 100
     },
     {
-      "id": 13,
+      "id": 16,
       "type": "timeseries",
       "title": "Time to first token",
       "description": "How long a completed turn waited for its first token. Only turns with recorded timings appear.",
@@ -709,9 +948,9 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "showPoints": "always",
-            "pointSize": 4,
+            "pointSize": 5,
             "fillOpacity": 8,
-            "spanNulls": false
+            "spanNulls": true
           },
           "min": 0,
           "color": {
@@ -734,7 +973,7 @@
       "maxDataPoints": 100
     },
     {
-      "id": 14,
+      "id": 17,
       "type": "timeseries",
       "title": "End-to-end turn duration",
       "description": "Elapsed time including tool work and waits. Only turns with recorded timings appear.",
@@ -767,9 +1006,9 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "showPoints": "always",
-            "pointSize": 4,
+            "pointSize": 5,
             "fillOpacity": 8,
-            "spanNulls": false
+            "spanNulls": true
           },
           "min": 0,
           "color": {
@@ -792,7 +1031,7 @@
       "maxDataPoints": 100
     },
     {
-      "id": 15,
+      "id": 18,
       "type": "row",
       "title": "Token use and context pressure",
       "gridPos": {
@@ -805,7 +1044,7 @@
       "panels": []
     },
     {
-      "id": 16,
+      "id": 19,
       "type": "timeseries",
       "title": "Input tokens",
       "description": "Totals per interval reflect both response volume and the amount of uncached input per response.",
@@ -863,7 +1102,7 @@
       "maxDataPoints": 100
     },
     {
-      "id": 17,
+      "id": 20,
       "type": "timeseries",
       "title": "Output tokens",
       "description": "Other output includes tool calls and responses to the user.",
@@ -921,7 +1160,7 @@
       "maxDataPoints": 100
     },
     {
-      "id": 18,
+      "id": 21,
       "type": "timeseries",
       "title": "Input reuse and reasoning share",
       "description": "Each share uses its own token total. A missing point means its denominator was zero.",
@@ -954,9 +1193,9 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "showPoints": "always",
-            "pointSize": 4,
+            "pointSize": 5,
             "fillOpacity": 8,
-            "spanNulls": false
+            "spanNulls": true
           },
           "min": 0,
           "color": {
@@ -980,7 +1219,7 @@
       "maxDataPoints": 100
     },
     {
-      "id": 19,
+      "id": 22,
       "type": "timeseries",
       "title": "Context window used",
       "description": "Input plus output tokens divided by the model window at each usage event. This estimates context pressure.",
@@ -1013,9 +1252,9 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "showPoints": "always",
-            "pointSize": 4,
+            "pointSize": 5,
             "fillOpacity": 8,
-            "spanNulls": false
+            "spanNulls": true
           },
           "min": 0,
           "color": {
@@ -1039,7 +1278,7 @@
       "maxDataPoints": 100
     },
     {
-      "id": 20,
+      "id": 23,
       "type": "timeseries",
       "title": "Compactions by role",
       "description": "Compare context compression with the peaks above. Empty intervals have no recorded compactions.",
@@ -1098,7 +1337,7 @@
       "maxDataPoints": 100
     },
     {
-      "id": 21,
+      "id": 24,
       "type": "timeseries",
       "title": "Uncached input by model",
       "description": "Find which models account for newly processed input.",
@@ -1157,7 +1396,7 @@
       "maxDataPoints": 100
     },
     {
-      "id": 22,
+      "id": 25,
       "type": "row",
       "title": "Models, reasoning effort and delegation",
       "gridPos": {
@@ -1170,10 +1409,10 @@
       "panels": []
     },
     {
-      "id": 23,
+      "id": 26,
       "type": "table",
       "title": "Model and effort breakdown",
-      "description": "Compare latency and token mix at each effort level. Time to first token shows the median. A session can use several models.",
+      "description": "Compare latency and token mix at each effort level. Turns counts completed turns, First token is the median wait for the first token, and P95 turn is the 95th percentile turn duration. A session can use several models.",
       "gridPos": {
         "x": 0,
         "y": 56,
@@ -1193,7 +1432,7 @@
           },
           "editorType": "sql",
           "format": 1,
-          "rawSql": "SELECT model AS Model, effort AS Effort, role AS Role,\n  uniqExact(session) AS Sessions, countIf(event = 'turn_complete') AS Completed,\n  sum(input_tokens - cached_tokens) AS Uncached, sum(output_tokens) AS Output,\n  100 * sum(cached_tokens) / nullIf(sum(input_tokens), 0) AS `Cache %`, 100 * sum(reasoning_tokens) / nullIf(sum(output_tokens), 0) AS `Reasoning %`,\n  medianExactIf(ttft_ms, event = 'turn_complete') AS `Time to first token`,\n  quantileExactIf(0.95)(duration_ms, event = 'turn_complete') AS `P95 turn time`\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source) AND event IN ('usage', 'turn_complete')\nGROUP BY model, effort, role ORDER BY Uncached DESC"
+          "rawSql": "SELECT model AS Model, effort AS Effort, role AS Role,\n  uniqExact(session) AS Sessions, countIf(event = 'turn_complete') AS Turns,\n  sum(input_tokens - cached_tokens) AS Uncached, sum(output_tokens) AS Output,\n  100 * sum(cached_tokens) / nullIf(sum(input_tokens), 0) AS `Cache %`, 100 * sum(reasoning_tokens) / nullIf(sum(output_tokens), 0) AS `Reasoning %`,\n  medianExactIf(ttft_ms, event = 'turn_complete') AS `First token`,\n  quantileExactIf(0.95)(duration_ms, event = 'turn_complete') AS `P95 turn`\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source) AND event IN ('usage', 'turn_complete')\nGROUP BY model, effort, role ORDER BY Uncached DESC"
         }
       ],
       "fieldConfig": {
@@ -1220,7 +1459,7 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "^Time to .*|.* time$"
+              "options": "^First token$|^P95 turn$|.* time$"
             },
             "properties": [
               {
@@ -1232,24 +1471,169 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "^(Observed|Reset|Last active)$"
+              "options": "^Last active$"
             },
             "properties": [
               {
                 "id": "unit",
-                "value": "dateTimeAsLocal"
+                "value": "dateTimeFromNow"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Model"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Role"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Uncached"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Session"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 125
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Effort"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sessions"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 106
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Turns"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 79
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Output"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cache %"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 97
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reasoning %"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 133
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "First token"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 133
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "P95 turn"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 106
               }
             ]
           }
         ]
       },
       "options": {
-        "showHeader": true
+        "showHeader": true,
+        "cellHeight": "sm"
       },
       "maxDataPoints": 100
     },
     {
-      "id": 24,
+      "id": 27,
       "type": "timeseries",
       "title": "Token volume by role",
       "description": "Main and subagent input plus output, including cache reads.",
@@ -1308,7 +1692,7 @@
       "maxDataPoints": 100
     },
     {
-      "id": 25,
+      "id": 28,
       "type": "timeseries",
       "title": "Completed turns by client",
       "description": "Client source recorded when the session was created.",
@@ -1367,7 +1751,7 @@
       "maxDataPoints": 100
     },
     {
-      "id": 26,
+      "id": 29,
       "type": "row",
       "title": "Tool activity and session details",
       "gridPos": {
@@ -1380,7 +1764,7 @@
       "panels": []
     },
     {
-      "id": 27,
+      "id": 30,
       "type": "timeseries",
       "title": "Tool calls by role",
       "description": "Calls with a recorded output, grouped by role. An unfinished call has no output yet.",
@@ -1439,7 +1823,7 @@
       "maxDataPoints": 100
     },
     {
-      "id": 28,
+      "id": 31,
       "type": "timeseries",
       "title": "Tool duration",
       "description": "Elapsed time for calls with recorded timings.",
@@ -1472,9 +1856,9 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "showPoints": "always",
-            "pointSize": 4,
+            "pointSize": 5,
             "fillOpacity": 8,
-            "spanNulls": false
+            "spanNulls": true
           },
           "min": 0,
           "color": {
@@ -1497,7 +1881,7 @@
       "maxDataPoints": 100
     },
     {
-      "id": 29,
+      "id": 32,
       "type": "table",
       "title": "Most frequently called tools",
       "description": "Timed counts calls with a duration. Parallel calls overlap, so their total can exceed wall time.",
@@ -1547,7 +1931,7 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "^Time to .*|.* time$"
+              "options": "^First token$|^P95 turn$|.* time$"
             },
             "properties": [
               {
@@ -1559,24 +1943,109 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "^(Observed|Reset|Last active)$"
+              "options": "^Last active$"
             },
             "properties": [
               {
                 "id": "unit",
-                "value": "dateTimeAsLocal"
+                "value": "dateTimeFromNow"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Session"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 125
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sessions"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 106
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Calls"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 79
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Timed"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 79
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median time"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 133
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "P95 time"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 106
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total time"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 124
               }
             ]
           }
         ]
       },
       "options": {
-        "showHeader": true
+        "showHeader": true,
+        "cellHeight": "sm"
       },
       "maxDataPoints": 100
     },
     {
-      "id": 30,
+      "id": 33,
       "type": "timeseries",
       "title": "Reported operation failures",
       "description": "Share of structured operations marked failed. Includes commands, MCP calls, file changes and agent tools. Operations without an explicit completed or failed status are excluded.",
@@ -1609,9 +2078,9 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "showPoints": "always",
-            "pointSize": 4,
+            "pointSize": 5,
             "fillOpacity": 8,
-            "spanNulls": false
+            "spanNulls": true
           },
           "min": 0,
           "color": {
@@ -1635,7 +2104,7 @@
       "maxDataPoints": 100
     },
     {
-      "id": 31,
+      "id": 34,
       "type": "table",
       "title": "Failures by operation",
       "description": "MCP operations show server and tool. Commands are grouped to keep their contents private. One tool call can produce multiple operations.",
@@ -1685,7 +2154,7 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "^Time to .*|.* time$"
+              "options": "^First token$|^P95 turn$|.* time$"
             },
             "properties": [
               {
@@ -1697,24 +2166,61 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "^(Observed|Reset|Last active)$"
+              "options": "^Last active$"
             },
             "properties": [
               {
                 "id": "unit",
-                "value": "dateTimeAsLocal"
+                "value": "dateTimeFromNow"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reported"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 106
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed %"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 106
               }
             ]
           }
         ]
       },
       "options": {
-        "showHeader": true
+        "showHeader": true,
+        "cellHeight": "sm"
       },
       "maxDataPoints": 100
     },
     {
-      "id": 32,
+      "id": 35,
       "type": "table",
       "title": "Sessions with the most uncached input",
       "description": "Session identifiers show the last 12 characters. All counts cover only events in the selected range and filters.",
@@ -1764,7 +2270,7 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "^Time to .*|.* time$"
+              "options": "^First token$|^P95 turn$|.* time$"
             },
             "properties": [
               {
@@ -1776,19 +2282,164 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "^(Observed|Reset|Last active)$"
+              "options": "^Last active$"
             },
             "properties": [
               {
                 "id": "unit",
-                "value": "dateTimeAsLocal"
+                "value": "dateTimeFromNow"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Role"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Uncached"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Session"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 125
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last active"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last model"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Output"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cache %"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 97
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Completed"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Aborted"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 97
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tools"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 79
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Compactions"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 133
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Peak context %"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
               }
             ]
           }
         ]
       },
       "options": {
-        "showHeader": true
+        "showHeader": true,
+        "cellHeight": "sm"
       },
       "maxDataPoints": 100
     }

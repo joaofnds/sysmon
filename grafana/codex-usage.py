@@ -50,9 +50,10 @@ TIMESTAMP_MS = " | label_format observed=`{{ __timestamp__ | unixEpochMillis }}`
 PRESSURE = (" | context_window > 0"
             " | label_format pressure=`{{ divf (mulf .context_tokens 100) .context_window }}`")
 FAILED = ' | label_format failed=`{{ if eq .event "tool_failure" }}1{{ else }}0{{ end }}`'
-LIMIT_WINDOW = (" | label_format limit_window=`{{ if eq .window_minutes \"10080\" }}weekly"
-                "{{ else if eq (mod (int .window_minutes) 60) 0 }}{{ div (int .window_minutes) 60 }}h"
-                "{{ else }}{{ .window_minutes }}m{{ end }}`")
+LIMIT_WINDOW = (" | label_format limit_window=`{{ if ne .limit_id \"codex\" }}{{ .limit_id }} {{ end }}"
+                "{{ if eq .window_minutes \"10080\" }}Weekly"
+                "{{ else if eq (mod (int .window_minutes) 60) 0 }}{{ div (int .window_minutes) 60 }}-hour"
+                "{{ else }}{{ .window_minutes }}-minute{{ end }}`")
 LIMITS = CODEX + ' | event="limit" | window_minutes > 0' + LIMIT_WINDOW
 
 
@@ -146,14 +147,38 @@ def stat(title, x, expression, cloud, description, unit="short", color="blue"):
           {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "none", "textMode": "value"})
 
 
+def limit_tile(title, x, y, query, cloud, unit, description, color_steps=None, value_size=26, no_value=None):
+    """One tile per plan limit, named by its window."""
+    if CLOUD and not isinstance(cloud, tuple):
+        cloud = ({"reading": padded(cloud, LIMIT_GROUP, -1)}, f"""SELECT {LIMIT_NAME.format("reading")} AS `Window`,
+  reading.__value__ AS value
+FROM reading
+WHERE reading.__value__ >= 0
+ORDER BY `Window`""")
+    targets = joined(*cloud) if CLOUD else clickhouse("table", query)
+    defaults = {"decimals": 0, "color": {"mode": "fixed", "fixedColor": "text"}}
+    if no_value:
+        defaults["noValue"] = no_value
+    if color_steps:
+        defaults.update({"color": {"mode": "thresholds"}, "thresholds": {
+            "mode": "absolute", "steps": [{"color": c, "value": v} for c, v in color_steps]}})
+    panel("stat", title, x, y, 6, 4, targets, description, defaults,
+          {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": True},
+           "graphMode": "none", "colorMode": "value", "textMode": "value_and_name", "justifyMode": "center",
+           "orientation": "vertical", "wideLayout": True, "text": {"titleSize": 12, "valueSize": value_size}},
+          [{"matcher": {"id": "byName", "options": "value"}, "properties": [{"id": "unit", "value": unit}]}])
+
+
 def chart(title, x, y, columns, condition, cloud, description, unit="short", *, bars=False,
-          split=None, account=False):
+          split=None, account=False, step=False):
     dimension = f"{split} AS series, " if split else ""
     query = (f"SELECT $__timeInterval(Timestamp) AS time, {dimension}{columns}\n"
              f"{scope if account else filtered}\n  AND {condition}\n"
              f"GROUP BY time{', series' if split else ''} ORDER BY time")
-    style = {"drawStyle": "line", "lineWidth": 2, "showPoints": "always", "pointSize": 4,
-             "fillOpacity": 8, "spanNulls": False}
+    style = {"drawStyle": "line", "lineWidth": 2, "showPoints": "always", "pointSize": 5,
+             "fillOpacity": 8, "spanNulls": True}
+    if step:
+        style.update({"lineInterpolation": "stepAfter", "showPoints": "never", "fillOpacity": 15})
     if bars:
         style = {"drawStyle": "bars", "fillOpacity": 85, "lineWidth": 0,
                  "stacking": {"mode": "normal"}}
@@ -171,16 +196,27 @@ def chart(title, x, y, columns, condition, cloud, description, unit="short", *, 
            "tooltip": {"mode": "multi", "sort": "desc"}})
 
 
+# Each column gets room for its header, or for its values where those run longer, so a table fits its panel.
+HEADERS = ["Effort", "Sessions", "Turns", "Output", "Cache %", "Reasoning %", "First token", "P95 turn",
+           "Calls", "Timed", "Median time", "P95 time", "Total time", "Reported", "Failed", "Failed %",
+           "Completed", "Aborted", "Tools", "Compactions", "Peak context %"]
+COLUMN_WIDTHS = {"Model": 120, "Role": 90, "Uncached": 110, "Session": 125, "Last active": 130, "Last model": 120,
+                 **{name: 9 * len(name) + 34 for name in HEADERS}}
+
+
 def table(title, x, y, w, query, cloud, description):
     overrides = [
         {"matcher": {"id": "byRegexp", "options": pattern},
          "properties": [{"id": "unit", "value": unit}]}
-        for pattern, unit in [(r".* %$", "percent"), (r"^Time to .*|.* time$", "ms"),
-                              ("^(Observed|Reset|Last active)$", "dateTimeAsLocal")]
+        for pattern, unit in [(r".* %$", "percent"), (r"^First token$|^P95 turn$|.* time$", "ms"),
+                              ("^Last active$", "dateTimeFromNow")]
     ]
     overrides[0]["properties"].append({"id": "decimals", "value": 1})
+    overrides += [{"matcher": {"id": "byName", "options": name}, "properties": [{"id": "custom.width", "value": width}]}
+                  for name, width in COLUMN_WIDTHS.items() if f"AS {name}" in query or f"AS `{name}`" in query]
     targets = joined(*cloud) if CLOUD else clickhouse("table", query)
-    panel("table", title, x, y, w, 8, targets, description, {"unit": "short"}, {"showHeader": True}, overrides)
+    panel("table", title, x, y, w, 8, targets, description, {"unit": "short"},
+          {"showHeader": True, "cellHeight": "sm"}, overrides)
 
 
 usage = "event = 'usage'"
@@ -217,7 +253,7 @@ stat("Sessions", 0, "uniqExact(session)", distinct_sessions(CODEX_FILTERED, OVER
      "Distinct sessions with events, including subagents unless filtered.")
 stat("Completed turns", 4, "countIf(event = 'turn_complete')", count(COMPLETED, OVER_RANGE),
      "Turns that finished within the selected range.")
-stat("Input + output tokens", 8, tokens, tokens_in_and_out(OVER_RANGE),
+stat("Tokens in and out", 8, tokens, tokens_in_and_out(OVER_RANGE),
      "Includes cache reads and reasoning once each. Token volume does not measure spend.")
 stat("Input from cache", 12, cache, cache_share(OVER_RANGE),
      "Cached input divided by all input, weighted by tokens.", "percent", "green")
@@ -228,34 +264,61 @@ stat("Median turn", 20, "medianExactIf(duration_ms, event = 'turn_complete')",
      "Elapsed time of completed turns with timing data.", "ms", "orange")
 
 row("Plan limits across all sessions", 4)
-window = ("concat(limit_id, ' · ', multiIf(window_minutes = 10080, 'weekly', "
-          "window_minutes % 60 = 0, concat(toString(intDiv(window_minutes, 60)), 'h'), "
-          "concat(toString(window_minutes), 'm')))")
+window = ("concat(if(limit_id = 'codex', '', concat(limit_id, ' ')), multiIf(window_minutes = 10080, 'Weekly', "
+          "window_minutes % 60 = 0, concat(toString(intDiv(window_minutes, 60)), '-hour'), "
+          "concat(toString(window_minutes), '-minute')))")
 limits = "event = 'limit' AND window_minutes > 0"
-LIMIT_GROUP = "limit_id, limit_window"
-limit_inputs = {
-    "used": padded(latest(LIMITS, "used_percent", OVER_RANGE, LIMIT_GROUP), LIMIT_GROUP, -1),
-    "observed": padded(peak(LIMITS + TIMESTAMP_MS, "observed", OVER_RANGE, LIMIT_GROUP), LIMIT_GROUP, -1),
-    "resets": padded(latest(LIMITS, "resets_at", OVER_RANGE, LIMIT_GROUP), LIMIT_GROUP, -1),
+LIMIT_GROUP = "limit_id, limit_window, window_minutes"
+LIMIT_NAME = "CONCAT(CASE WHEN {0}.limit_id = 'codex' THEN '' ELSE CONCAT({0}.limit_id, ' ') END, {0}.limit_window)"
+limit_readings = {
+    "used": latest(LIMITS, "used_percent", OVER_RANGE, LIMIT_GROUP),
+    "observed": peak(LIMITS + TIMESTAMP_MS, "observed", OVER_RANGE, LIMIT_GROUP),
+    "resets": latest(LIMITS, "resets_at", OVER_RANGE, LIMIT_GROUP),
 }
-table("Last reported usage and reset", 0, 5, 12, f"""SELECT {window} AS Window,
-  argMax(used_percent, Timestamp) AS `Used %`,
-  toUnixTimestamp64Milli(max(Timestamp)) AS Observed,
-  nullIf(argMax(resets_at, Timestamp), 0) * 1000 AS Reset
+limit_inputs = {name: padded(expr, LIMIT_GROUP, -1) for name, expr in limit_readings.items()}
+LOAD = [("green", None), ("orange", 75), ("red", 90)]
+latest_reading = f"""SELECT {window} AS Window, {{}} AS value
 {scope} AND {limits}
-GROUP BY Window ORDER BY Window""", (limit_inputs, """SELECT CONCAT(used.limit_id, ' · ', used.limit_window) AS `Window`,
-  used.__value__ AS `Used %`, observed.__value__ AS Observed,
-  CASE WHEN resets.__value__ > 0 THEN resets.__value__ * 1000 END AS Reset
+GROUP BY Window ORDER BY Window"""
+limit_tile("Used now", 0, 5, latest_reading.format("argMax(used_percent, Timestamp)"),
+           limit_readings["used"], "percent",
+           "How much of each Codex limit was used at its last reading. Codex reports its limits only while it"
+           " runs, so check Last reading before relying on the value. Session filters do not apply.", LOAD)
+limit_tile("Resets at", 6, 5, latest_reading.format("argMax(resets_at, Timestamp) * 1000"),
+           f"{limit_readings['resets']} * 1000", "time:ddd HH:mm",
+           "When each limit resets to zero, in this Mac's time zone.", value_size=20)
+limit_tile("Last reading", 0, 9, latest_reading.format("toUnixTimestamp64Milli(max(Timestamp))"),
+           limit_readings["observed"], "dateTimeFromNow",
+           "When Codex last reported each limit. It reports only while it runs, so an old reading can be"
+           " out of date.", value_size=20)
+HEADED = """{used} / (1 - ({resets} - {observed} / 1000) / ({minutes} * 60))"""
+limit_tile("Headed for by the reset", 6, 9,
+           f"""SELECT {window} AS Window, {HEADED.format(used="argMax(used_percent, Timestamp)",
+                                                         resets="argMax(resets_at, Timestamp)",
+                                                         observed="toUnixTimestamp64Milli(max(Timestamp))",
+                                                         minutes="any(window_minutes)")} AS value
+{scope} AND {limits}
+GROUP BY Window
+HAVING 1 - (argMax(resets_at, Timestamp) - toUnixTimestamp64Milli(max(Timestamp)) / 1000) / (any(window_minutes) * 60) > 0.05
+ORDER BY Window""",
+           (limit_inputs, f"""SELECT {LIMIT_NAME.format("used")} AS `Window`,
+  {HEADED.format(used="used.__value__", resets="resets.__value__", observed="observed.__value__",
+                 minutes="CAST(used.window_minutes AS DOUBLE)")} AS value
 FROM used
 JOIN observed ON observed.limit_id <=> used.limit_id AND observed.limit_window <=> used.limit_window
+  AND observed.window_minutes <=> used.window_minutes
 JOIN resets ON resets.limit_id <=> used.limit_id AND resets.limit_window <=> used.limit_window
+  AND resets.window_minutes <=> used.window_minutes
 WHERE used.__value__ >= 0
-ORDER BY `Window`"""),
-      "Latest sample per limit in the time range. Check Observed before relying on an old reading. Session filters do not apply.")
+  AND 1 - (resets.__value__ - observed.__value__ / 1000) / (CAST(used.window_minutes AS DOUBLE) * 60) > 0.05
+ORDER BY `Window`"""), "percent",
+           "Where each limit ends up at its reset if use keeps the average rate it had up to the last reading."
+           " Above 100% the limit runs out before it resets. It reads nothing in a window's first 5%.",
+           [("green", None), ("orange", 90), ("red", 100)], no_value="Too early in the window")
 chart("Limit usage over time", 12, 5, "argMax(used_percent, Timestamp) AS used", limits,
-      [("{{limit_id}} · {{limit_window}}", latest(LIMITS, "used_percent", PER_BUCKET, LIMIT_GROUP))],
-      "Last reported percentage per bucket. A drop can indicate a reset. Session filters do not apply.",
-      "percent", split=window, account=True)
+      [("{{limit_window}}", latest(LIMITS, "used_percent", PER_BUCKET, LIMIT_GROUP))],
+      "Last reported percentage per bucket, held until the next reading. A drop is a reset. Session filters"
+      " do not apply.", "percent", split=window, account=True, step=True)
 
 row("Turn activity and response time", 13)
 chart("Turn outcomes", 0, 14,
@@ -314,23 +377,23 @@ mix_inputs = {
 }
 same_mix = " AND ".join(f"{{0}}.{name} <=> sessions.{name}" for name in ("model", "effort", "role"))
 table("Model and effort breakdown", 0, 56, 24, f"""SELECT model AS Model, effort AS Effort, role AS Role,
-  uniqExact(session) AS Sessions, countIf({completed}) AS Completed,
+  uniqExact(session) AS Sessions, countIf({completed}) AS Turns,
   {fresh} AS Uncached, sum(output_tokens) AS Output,
   {cache} AS `Cache %`, {reasoning} AS `Reasoning %`,
-  medianExactIf(ttft_ms, {completed}) AS `Time to first token`,
-  quantileExactIf(0.95)(duration_ms, {completed}) AS `P95 turn time`
+  medianExactIf(ttft_ms, {completed}) AS `First token`,
+  quantileExactIf(0.95)(duration_ms, {completed}) AS `P95 turn`
 {filtered} AND event IN ('usage', 'turn_complete')
 GROUP BY model, effort, role ORDER BY Uncached DESC""", (mix_inputs, f"""SELECT sessions.model AS Model, sessions.effort AS Effort, sessions.role AS Role,
-  sessions.__value__ AS Sessions, completed.__value__ AS Completed,
+  sessions.__value__ AS Sessions, completed.__value__ AS Turns,
   input.__value__ - cached.__value__ AS Uncached, output.__value__ AS Output,
   100 * cached.__value__ / NULLIF(input.__value__, 0) AS `Cache %`,
   100 * reasoning.__value__ / NULLIF(output.__value__, 0) AS `Reasoning %`,
-  CASE WHEN first_token.__value__ >= 0 THEN first_token.__value__ END AS `Time to first token`,
-  CASE WHEN turn_p95.__value__ >= 0 THEN turn_p95.__value__ END AS `P95 turn time`
+  CASE WHEN first_token.__value__ >= 0 THEN first_token.__value__ END AS `First token`,
+  CASE WHEN turn_p95.__value__ >= 0 THEN turn_p95.__value__ END AS `P95 turn`
 FROM sessions
 """ + "".join(f"JOIN {name} ON {same_mix.format(name)}\n" for name in list(mix_inputs)[1:]) + """WHERE sessions.__value__ > 0
 ORDER BY Uncached DESC"""),
-      "Compare latency and token mix at each effort level. Time to first token shows the median. A session can use several models.")
+      "Compare latency and token mix at each effort level. Turns counts completed turns, First token is the median wait for the first token, and P95 turn is the 95th percentile turn duration. A session can use several models.")
 chart("Token volume by role", 0, 64, f"{tokens} AS tokens", usage,
       [("{{role}}", tokens_in_and_out(PER_BUCKET, "role"))],
       "Main and subagent input plus output, including cache reads.", bars=True, split="role")

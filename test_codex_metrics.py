@@ -273,7 +273,7 @@ class DashboardTest(unittest.TestCase):
         row["Timestamp"] = int(datetime.datetime.now(datetime.timezone.utc).timestamp() * 1000)
         schema = Path("schema.sql").read_text()
         dashboard = json.loads(Path("grafana/dashboards/codex-usage.json").read_text())
-        panel = next(p for p in dashboard["panels"] if p["title"] == "Input + output tokens")
+        panel = next(p for p in dashboard["panels"] if p["title"] == "Tokens in and out")
         query = panel["targets"][0]["rawSql"].replace("$__timeFilter(Timestamp)", "1")
         query = re.sub(r"\$__conditionalAll\(.*?\$[a-z]+\)", "1", query)
         sql = ("CREATE DATABASE otel;\n" + schema[schema.index("CREATE TABLE IF NOT EXISTS otel.codex_rollouts"):]
