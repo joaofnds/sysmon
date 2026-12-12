@@ -232,9 +232,10 @@ grafana_cloud() (
     curl -sf --max-time 10 --config - "$(cat secrets/grafana-cloud-stack-url)$path" "$@"
 )
 
-datasource_field() {
-  grafana_cloud "/api/datasources/uid/$1" | python3 -c "import json, sys; print(json.load(sys.stdin)['$2'])"
-}
+datasource_field() (
+  datasource=$(grafana_cloud "/api/datasources/uid/$1") || return 1
+  printf '%s' "$datasource" | python3 -c "import json, sys; print(json.load(sys.stdin)['$2'])"
+)
 
 cloud_start() (
   set -e
