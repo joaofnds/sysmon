@@ -246,7 +246,7 @@ instant(panel("bargauge", "Utilization by resource", 0, 7, 8, 8, [
     (MEM_PCT, "Memory"),
     (SWAP_PCT, "Swap"),
     ("sysmon_memory_pressure / 2 * 100", "Memory pressure"),
-    ("sysmon_thermal_state / 3 * 100", "Thermal headroom used"),
+    ("sysmon_thermal_state / 3 * 100", "Thermal state"),
 ], "percent",
     "The longest bar is the resource closest to its limit. Swap is its share of the swap currently allocated, which macOS grows on demand.",
     defaults={**PCT, "decimals": 0, "thresholds": LOAD_STEPS, "color": {"mode": "thresholds"}},

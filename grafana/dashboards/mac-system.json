@@ -931,7 +931,7 @@
             "uid": "victoriametrics"
           },
           "expr": "sysmon_thermal_state / 3 * 100",
-          "legendFormat": "Thermal headroom used",
+          "legendFormat": "Thermal state",
           "instant": true,
           "range": false
         }
