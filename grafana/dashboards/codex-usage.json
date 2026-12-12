@@ -435,7 +435,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "decimals": 1
+          "unit": "short"
         },
         "overrides": [
           {
@@ -447,13 +447,17 @@
               {
                 "id": "unit",
                 "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
               }
             ]
           },
           {
             "matcher": {
               "id": "byRegexp",
-              "options": ".* ms$"
+              "options": "^Time to .*|.* time$"
             },
             "properties": [
               {
@@ -1169,7 +1173,7 @@
       "id": 23,
       "type": "table",
       "title": "Model and effort breakdown",
-      "description": "Compare latency and token mix at each effort level. First token shows the median. A session can use several models.",
+      "description": "Compare latency and token mix at each effort level. Time to first token shows the median. A session can use several models.",
       "gridPos": {
         "x": 0,
         "y": 56,
@@ -1189,12 +1193,12 @@
           },
           "editorType": "sql",
           "format": 1,
-          "rawSql": "SELECT model AS Model, effort AS Effort, role AS Role,\n  uniqExact(session) AS Sessions, countIf(event = 'turn_complete') AS Completed,\n  sum(input_tokens - cached_tokens) AS Uncached, sum(output_tokens) AS Output,\n  100 * sum(cached_tokens) / nullIf(sum(input_tokens), 0) AS `Cache %`, 100 * sum(reasoning_tokens) / nullIf(sum(output_tokens), 0) AS `Reasoning %`,\n  medianExactIf(ttft_ms, event = 'turn_complete') AS `First token ms`,\n  quantileExactIf(0.95)(duration_ms, event = 'turn_complete') AS `P95 turn ms`\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source) AND event IN ('usage', 'turn_complete')\nGROUP BY model, effort, role ORDER BY Uncached DESC"
+          "rawSql": "SELECT model AS Model, effort AS Effort, role AS Role,\n  uniqExact(session) AS Sessions, countIf(event = 'turn_complete') AS Completed,\n  sum(input_tokens - cached_tokens) AS Uncached, sum(output_tokens) AS Output,\n  100 * sum(cached_tokens) / nullIf(sum(input_tokens), 0) AS `Cache %`, 100 * sum(reasoning_tokens) / nullIf(sum(output_tokens), 0) AS `Reasoning %`,\n  medianExactIf(ttft_ms, event = 'turn_complete') AS `Time to first token`,\n  quantileExactIf(0.95)(duration_ms, event = 'turn_complete') AS `P95 turn time`\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source) AND event IN ('usage', 'turn_complete')\nGROUP BY model, effort, role ORDER BY Uncached DESC"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "decimals": 1
+          "unit": "short"
         },
         "overrides": [
           {
@@ -1206,13 +1210,17 @@
               {
                 "id": "unit",
                 "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
               }
             ]
           },
           {
             "matcher": {
               "id": "byRegexp",
-              "options": ".* ms$"
+              "options": "^Time to .*|.* time$"
             },
             "properties": [
               {
@@ -1512,12 +1520,12 @@
           },
           "editorType": "sql",
           "format": 1,
-          "rawSql": "SELECT tool AS Tool, count() AS Calls,\n  uniqExact(session) AS Sessions, count(duration_ms) AS Timed,\n  medianExact(duration_ms) AS `Median ms`, quantileExact(0.95)(duration_ms) AS `P95 ms`,\n  sum(duration_ms) AS `Total ms`\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source) AND event = 'tool'\nGROUP BY tool ORDER BY Calls DESC LIMIT 30"
+          "rawSql": "SELECT tool AS Tool, count() AS Calls,\n  uniqExact(session) AS Sessions, count(duration_ms) AS Timed,\n  medianExact(duration_ms) AS `Median time`, quantileExact(0.95)(duration_ms) AS `P95 time`,\n  sum(duration_ms) AS `Total time`\nFROM otel.codex_events\nWHERE $__timeFilter(Timestamp)\n  AND $__conditionalAll(model IN (${model:sqlstring}), $model)\n  AND $__conditionalAll(effort IN (${effort:sqlstring}), $effort)\n  AND $__conditionalAll(role IN (${role:sqlstring}), $role)\n  AND $__conditionalAll(source IN (${source:sqlstring}), $source) AND event = 'tool'\nGROUP BY tool ORDER BY Calls DESC LIMIT 30"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "decimals": 1
+          "unit": "short"
         },
         "overrides": [
           {
@@ -1529,13 +1537,17 @@
               {
                 "id": "unit",
                 "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
               }
             ]
           },
           {
             "matcher": {
               "id": "byRegexp",
-              "options": ".* ms$"
+              "options": "^Time to .*|.* time$"
             },
             "properties": [
               {
@@ -1651,7 +1663,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "decimals": 1
+          "unit": "short"
         },
         "overrides": [
           {
@@ -1663,13 +1675,17 @@
               {
                 "id": "unit",
                 "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
               }
             ]
           },
           {
             "matcher": {
               "id": "byRegexp",
-              "options": ".* ms$"
+              "options": "^Time to .*|.* time$"
             },
             "properties": [
               {
@@ -1726,7 +1742,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "decimals": 1
+          "unit": "short"
         },
         "overrides": [
           {
@@ -1738,13 +1754,17 @@
               {
                 "id": "unit",
                 "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
               }
             ]
           },
           {
             "matcher": {
               "id": "byRegexp",
-              "options": ".* ms$"
+              "options": "^Time to .*|.* time$"
             },
             "properties": [
               {

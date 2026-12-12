@@ -175,10 +175,12 @@ def table(title, x, y, w, query, cloud, description):
     overrides = [
         {"matcher": {"id": "byRegexp", "options": pattern},
          "properties": [{"id": "unit", "value": unit}]}
-        for pattern, unit in [(r".* %$", "percent"), (r".* ms$", "ms"), ("^(Observed|Reset|Last active)$", "dateTimeAsLocal")]
+        for pattern, unit in [(r".* %$", "percent"), (r"^Time to .*|.* time$", "ms"),
+                              ("^(Observed|Reset|Last active)$", "dateTimeAsLocal")]
     ]
+    overrides[0]["properties"].append({"id": "decimals", "value": 1})
     targets = joined(*cloud) if CLOUD else clickhouse("table", query)
-    panel("table", title, x, y, w, 8, targets, description, {"decimals": 1}, {"showHeader": True}, overrides)
+    panel("table", title, x, y, w, 8, targets, description, {"unit": "short"}, {"showHeader": True}, overrides)
 
 
 usage = "event = 'usage'"
@@ -315,20 +317,20 @@ table("Model and effort breakdown", 0, 56, 24, f"""SELECT model AS Model, effort
   uniqExact(session) AS Sessions, countIf({completed}) AS Completed,
   {fresh} AS Uncached, sum(output_tokens) AS Output,
   {cache} AS `Cache %`, {reasoning} AS `Reasoning %`,
-  medianExactIf(ttft_ms, {completed}) AS `First token ms`,
-  quantileExactIf(0.95)(duration_ms, {completed}) AS `P95 turn ms`
+  medianExactIf(ttft_ms, {completed}) AS `Time to first token`,
+  quantileExactIf(0.95)(duration_ms, {completed}) AS `P95 turn time`
 {filtered} AND event IN ('usage', 'turn_complete')
 GROUP BY model, effort, role ORDER BY Uncached DESC""", (mix_inputs, f"""SELECT sessions.model AS Model, sessions.effort AS Effort, sessions.role AS Role,
   sessions.__value__ AS Sessions, completed.__value__ AS Completed,
   input.__value__ - cached.__value__ AS Uncached, output.__value__ AS Output,
   100 * cached.__value__ / NULLIF(input.__value__, 0) AS `Cache %`,
   100 * reasoning.__value__ / NULLIF(output.__value__, 0) AS `Reasoning %`,
-  CASE WHEN first_token.__value__ >= 0 THEN first_token.__value__ END AS `First token ms`,
-  CASE WHEN turn_p95.__value__ >= 0 THEN turn_p95.__value__ END AS `P95 turn ms`
+  CASE WHEN first_token.__value__ >= 0 THEN first_token.__value__ END AS `Time to first token`,
+  CASE WHEN turn_p95.__value__ >= 0 THEN turn_p95.__value__ END AS `P95 turn time`
 FROM sessions
 """ + "".join(f"JOIN {name} ON {same_mix.format(name)}\n" for name in list(mix_inputs)[1:]) + """WHERE sessions.__value__ > 0
 ORDER BY Uncached DESC"""),
-      "Compare latency and token mix at each effort level. First token shows the median. A session can use several models.")
+      "Compare latency and token mix at each effort level. Time to first token shows the median. A session can use several models.")
 chart("Token volume by role", 0, 64, f"{tokens} AS tokens", usage,
       [("{{role}}", tokens_in_and_out(PER_BUCKET, "role"))],
       "Main and subagent input plus output, including cache reads.", bars=True, split="role")
@@ -355,14 +357,14 @@ tool_inputs = {
 }
 table("Most frequently called tools", 0, 81, 24, f"""SELECT tool AS Tool, count() AS Calls,
   uniqExact(session) AS Sessions, count(duration_ms) AS Timed,
-  medianExact(duration_ms) AS `Median ms`, quantileExact(0.95)(duration_ms) AS `P95 ms`,
-  sum(duration_ms) AS `Total ms`
+  medianExact(duration_ms) AS `Median time`, quantileExact(0.95)(duration_ms) AS `P95 time`,
+  sum(duration_ms) AS `Total time`
 {filtered} AND event = 'tool'
 GROUP BY tool ORDER BY Calls DESC LIMIT 30""", (tool_inputs, """SELECT calls.tool AS Tool, calls.__value__ AS Calls,
   sessions.__value__ AS Sessions, timed.__value__ AS Timed,
-  CASE WHEN median.__value__ >= 0 THEN median.__value__ END AS `Median ms`,
-  CASE WHEN p95.__value__ >= 0 THEN p95.__value__ END AS `P95 ms`,
-  spent.__value__ AS `Total ms`
+  CASE WHEN median.__value__ >= 0 THEN median.__value__ END AS `Median time`,
+  CASE WHEN p95.__value__ >= 0 THEN p95.__value__ END AS `P95 time`,
+  spent.__value__ AS `Total time`
 FROM calls
 """ + "".join(f"JOIN {name} ON {name}.tool <=> calls.tool\n" for name in list(tool_inputs)[1:]) + """WHERE calls.__value__ > 0
 ORDER BY Calls DESC LIMIT 30"""),
