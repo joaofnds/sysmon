@@ -1062,7 +1062,8 @@
         "w": 9,
         "h": 9
       },
-      "description": "How many requests one prompt takes, and what each costs. Every tool call ends a request and the next one resends the context, so batching independent calls lowers the first line, and compaction and cheaper models lower the second. Each prompt counts at the time of its first request."
+      "description": "How many requests one prompt takes, and what each costs. Every tool call ends a request and the next one resends the context, so batching independent calls lowers the first line, and compaction and cheaper models lower the second. Each prompt counts at the time of its first request.",
+      "interval": "10m"
     },
     {
       "id": 31,
