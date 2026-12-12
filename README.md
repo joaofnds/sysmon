@@ -442,7 +442,7 @@ in the `ALTER TABLE` line after it. To change Claude retention, edit `INTERVAL 9
 rerun `bin/sysmon telemetry start`. `api_requests` splits each request's cost into input,
 cache reads, cache writes and output using the per-model prices in `model_prices`. A
 request whose model is missing from that list, or that ran at a speed other than normal,
-shows all its spend as "Other" on the dashboard.
+shows all its spend as "Other" on the dashboard, and so does the fee for each web search.
 
 ClickHouse opens no HTTP query interface, because that interface answers any web page. It
 takes queries only over its native protocol, on 127.0.0.1:9327, and has no `default` user.
