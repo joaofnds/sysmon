@@ -24,6 +24,7 @@ var systemPowerKey = keyOf("PSTR")
 const (
 	maxCPUs       = 256
 	maxInterfaces = 256
+	maxDisks      = 64
 	maxSMCKeys    = 1024
 	maxTables     = 64
 )
@@ -38,6 +39,7 @@ type Collector struct {
 	model, chip string
 	smc         connection[*smcSensors]
 	ioreport    connection[*ioreportChannels]
+	disks       diskTotal
 	health      health
 }
 
@@ -187,7 +189,7 @@ func (c *Collector) read() reading {
 	note("cpu", c.readCPUs(&r))
 	note("memory", readMemory(&r))
 	note("network", readInterfaces(&r))
-	note("disk", readDisks(&r))
+	note("disk", c.readDisks(&r))
 	note("smc", c.smc.use(func(s *smcSensors) error {
 		smc, err := readSMC(s.smc, s.temperatures, s.fans)
 		r.smc = smc
@@ -257,17 +259,24 @@ func readInterfaces(r *reading) error {
 	return nil
 }
 
-func readDisks(r *reading) error {
-	var d C.disk_counters
-	if C.read_disks(&d) != 0 {
+func (c *Collector) readDisks(r *reading) error {
+	disks := make([]C.disk_counters, maxDisks)
+	n := int(C.read_disks(&disks[0], maxDisks))
+	if n < 0 {
 		return errors.New("reading the disks")
 	}
-	r.disk = &disk{
-		readBytes: float64(d.read_bytes), writtenBytes: float64(d.written_bytes),
-		reads: float64(d.reads), writes: float64(d.writes),
-		readSeconds: float64(d.read_nanoseconds) / 1e9, writeSeconds: float64(d.write_nanoseconds) / 1e9,
-		readErrors: float64(d.read_errors), writeErrors: float64(d.write_errors),
+
+	drivers := make(map[driverID]disk, n)
+	for _, d := range disks[:n] {
+		drivers[driverID(d.id)] = disk{
+			readBytes: float64(d.read_bytes), writtenBytes: float64(d.written_bytes),
+			reads: float64(d.reads), writes: float64(d.writes),
+			readSeconds: float64(d.read_nanoseconds) / 1e9, writeSeconds: float64(d.write_nanoseconds) / 1e9,
+			readErrors: float64(d.read_errors), writeErrors: float64(d.write_errors),
+		}
 	}
+	total := c.disks.record(drivers)
+	r.disk = &total
 	return nil
 }
 

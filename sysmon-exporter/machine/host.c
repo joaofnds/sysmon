@@ -129,29 +129,32 @@ static CFMutableDictionaryRef service_properties(const char *class) {
 	return properties;
 }
 
-int read_disks(disk_counters *d) {
+int read_disks(disk_counters *disks, int max) {
 	io_iterator_t drivers;
 	if (IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching(kIOBlockStorageDriverClass), &drivers) != KERN_SUCCESS) return -1;
 
-	memset(d, 0, sizeof *d);
+	int n = 0;
 	io_registry_entry_t driver;
 	while ((driver = IOIteratorNext(drivers))) {
 		CFDictionaryRef stats = IORegistryEntryCreateCFProperty(driver, CFSTR(kIOBlockStorageDriverStatisticsKey), kCFAllocatorDefault, 0);
-		if (stats != NULL && CFGetTypeID(stats) == CFDictionaryGetTypeID()) {
-			d->read_bytes += number(stats, CFSTR(kIOBlockStorageDriverStatisticsBytesReadKey));
-			d->written_bytes += number(stats, CFSTR(kIOBlockStorageDriverStatisticsBytesWrittenKey));
-			d->reads += number(stats, CFSTR(kIOBlockStorageDriverStatisticsReadsKey));
-			d->writes += number(stats, CFSTR(kIOBlockStorageDriverStatisticsWritesKey));
-			d->read_nanoseconds += number(stats, CFSTR(kIOBlockStorageDriverStatisticsTotalReadTimeKey));
-			d->write_nanoseconds += number(stats, CFSTR(kIOBlockStorageDriverStatisticsTotalWriteTimeKey));
-			d->read_errors += number(stats, CFSTR(kIOBlockStorageDriverStatisticsReadErrorsKey));
-			d->write_errors += number(stats, CFSTR(kIOBlockStorageDriverStatisticsWriteErrorsKey));
+		uint64_t id = 0;
+		if (n < max && stats != NULL && CFGetTypeID(stats) == CFDictionaryGetTypeID() && IORegistryEntryGetRegistryEntryID(driver, &id) == KERN_SUCCESS) {
+			disk_counters *d = &disks[n++];
+			d->id = id;
+			d->read_bytes = number(stats, CFSTR(kIOBlockStorageDriverStatisticsBytesReadKey));
+			d->written_bytes = number(stats, CFSTR(kIOBlockStorageDriverStatisticsBytesWrittenKey));
+			d->reads = number(stats, CFSTR(kIOBlockStorageDriverStatisticsReadsKey));
+			d->writes = number(stats, CFSTR(kIOBlockStorageDriverStatisticsWritesKey));
+			d->read_nanoseconds = number(stats, CFSTR(kIOBlockStorageDriverStatisticsTotalReadTimeKey));
+			d->write_nanoseconds = number(stats, CFSTR(kIOBlockStorageDriverStatisticsTotalWriteTimeKey));
+			d->read_errors = number(stats, CFSTR(kIOBlockStorageDriverStatisticsReadErrorsKey));
+			d->write_errors = number(stats, CFSTR(kIOBlockStorageDriverStatisticsWriteErrorsKey));
 		}
 		if (stats != NULL) CFRelease(stats);
 		IOObjectRelease(driver);
 	}
 	IOObjectRelease(drivers);
-	return 0;
+	return n;
 }
 
 int read_battery(battery_state *b) {

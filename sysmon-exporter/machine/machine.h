@@ -29,11 +29,14 @@ typedef struct {
 int read_interfaces(interface_counters *interfaces, int max);
 
 typedef struct {
+	uint64_t id;
 	uint64_t read_bytes, written_bytes, reads, writes;
 	uint64_t read_nanoseconds, write_nanoseconds, read_errors, write_errors;
 } disk_counters;
 
-int read_disks(disk_counters *d);
+// Fills disks with the counters of each block storage driver since it attached, keyed by
+// its I/O Registry entry ID, and returns how many it wrote, or -1.
+int read_disks(disk_counters *disks, int max);
 
 typedef struct {
 	int present, charging;
