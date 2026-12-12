@@ -31,6 +31,22 @@ func TestParseCollectors(t *testing.T) {
 	}
 }
 
+func TestParseAppsKeep(t *testing.T) {
+	for list, want := range map[string][]string{
+		"sysmon-exporter,otelcol-contrib":  {"sysmon-exporter", "otelcol-contrib"},
+		"sysmon-exporter, otelcol-contrib": {"sysmon-exporter", "otelcol-contrib"},
+		"":                                 nil,
+	} {
+		t.Run("reads "+list, func(t *testing.T) {
+			got := parseAppsKeep(list)
+
+			if !slices.Equal(got, want) {
+				t.Fatalf("got %q, want %q", got, want)
+			}
+		})
+	}
+}
+
 func get(handler http.Handler, path string) *httptest.ResponseRecorder {
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))

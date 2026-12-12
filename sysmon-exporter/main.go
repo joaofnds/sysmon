@@ -47,7 +47,7 @@ func main() {
 
 	c := newCollectors(ctx)
 	if slices.Contains(enabled, "apps") {
-		c.run("apps", *interval, *interval, newApps(time.Now, *appsTop, strings.FieldsFunc(*appsKeep, func(r rune) bool { return r == ',' })).sampledBy(sample))
+		c.run("apps", *interval, *interval, newApps(time.Now, *appsTop, parseAppsKeep(*appsKeep)).sampledBy(sample))
 	}
 	if slices.Contains(enabled, "machine") {
 		m, err := machine.New()
@@ -104,6 +104,16 @@ func (c *collectors) run(collector string, every, timeout time.Duration, write w
 // wait returns once every collector has stopped sampling.
 func (c *collectors) wait() {
 	c.wg.Wait()
+}
+
+func parseAppsKeep(list string) []string {
+	var apps []string
+	for app := range strings.SplitSeq(list, ",") {
+		if app = strings.TrimSpace(app); app != "" {
+			apps = append(apps, app)
+		}
+	}
+	return apps
 }
 
 func parseCollectors(list string) ([]string, error) {
