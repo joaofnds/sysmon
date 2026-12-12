@@ -9,7 +9,8 @@ from pathlib import Path
 
 GRAFANA = Path(__file__).parent
 SECRETS = GRAFANA.parent / "secrets"
-GENERATORS = [["mac-system.py", "--cloud"], ["claude-usage-cloud.py"], ["codex-usage.py", "--cloud"]]
+GENERATORS = [["mac-system.py", "--cloud"], ["claude-usage-cloud.py"], ["codex-usage.py", "--cloud"],
+              ["sysmon-services.py", "--cloud"]]
 FOLDER = {"uid": "sysmon", "title": "sysmon"}
 
 

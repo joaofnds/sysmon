@@ -30,9 +30,9 @@ usage: sysmon <command> [<subcommand>]
                              OpenTelemetry collector and the Codex collector here, under
                              launchd, which starts them again at login
   sysmon cloud stop          stops all three and removes their launchd agents
-  sysmon cloud dashboards    uploads the Mac system, Claude usage and Codex usage
-                             dashboards to Grafana Cloud and reports every panel whose
-                             queries fail
+  sysmon cloud dashboards    uploads the Mac system, Claude usage, Codex usage and sysmon
+                             services dashboards to Grafana Cloud and reports every panel
+                             whose queries fail
   sysmon claude sign-in      signs sysmon-exporter in to Claude.ai in the browser, asking
                              only to read the profile and its usage, so it can read the
                              plan limits. The login lasts about a month, then sign in again
@@ -269,7 +269,8 @@ cloud_start() (
   done
 
   write_agent "$LAUNCH_AGENTS" cloud-exporter Standard "$ROOT/result-sysmon-exporter/bin/sysmon-exporter" \
-    -listen "$CLOUD_EXPORTER_ADDR" -interval 15s -apps-top "$CLOUD_APPS_TOP" -claude-login "$CLAUDE_LOGIN"
+    -listen "$CLOUD_EXPORTER_ADDR" -interval 15s -apps-top "$CLOUD_APPS_TOP" \
+    -apps-keep sysmon-exporter,otelcol-contrib -claude-login "$CLAUDE_LOGIN"
   write_agent "$LAUNCH_AGENTS" cloud-otelcol Background /usr/bin/env \
     SYSMON_ROOT="$ROOT" \
     SYSMON_EXPORTER="$CLOUD_EXPORTER_ADDR" \

@@ -242,11 +242,12 @@ here, so the dashboards open on any device and only three small services run on 
     bin/sysmon cloud start        # starts sysmon-exporter, one OpenTelemetry collector and
                                   # the Codex reader under launchd, which starts them at login
     bin/sysmon cloud stop         # stops all three and removes their launchd agents
-    bin/sysmon cloud dashboards   # uploads the Mac system, Claude usage and Codex usage
-                                  # dashboards and names every panel whose queries fail
+    bin/sysmon cloud dashboards   # uploads the Mac system, Claude usage, Codex usage and
+                                  # sysmon services dashboards and names every panel
+                                  # whose queries fail
 
-The collector scrapes sysmon-exporter on port 2118 and remote-writes the metrics to the
-stack's Prometheus. It takes Claude Code's events on the same port 4327 as the local
+The collector scrapes sysmon-exporter on port 2118, its own metrics on 2119 and the Codex
+reader's on 2117, and remote-writes them to the stack's Prometheus. It takes Claude Code's events on the same port 4327 as the local
 collector, so Claude Code's settings stay as they are, and the Codex reader's rows on 4328,
 and sends both to the stack's Loki. The local stack and the cloud mode refuse to run at
 the same time. To go back to the local stack, run `bin/sysmon cloud stop`, then
@@ -274,14 +275,18 @@ The dashboards come from the same scripts as the local ones: `grafana/mac-system
 --cloud`, `grafana/codex-usage.py --cloud`, and `grafana/claude-usage-cloud.py`, which
 rewrites the local Claude dashboard's queries panel by panel and stops when a panel has
 none. Change the scripts, then run `bin/sysmon cloud dashboards`. It puts them in the
-folder sysmon and overwrites what is there. The sysmon services dashboard stays local.
+folder sysmon and overwrites what is there. `grafana/sysmon-services.py --cloud` writes the
+sysmon services dashboard for the three cloud services, with what the free tier allows in
+place of the local stores.
 
 What the free tier changes:
 
 - Metrics and logs are kept 14 days. Loki refuses lines older than 7 days, so the Codex
   reader sends only the last 6 days on its first scan.
-- At most 10,000 active series. The machine page is scraped every 15 seconds and the apps
-  page once a minute with the top 20 apps, which stays under it.
+- At most 10,000 series, counted as the larger of the active series and the data points
+  per minute. The machine page is scraped every 15 seconds, so each of its series counts
+  four data points a minute, and the apps page once a minute with the top 20 apps and
+  sysmon's own two, which stays under it.
 - Loki refuses a metric query that groups into more than 500 series. The costliest
   sessions and prompts are therefore ranked from spend gauges in Prometheus, which exist
   from 12 December 2026 on, and the sessions table of the Codex dashboard stops answering
