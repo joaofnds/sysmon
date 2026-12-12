@@ -21,6 +21,14 @@ API = EVENTS + ' | event_name="api_request"'
 MAIN = API + ' | activity="Main conversation"'
 PROMPTS = EVENTS + ' | event_name="user_prompt"'
 TOOLS = EVENTS + ' | event_name="tool_result"'
+# Events sent before the collector named these activities carry the raw query_source, which
+# the activity charts give the collector's name so each activity shows once.
+ACTIVITY_NAMES = {"web_search_tool": "Web search", "web_fetch_apply": "Web fetch",
+                  "plugin_model_complete": "Plugin model calls", "compact": "Compaction"}
+NAMED_ACTIVITY = (" | label_format activity=`"
+                  + "".join(f'{{{{ if eq .activity "{source}" }}}}{name}{{{{ else }}}}'
+                            for source, name in ACTIVITY_NAMES.items())
+                  + "{{ .activity }}" + "{{ end }}" * len(ACTIVITY_NAMES) + "`")
 LOG_LINES = 5000
 
 SINCE_METRICS = (" Grafana Cloud has spend per prompt and per session since 12 December 2026,"
@@ -260,8 +268,9 @@ QUERIES = {
         '"model", "$1", "model", "claude-(.*?)(?:-[0-9]{8})?")'), "{{agent}} on {{model}}")],
     "Rule files and skills read into context": [loki("A", ranked(total(
         TOOLS + ' | rule_file!="" | unwrap tool_result_size_bytes', "rule_file")), "{{rule_file}}")],
-    "Spend by activity": [loki("A", ranked(spend(API, "activity")), "{{activity}}")],
-    "Spend over time, by activity": [loki_range("A", spend(API, "activity", "$__interval"), "{{activity}}")],
+    "Spend by activity": [loki("A", ranked(spend(API + NAMED_ACTIVITY, "activity")), "{{activity}}")],
+    "Spend over time, by activity": [loki_range("A", spend(API + NAMED_ACTIVITY, "activity", "$__interval"),
+                                                "{{activity}}")],
     "Spend by token type": [loki(ref, total(f"{API} | unwrap {field}"), name)
                             for ref, (field, name) in zip("ABCDE", COST_TYPES)],
     "Spend by context size at the time of the request": [

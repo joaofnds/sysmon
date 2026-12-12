@@ -1,4 +1,8 @@
 import importlib.util
+import json
+import re
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -29,6 +33,25 @@ class MetricNamesTest(unittest.TestCase):
 
     def test_finds_every_metric_of_a_ratio(self):
         self.assertEqual(metric_names("sum(rate(a_sum[5m])) / sum(rate(a_count[5m]))"), {"a_sum", "a_count"})
+
+
+class ActivityNamesTest(unittest.TestCase):
+    # Events sent before the collector named an activity carry its raw query_source, so the
+    # activity charts would list "web_search_tool" beside "Web search".
+    def test_the_activity_charts_give_old_events_the_names_the_collector_gives_new_ones(self):
+        root = Path(__file__).parent
+        renames = re.findall(r'set\(log\.attributes\["activity"\], "([^"]+)"\) where log\.attributes\["event\.name"\] == '
+                             r'"api_request" and log\.attributes\["query_source"\] == "([^"]+)"\)?$',
+                             (root / "otelcol-claude.yaml").read_text(), re.MULTILINE)
+        self.assertTrue(renames)
+        dashboard = json.loads(subprocess.run([sys.executable, root / "grafana" / "claude-usage-cloud.py"],
+                                              capture_output=True, text=True, check=True).stdout)
+        panels = [p for row in dashboard["panels"] for p in [row, *row.get("panels", [])]]
+        for title in ("Spend by activity", "Spend over time, by activity"):
+            expr = next(p for p in panels if p["title"] == title)["targets"][0]["expr"]
+            for name, source in renames:
+                with self.subTest(title=title, source=source):
+                    self.assertIn(f'eq .activity "{source}" }}}}{name}', expr)
 
 
 if __name__ == "__main__":
