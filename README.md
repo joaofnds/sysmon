@@ -160,7 +160,9 @@ JSON, then run it:
 Grafana picks up the rewritten file on its own.
 
 An app is the outermost `.app` bundle a process runs from, so Brave's helpers count as
-Brave Browser. Processes outside any bundle group by executable name. Its limits:
+Brave Browser. Processes outside any bundle group by executable name, except the test
+binaries in a Cargo project's `target` directory, which group as that project's tests. Its
+limits:
 
 - WebKit's shared services (`com.apple.WebKit.WebContent`, `com.apple.WebKit.GPU`) sit
   outside Safari's and Mail's bundles, so they show under their own names.
