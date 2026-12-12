@@ -257,7 +257,7 @@ cloud_start() (
 
   nix build .#sysmon-exporter --out-link result-sysmon-exporter
   nix build .#otelcol-contrib --out-link result-otelcol-contrib
-  private_dir cloud-queue logs
+  private_dir cloud-queue logs run
   mkdir -p "$LAUNCH_AGENTS"
 
   for name in $CLOUD_AGENTS; do
