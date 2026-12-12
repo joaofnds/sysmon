@@ -19,6 +19,9 @@ All three run under launchd and start again at login. Grafana charts both kinds 
 from `bin/sysmon grafana start` until `bin/sysmon grafana stop` or logout. Nix pins ClickHouse,
 the OpenTelemetry collector and Grafana. See Codex and Claude telemetry below.
 
+`bin/sysmon cloud` sends the same data to Grafana Cloud instead, so nothing but the
+collectors runs here. See Grafana Cloud below.
+
 ## How the parts fit together
 
 VictoriaMetrics scrapes the three collectors in `sysmon-exporter`. Claude Code sends
@@ -230,6 +233,60 @@ nettop takes five seconds to answer when it resolves addresses to names, so
 second:
 
     cd sysmon-exporter && nix shell nixpkgs#go -c env -u GOROOT go test -count=1 -tags learning -run TestNettopLearning .
+
+## Grafana Cloud
+
+sysmon can send everything to a Grafana Cloud stack on the free tier instead of storing it
+here, so the dashboards open on any device and only three small services run on this Mac:
+
+    bin/sysmon cloud start        # starts sysmon-exporter, one OpenTelemetry collector and
+                                  # the Codex reader under launchd, which starts them at login
+    bin/sysmon cloud stop         # stops all three and removes their launchd agents
+    bin/sysmon cloud dashboards   # uploads the Mac system, Claude usage and Codex usage
+                                  # dashboards and names every panel whose queries fail
+
+The collector scrapes sysmon-exporter on port 2118 and remote-writes the metrics to the
+stack's Prometheus. It takes Claude Code's events on the same port 4327 as the local
+collector, so Claude Code's settings stay as they are, and the Codex reader's rows on 4328,
+and sends both to the stack's Loki. The local stack and the cloud mode refuse to run at
+the same time. To go back to the local stack, run `bin/sysmon cloud stop`, then
+`bin/sysmon metrics`, `bin/sysmon telemetry` and `bin/sysmon grafana`.
+
+It needs three files in `secrets/`, each holding one value:
+
+| File | Value |
+|---|---|
+| `grafana-cloud-stack-url` | The stack's address, such as `https://example.grafana.net` |
+| `grafana-cloud-access-token` | A Cloud access policy token with the `metrics:write` and `logs:write` scopes |
+| `grafana-cloud-sa-token` | A token of a service account in the stack that can read its data sources and write dashboards |
+
+`bin/sysmon cloud start` reads the Prometheus and Loki endpoints and user ids from the
+stack's data sources, so nothing about the stack lives in the repository.
+
+The dashboards come from the same scripts as the local ones: `grafana/mac-system.py
+--cloud`, `grafana/codex-usage.py --cloud`, and `grafana/claude-usage-cloud.py`, which
+rewrites the local Claude dashboard's queries panel by panel and stops when a panel has
+none. Change the scripts, then run `bin/sysmon cloud dashboards`. It puts them in the
+folder sysmon and overwrites what is there. The sysmon services dashboard stays local.
+
+What the free tier changes:
+
+- Metrics and logs are kept 14 days. Loki refuses lines older than 7 days, so the Codex
+  reader sends only the last 6 days on its first scan.
+- At most 10,000 active series. The machine page is scraped every 15 seconds and the apps
+  page once a minute with the top 20 apps, which stays under it.
+- Loki refuses a metric query that groups into more than 500 series. The costliest
+  sessions and prompts are therefore ranked from spend gauges in Prometheus, which exist
+  from 12 December 2026 on, and the sessions table of the Codex dashboard stops answering
+  once the range holds about 500 sessions.
+- Panels that list log lines read at most 5,000 of them, and say so.
+- Loki has no views, so the collector stamps each Claude event with the fields the
+  ClickHouse views derive in `schema.sql`, including the cost split by token type. The
+  model prices live in both `schema.sql` and `otelcol-claude.yaml`, and
+  `python3 -B -m unittest test_otelcol_claude` fails when they disagree. Events sent
+  before that carry no `repo`, and the Claude dashboard leaves them out.
+- Lines sent with old timestamps, as a backfill sends them, can take hours to show up in
+  queries.
 
 ## Claude plan limits
 
@@ -450,9 +507,9 @@ the JSON, then run it:
 | `data/` | VictoriaMetrics storage |
 | `clickhouse-data/` | ClickHouse storage, holding Claude and Codex events |
 | `grafana-data/` | Grafana's own database |
-| `logs/` | The output of sysmon-exporter, VictoriaMetrics, ClickHouse, both telemetry collectors and Grafana |
+| `logs/` | The output of sysmon-exporter, VictoriaMetrics, ClickHouse, both telemetry collectors, Grafana and the three cloud services |
 | `run/` | The launchd agents of sysmon-exporter and VictoriaMetrics while the metrics run, of Grafana while it runs, and the Codex reader checkpoint |
-| `secrets/` | The generated passwords of the `otel` and `grafana` ClickHouse users, and the Claude.ai login of the plan limits collector |
+| `secrets/` | The generated passwords of the `otel` and `grafana` ClickHouse users, the Claude.ai login of the plan limits collector, and the Grafana Cloud address and tokens |
 | `result-sysmon-exporter`, `result-victoriametrics` | Links to the Nix store paths `bin/sysmon metrics` runs |
 | `result-clickhouse`, `result-otelcol-contrib` | Links to the Nix store paths `bin/sysmon telemetry` runs |
 | `result-grafana`, `result-grafana-plugins` | Links to the Grafana build and its ClickHouse plugin, which `bin/sysmon grafana` runs |
@@ -468,11 +525,15 @@ the JSON, then run it:
 | `grafana/codex-usage.py` | The script that writes the Codex usage dashboard |
 | `grafana/mac-system.py` | The script that writes the Mac system dashboard |
 | `grafana/sysmon-services.py` | The script that writes the sysmon services dashboard |
+| `grafana/claude-usage-cloud.py` | The script that prints the Grafana Cloud version of the Claude usage dashboard |
+| `grafana/cloud-dashboards.py` | The script `bin/sysmon cloud dashboards` runs to upload and check the cloud dashboards |
+| `otelcol-cloud.yaml`, `otelcol-claude.yaml` | The collector pipeline `bin/sysmon cloud` runs, and the fields it stamps onto Claude events |
+| `cloud-queue/` | The collector's buffer on disk of what has not reached Grafana Cloud yet |
 
 The `result-*` links are Nix GC roots: `nix store gc` keeps the packages while the links
 exist.
 
-Only you can read `data/`, `clickhouse-data/`, `grafana-data/`, `logs/`, `run/` and
+Only you can read `data/`, `clickhouse-data/`, `grafana-data/`, `cloud-queue/`, `logs/`, `run/` and
 `secrets/`: the scripts that create them set that mode again on every run, since a macOS
 home folder lets the other accounts in its `staff` group read into it.
 
